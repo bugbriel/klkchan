@@ -8,7 +8,7 @@ from .. import schemas as s
 from ..database import get_db
 from ..deps import get_current_user, get_current_user_optional
 from ..security import create_access_token, hash_password, verify_password
-from ..services import post_out
+from ..services import post_out, reputation
 
 router = APIRouter(tags=["usuarios"])
 
@@ -26,10 +26,17 @@ def _stats(db: Session, user: m.User) -> dict:
             m.Comment.is_anonymous.is_(False),
         )
     ).one()
+    karma = int(post_score) + int(comment_score)
+    founded = db.scalar(
+        select(func.count(m.Community.id)).where(m.Community.created_by == user.id)
+    )
+    level, badges = reputation(karma, post_count, comment_count, bool(founded))
     return {
-        "karma": int(post_score) + int(comment_score),
+        "karma": karma,
         "post_count": post_count,
         "comment_count": comment_count,
+        "level": level,
+        "badges": badges,
     }
 
 

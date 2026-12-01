@@ -39,6 +39,8 @@ class UserProfile(UserOut):
     karma: int = 0
     post_count: int = 0
     comment_count: int = 0
+    level: str = "Novato"
+    badges: list[str] = []
 
 
 class UserMe(UserProfile):
@@ -138,6 +140,36 @@ class VoteIn(BaseModel):
 class VoteOut(BaseModel):
     score: int
     my_vote: int
+
+
+class NotificationOut(ORM):
+    id: int
+    kind: str
+    post_id: int
+    comment_id: int | None
+    read: bool
+    created_at: datetime
+
+
+class ReportCreate(BaseModel):
+    reason: str = Field(min_length=3, max_length=300)
+
+
+class ReportOut(ORM):
+    id: int
+    target_type: str
+    target_id: int
+    reason: str
+    status: str
+    created_at: datetime
+
+
+class ReportResolve(BaseModel):
+    action: Literal["remove", "dismiss"]
+
+
+class UploadOut(BaseModel):
+    url: str
 
 
 class TrendingTag(BaseModel):
