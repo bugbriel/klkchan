@@ -1,13 +1,21 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .database import Base, SessionLocal, engine
-from fastapi.staticfiles import StaticFiles
-
-from .routers import auth, communities, explore, moderation, notifications, posts, uploads
+from .routers import (
+    auth,
+    communities,
+    explore,
+    moderation,
+    notifications,
+    posts,
+    search,
+    uploads,
+)
 from .seed import seed_communities
 
 
@@ -22,9 +30,19 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=f"{settings.app_name} API",
     description=settings.tagline,
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    # Evita que el navegador "adivine" el tipo de los archivos subidos (/media).
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -40,6 +58,7 @@ for r in (
     explore.router,
     notifications.router,
     moderation.router,
+    search.router,
     uploads.router,
 ):
     app.include_router(r, prefix=API)

@@ -7,6 +7,7 @@ from .. import models as m
 from .. import schemas as s
 from ..database import get_db
 from ..deps import get_current_user, get_current_user_optional
+from ..ratelimit import by_ip
 from ..security import create_access_token, hash_password, verify_password
 from ..services import post_out, reputation
 
@@ -40,7 +41,12 @@ def _stats(db: Session, user: m.User) -> dict:
     }
 
 
-@router.post("/auth/register", response_model=s.UserMe, status_code=201)
+@router.post(
+    "/auth/register",
+    response_model=s.UserMe,
+    status_code=201,
+    dependencies=[Depends(by_ip("register", 5, 3600))],
+)
 def register(data: s.UserCreate, db: Session = Depends(get_db)):
     exists = db.scalar(
         select(m.User).where(
@@ -67,7 +73,9 @@ def register(data: s.UserCreate, db: Session = Depends(get_db)):
     )
 
 
-@router.post("/auth/token", response_model=s.Token)
+@router.post(
+    "/auth/token", response_model=s.Token, dependencies=[Depends(by_ip("login", 10, 60))]
+)
 def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     ident = form.username.lower()
     user = db.scalar(
