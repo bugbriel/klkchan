@@ -6,7 +6,7 @@ from .. import models as m
 from .. import schemas as s
 from ..database import get_db
 from ..deps import get_current_user, get_current_user_optional
-from ..services import apply_vote, can_moderate, comment_out, post_out
+from ..services import apply_vote, can_moderate, comment_out, notify, post_out
 
 router = APIRouter(tags=["publicaciones"])
 
@@ -103,7 +103,12 @@ def create_comment(
         is_anonymous=data.is_anonymous,
     )
     db.add(c)
+    db.flush()
     post.comment_count += 1
+    if data.parent_id:
+        notify(db, parent.author_id, user.id, "reply", post_id, c.id)
+    else:
+        notify(db, post.author_id, user.id, "comment", post_id, c.id)
     db.commit()
     return comment_out(db, c, user)
 

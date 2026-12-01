@@ -33,7 +33,17 @@ Tests: `python -m pytest -q`
 | Comentarios | `GET/POST /posts/{id}/comments` (árbol anidado), `DELETE /comments/{id}`, `PUT /comments/{id}/vote` |
 | Explorar | `GET /timelines/public`, `GET /timelines/home`, `GET /trends/posts`, `/trends/tags`, `/trends/communities`, `GET /tags/{name}/posts` |
 
+| Notificaciones | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/read`, `POST /notifications/{id}/read` |
+| Moderación | `POST /posts/{id}/report`, `POST /comments/{id}/report`, `GET /communities/{slug}/reports` (mods), `POST /reports/{id}/resolve` (`remove`\|`dismiss`) |
+| Archivos | `POST /uploads` (PNG/JPG/GIF/WEBP, máx. 5 MB) → `/media/<archivo>`; usa la URL en `image_url` |
+
 ## Decisiones de diseño
+
+- **Reputación:** nivel por karma (Novato → Vecino → Compay → Cacique → Leyenda) e insignias
+  (Fundador, Publicador, Conversador, Querido). Solo cuenta actividad pública, no la anónima.
+- **Notificaciones:** avisan de comentarios y respuestas sin guardar quién las escribió, para no
+  romper el anonimato.
+- **Subidas:** el formato se valida por la firma real de los bytes, no por la extensión.
 
 - **Anonimato real:** una publicación o comentario anónimo muestra un seudónimo estable por hilo
   (`Anon-xxxxxx`); el autor no aparece en la respuesta, ni en el perfil, ni en el karma público.
@@ -45,6 +55,6 @@ Tests: `python -m pytest -q`
 
 ## Pendiente (siguientes fases)
 
-Subida de imágenes/video, encuestas, mensajería privada, notificaciones, reputación e insignias,
-moderación/denuncias, marketplace, empleos, eventos, límites de tasa, migraciones (Alembic) y
-federación opcional (ActivityPub) si se quiere conectar con Mastodon.
+Video, encuestas, mensajería privada, marketplace, empleos, eventos, límites de tasa,
+migraciones (Alembic), notificaciones push/correo y federación opcional (ActivityPub)
+si se quiere conectar con Mastodon.

@@ -145,6 +145,35 @@ def query_posts(
     return candidates[offset : offset + limit]
 
 
+LEVELS = [(1000, "Leyenda"), (200, "Cacique"), (50, "Compay"), (10, "Vecino"), (0, "Novato")]
+
+
+def reputation(karma: int, posts: int, comments: int, founder: bool) -> tuple[str, list[str]]:
+    """Nivel por karma e insignias derivadas (solo actividad pública, no anónima)."""
+    level = next(name for threshold, name in LEVELS if karma >= threshold)
+    badges = []
+    if founder:
+        badges.append("Fundador")
+    if posts >= 10:
+        badges.append("Publicador")
+    if comments >= 50:
+        badges.append("Conversador")
+    if karma >= 100:
+        badges.append("Querido")
+    return level, badges
+
+
+def notify(
+    db: Session, recipient_id: int, actor_id: int, kind: str, post_id: int, comment_id: int
+) -> None:
+    if recipient_id != actor_id:
+        db.add(
+            m.Notification(
+                user_id=recipient_id, kind=kind, post_id=post_id, comment_id=comment_id
+            )
+        )
+
+
 def get_membership(db: Session, user: m.User, community_id: int) -> m.Membership | None:
     return db.scalar(
         select(m.Membership).where(
