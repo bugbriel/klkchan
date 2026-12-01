@@ -1,6 +1,7 @@
 fastapi
 uvicorn[standard]
 sqlalchemy>=2
+alembic
 pydantic-settings
 pyjwt
 argon2-cffi

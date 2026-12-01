@@ -4,17 +4,18 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.database import Base, get_db
+import app.models  # noqa: F401  (registra las tablas en Base.metadata)
+from app.api.deps import get_db
+from app.core import ratelimit
+from app.core.config import settings
+from app.core.database import Base
 from app.main import app
-from app.seed import seed_communities
+from app.services.seed import seed_communities
 
 
 @pytest.fixture(autouse=True)
 def _no_rate_limit(monkeypatch):
-    """Los tests no deben chocar con los límites; el test de límites los activa a propósito."""
-    from app import ratelimit
-    from app.config import settings
-
+    """Los tests no deben chocar con los límites; los tests de límites los activan a propósito."""
     monkeypatch.setattr(settings, "rate_limit_enabled", False)
     ratelimit.reset()
     yield
@@ -23,6 +24,7 @@ def _no_rate_limit(monkeypatch):
 
 @pytest.fixture()
 def client():
+    """Cliente con una base SQLite en memoria, ya con las comunidades iniciales."""
     engine = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
@@ -39,17 +41,6 @@ def client():
             db.close()
 
     app.dependency_overrides[get_db] = override
-    # No usar `with TestClient` para no ejecutar el lifespan (usa la BD real).
+    # No usar `with TestClient`: así no se ejecuta el lifespan (que usa la base real).
     yield TestClient(app)
     app.dependency_overrides.clear()
-
-
-def signup(client, username, password="clave-segura-1"):
-    r = client.post(
-        "/api/v1/auth/register",
-        json={"username": username, "email": f"{username}@example.com", "password": password},
-    )
-    assert r.status_code == 201, r.text
-    r = client.post("/api/v1/auth/token", data={"username": username, "password": password})
-    assert r.status_code == 200, r.text
-    return {"Authorization": f"Bearer {r.json()['access_token']}"}

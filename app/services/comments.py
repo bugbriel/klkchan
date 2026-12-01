@@ -1,0 +1,90 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import schemas as s
+from app.core.clock import utcnow
+from app.core.errors import BadRequest, Forbidden, NotFound
+from app.models import Comment, User
+from app.schemas.comment import CommentCreate, CommentUpdate
+from app.services.communities import can_moderate
+from app.services.notifications import notify
+from app.services.posts import get_post
+from app.services.presenters import comment_out
+from app.services.votes import apply_vote
+
+
+def get_comment(db: Session, comment_id: int) -> Comment:
+    c = db.get(Comment, comment_id)
+    if not c:
+        raise NotFound("Comentario no encontrado")
+    return c
+
+
+def comment_tree(db: Session, post_id: int, viewer: User | None) -> list[s.CommentOut]:
+    """Árbol de comentarios anidados (respuestas dentro de `replies`), mejores primero."""
+    get_post(db, post_id)
+    rows = db.scalars(select(Comment).where(Comment.post_id == post_id).order_by(Comment.id)).all()
+    nodes = {c.id: comment_out(db, c, viewer) for c in rows}
+    roots: list[s.CommentOut] = []
+    for c in rows:
+        node = nodes[c.id]
+        if c.parent_id and c.parent_id in nodes:
+            nodes[c.parent_id].replies.append(node)
+        else:
+            roots.append(node)
+    roots.sort(key=lambda n: (-n.score, n.id))
+    return roots
+
+
+def create_comment(db: Session, user: User, post_id: int, data: CommentCreate) -> Comment:
+    post = get_post(db, post_id)
+    if post.deleted:
+        raise BadRequest("La publicación fue eliminada")
+    parent = None
+    if data.parent_id:
+        parent = get_comment(db, data.parent_id)
+        if parent.post_id != post_id:
+            raise BadRequest("El comentario padre no pertenece a esta publicación")
+    if data.is_anonymous and not post.community.allow_anonymous:
+        raise BadRequest("Esta comunidad no permite comentarios anónimos")
+    c = Comment(
+        post_id=post_id,
+        author_id=user.id,
+        parent_id=data.parent_id,
+        body=data.body,
+        is_anonymous=data.is_anonymous,
+    )
+    db.add(c)
+    db.flush()
+    post.comment_count += 1
+    if parent:
+        notify(db, parent.author_id, user.id, "reply", post_id, c.id)
+    else:
+        notify(db, post.author_id, user.id, "comment", post_id, c.id)
+    db.commit()
+    return c
+
+
+def edit_comment(db: Session, user: User, comment_id: int, data: CommentUpdate) -> Comment:
+    c = get_comment(db, comment_id)
+    if c.deleted:
+        raise BadRequest("El comentario fue eliminado")
+    if c.author_id != user.id:
+        raise Forbidden("Solo el autor puede editar")
+    c.body = data.body
+    c.edited_at = utcnow()
+    db.commit()
+    return c
+
+
+def delete_comment(db: Session, user: User, comment_id: int) -> None:
+    c = get_comment(db, comment_id)
+    post = get_post(db, c.post_id)
+    if c.author_id != user.id and not can_moderate(db, user, post.community_id):
+        raise Forbidden("No puedes eliminar este comentario")
+    c.deleted = True
+    db.commit()
+
+
+def vote_comment(db: Session, user: User, comment_id: int, value: int) -> tuple[int, int]:
+    return apply_vote(db, user, "comment", get_comment(db, comment_id), value)
