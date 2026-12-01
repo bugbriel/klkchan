@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b1b3a;
+  --color-blue: #1d3fa0;
+  --color-red: #d7263d;
+  --color-sun: #ffc83d;
+  --color-paper: #fff7ea;
+  --color-line: #ecdfc8;
+  --color-muted: #6b6f80;
+  --font-display: "Arial Black", "Segoe UI Black", Impact, system-ui, sans-serif;
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+
+html {
+  background: var(--color-paper);
+}
+
+body {
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+}
+
+/* Sombra "sticker": bloque sólido desplazado, sin difuminado */
+.sticker {
+  box-shadow: 4px 4px 0 var(--color-ink);
+  border: 2px solid var(--color-ink);
+}
+.sticker-sm {
+  box-shadow: 2px 2px 0 var(--color-ink);
+  border: 2px solid var(--color-ink);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-weight: 800;
+  padding: 0.5rem 1rem;
+  border-radius: 0.75rem;
+  border: 2px solid var(--color-ink);
+  box-shadow: 2px 2px 0 var(--color-ink);
+  transition: transform 0.08s, box-shadow 0.08s;
+  cursor: pointer;
+}
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--color-ink);
+}
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--color-ink);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-red {
+  background: var(--color-red);
+  color: #fff;
+}
+.btn-sun {
+  background: var(--color-sun);
+}
+.btn-white {
+  background: #fff;
+}
+
+.field {
+  width: 100%;
+  background: #fff;
+  border: 2px solid var(--color-ink);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  outline: none;
+}
+.field:focus {
+  box-shadow: 3px 3px 0 var(--color-blue);
+}

@@ -1,0 +1,35 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useAuth } from "@/lib/auth";
+
+export default function Login() {
+  const { login } = useAuth();
+  const router = useRouter();
+  const [u, setU] = useState("");
+  const [p, setP] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault(); setErr(""); setBusy(true);
+    try { await login(u, p); router.push("/"); }
+    catch (e) { setErr((e as Error).message); setBusy(false); }
+  }
+
+  return (
+    <form onSubmit={submit} className="sticker mx-auto max-w-md space-y-3 rounded-2xl bg-white p-6">
+      <h1 className="font-display text-2xl">Entrar a KLK</h1>
+      <label className="block font-bold">Usuario o correo
+        <input className="field mt-1 font-normal" required autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} />
+      </label>
+      <label className="block font-bold">Contraseña
+        <input className="field mt-1 font-normal" type="password" required autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} />
+      </label>
+      {err && <p className="font-bold text-red" role="alert">{err}</p>}
+      <button className="btn btn-red w-full" disabled={busy}>Entrar</button>
+      <p className="text-sm">¿No tienes cuenta? <Link href="/register" className="font-bold text-red underline">Crea una</Link></p>
+    </form>
+  );
+}

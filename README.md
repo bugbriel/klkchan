@@ -58,3 +58,7 @@ Tests: `python -m pytest -q`
 Video, encuestas, mensajería privada, marketplace, empleos, eventos, límites de tasa,
 migraciones (Alembic), notificaciones push/correo y federación opcional (ActivityPub)
 si se quiere conectar con Mastodon.
+
+## Frontend
+
+El cliente web (Next.js) vive en [`frontend/`](frontend/README.md).
