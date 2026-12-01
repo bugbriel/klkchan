@@ -63,6 +63,7 @@ def post_out(db: Session, post: m.Post, viewer: m.User | None) -> s.PostOut:
         my_vote=my_vote(db, viewer, "post", post.id),
         tags=[t.name for t in post.tags],
         created_at=post.created_at,
+        edited=post.edited_at is not None,
     )
 
 
@@ -76,6 +77,7 @@ def comment_out(db: Session, c: m.Comment, viewer: m.User | None) -> s.CommentOu
         score=c.score,
         my_vote=my_vote(db, viewer, "comment", c.id),
         created_at=c.created_at,
+        edited=c.edited_at is not None,
     )
 
 

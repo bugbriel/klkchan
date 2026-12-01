@@ -112,6 +112,14 @@ class PostOut(BaseModel):
     my_vote: int = 0
     tags: list[str] = []
     created_at: datetime
+    edited: bool = False
+
+
+class PostUpdate(BaseModel):
+    """Solo se puede cambiar el texto; el autor y el modo anónimo no se modifican."""
+
+    title: str | None = Field(default=None, min_length=3, max_length=200)
+    body: str | None = Field(default=None, max_length=20000)
 
 
 # ---------- Comentarios ----------
@@ -119,6 +127,10 @@ class CommentCreate(BaseModel):
     body: str = Field(min_length=1, max_length=10000)
     parent_id: int | None = None
     is_anonymous: bool = False
+
+
+class CommentUpdate(BaseModel):
+    body: str = Field(min_length=1, max_length=10000)
 
 
 class CommentOut(BaseModel):
@@ -130,6 +142,7 @@ class CommentOut(BaseModel):
     score: int
     my_vote: int = 0
     created_at: datetime
+    edited: bool = False
     replies: list[CommentOut] = []
 
 

@@ -8,6 +8,7 @@ from .. import models as m
 from .. import schemas as s
 from ..database import get_db
 from ..deps import get_current_user, get_current_user_optional
+from ..ratelimit import by_user
 from ..services import get_membership, post_out, query_posts, sync_tags
 
 router = APIRouter(prefix="/communities", tags=["comunidades"])
@@ -115,7 +116,12 @@ def community_posts(
     return [post_out(db, p, viewer) for p in posts]
 
 
-@router.post("/{slug}/posts", response_model=s.PostOut, status_code=201)
+@router.post(
+    "/{slug}/posts",
+    response_model=s.PostOut,
+    status_code=201,
+    dependencies=[Depends(by_user("post", 10, 60))],
+)
 def create_post(
     slug: str,
     data: s.PostCreate,

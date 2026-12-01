@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     # Si no defines SECRET_KEY se genera una al azar (los tokens caducan al reiniciar).
     secret_key: str = secrets.token_urlsafe(48)
     access_token_expire_minutes: int = 60 * 24 * 7
+    rate_limit_enabled: bool = True
     upload_dir: str = "uploads"
     max_upload_bytes: int = 5 * 1024 * 1024
     cors_origins: list[str] = ["http://localhost:3000"]

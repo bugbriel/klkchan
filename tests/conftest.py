@@ -9,6 +9,18 @@ from app.main import app
 from app.seed import seed_communities
 
 
+@pytest.fixture(autouse=True)
+def _no_rate_limit(monkeypatch):
+    """Los tests no deben chocar con los límites; el test de límites los activa a propósito."""
+    from app import ratelimit
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "rate_limit_enabled", False)
+    ratelimit.reset()
+    yield
+    ratelimit.reset()
+
+
 @pytest.fixture()
 def client():
     engine = create_engine(

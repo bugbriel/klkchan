@@ -6,7 +6,9 @@ from .. import models as m
 from .. import schemas as s
 from ..database import get_db
 from ..deps import get_current_user, get_current_user_optional
-from ..services import apply_vote, can_moderate, comment_out, notify, post_out
+from ..models import utcnow
+from ..ratelimit import by_user
+from ..services import apply_vote, can_moderate, comment_out, notify, post_out, sync_tags
 
 router = APIRouter(tags=["publicaciones"])
 
@@ -32,6 +34,30 @@ def get_post(
     viewer: m.User | None = Depends(get_current_user_optional),
 ):
     return post_out(db, _post(db, post_id), viewer)
+
+
+@router.patch("/posts/{post_id}", response_model=s.PostOut)
+def edit_post(
+    post_id: int,
+    data: s.PostUpdate,
+    user: m.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Solo el autor puede editar (ni siquiera un moderador: puede eliminar, no reescribir)."""
+    p = _post(db, post_id)
+    if p.deleted:
+        raise HTTPException(400, "La publicación fue eliminada")
+    if p.author_id != user.id:
+        raise HTTPException(403, "Solo el autor puede editar")
+    changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    if not changes:
+        raise HTTPException(400, "Nada que cambiar")
+    for field, value in changes.items():
+        setattr(p, field, value)
+    p.edited_at = utcnow()
+    sync_tags(db, p)
+    db.commit()
+    return post_out(db, p, user)
 
 
 @router.delete("/posts/{post_id}", status_code=204)
@@ -79,7 +105,12 @@ def list_comments(
     return roots
 
 
-@router.post("/posts/{post_id}/comments", response_model=s.CommentOut, status_code=201)
+@router.post(
+    "/posts/{post_id}/comments",
+    response_model=s.CommentOut,
+    status_code=201,
+    dependencies=[Depends(by_user("comment", 30, 60))],
+)
 def create_comment(
     post_id: int,
     data: s.CommentCreate,
@@ -109,6 +140,24 @@ def create_comment(
         notify(db, parent.author_id, user.id, "reply", post_id, c.id)
     else:
         notify(db, post.author_id, user.id, "comment", post_id, c.id)
+    db.commit()
+    return comment_out(db, c, user)
+
+
+@router.patch("/comments/{comment_id}", response_model=s.CommentOut)
+def edit_comment(
+    comment_id: int,
+    data: s.CommentUpdate,
+    user: m.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    c = _comment(db, comment_id)
+    if c.deleted:
+        raise HTTPException(400, "El comentario fue eliminado")
+    if c.author_id != user.id:
+        raise HTTPException(403, "Solo el autor puede editar")
+    c.body = data.body
+    c.edited_at = utcnow()
     db.commit()
     return comment_out(db, c, user)
 

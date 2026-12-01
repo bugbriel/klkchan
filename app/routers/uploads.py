@@ -7,6 +7,7 @@ from .. import models as m
 from .. import schemas as s
 from ..config import settings
 from ..deps import get_current_user
+from ..ratelimit import by_user
 
 router = APIRouter(tags=["archivos"])
 
@@ -28,7 +29,12 @@ def detect_ext(head: bytes) -> str | None:
     return None
 
 
-@router.post("/uploads", response_model=s.UploadOut, status_code=201)
+@router.post(
+    "/uploads",
+    response_model=s.UploadOut,
+    status_code=201,
+    dependencies=[Depends(by_user("upload", 20, 60))],
+)
 async def upload_image(file: UploadFile, user: m.User = Depends(get_current_user)):
     data = await file.read(settings.max_upload_bytes + 1)
     if len(data) > settings.max_upload_bytes:
