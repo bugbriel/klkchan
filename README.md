@@ -52,9 +52,9 @@ Tests: `python -m pytest -q`
   (borrado lógico, queda `[eliminado]`).
 - **Ranking `hot`:** puntos con decaimiento por antigüedad. `new` usa `max_id` como Mastodon.
 - **Etiquetas:** los `#hashtags` del título/cuerpo alimentan `/trends/tags`.
-
+ 
 ## Pendiente (siguientes fases)
-
+te espero xd
 Video, encuestas, mensajería privada, marketplace, empleos, eventos, límites de tasa,
 migraciones (Alembic), notificaciones push/correo y federación opcional (ActivityPub)
 si se quiere conectar con Mastodon.
