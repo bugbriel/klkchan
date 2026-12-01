@@ -1,0 +1,74 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.errors import Conflict, Forbidden, NotFound
+from app.models import Comment, Post, Report, User
+from app.services.comments import get_comment
+from app.services.communities import can_moderate, get_by_slug
+from app.services.posts import get_post
+
+
+def _create_report(
+    db: Session, user: User, target_type: str, target_id: int, community_id: int, reason: str
+) -> Report:
+    dup = db.scalar(
+        select(Report.id).where(
+            Report.reporter_id == user.id,
+            Report.target_type == target_type,
+            Report.target_id == target_id,
+        )
+    )
+    if dup:
+        raise Conflict("Ya denunciaste esto")
+    r = Report(
+        reporter_id=user.id,
+        community_id=community_id,
+        target_type=target_type,
+        target_id=target_id,
+        reason=reason,
+    )
+    db.add(r)
+    db.commit()
+    return r
+
+
+def report_post(db: Session, user: User, post_id: int, reason: str) -> Report:
+    post = get_post(db, post_id)
+    return _create_report(db, user, "post", post.id, post.community_id, reason)
+
+
+def report_comment(db: Session, user: User, comment_id: int, reason: str) -> Report:
+    comment = get_comment(db, comment_id)
+    post = get_post(db, comment.post_id)
+    return _create_report(db, user, "comment", comment.id, post.community_id, reason)
+
+
+def list_reports(db: Session, user: User, slug: str, status: str = "open") -> list[Report]:
+    """Solo moderadores. No se expone quién denunció."""
+    c = get_by_slug(db, slug)
+    if not can_moderate(db, user, c.id):
+        raise Forbidden("Solo moderadores")
+    return list(
+        db.scalars(
+            select(Report)
+            .where(Report.community_id == c.id, Report.status == status)
+            .order_by(Report.id.desc())
+        )
+    )
+
+
+def resolve_report(db: Session, user: User, report_id: int, action: str) -> Report:
+    r = db.get(Report, report_id)
+    if not r:
+        raise NotFound("Denuncia no encontrada")
+    if not can_moderate(db, user, r.community_id):
+        raise Forbidden("Solo moderadores")
+    if action == "remove":
+        target = db.get(Post if r.target_type == "post" else Comment, r.target_id)
+        if target:
+            target.deleted = True
+        r.status = "removed"
+    else:
+        r.status = "dismissed"
+    db.commit()
+    return r
