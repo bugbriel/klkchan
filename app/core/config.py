@@ -14,7 +14,9 @@ class Settings(BaseSettings):
     migrate_on_startup: bool = True
     # Si no defines SECRET_KEY se genera una al azar (los tokens caducan al reiniciar).
     secret_key: str = secrets.token_urlsafe(48)
-    access_token_expire_minutes: int = 60 * 24 * 7
+    # El token de acceso dura poco; el de renovación mantiene la sesión abierta.
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 30
     rate_limit_enabled: bool = True
     upload_dir: str = "uploads"
     max_upload_bytes: int = 5 * 1024 * 1024

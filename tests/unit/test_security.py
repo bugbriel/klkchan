@@ -1,4 +1,9 @@
+from datetime import timedelta
+
+import jwt
+
 from app.core import ratelimit
+from app.core.clock import utcnow
 from app.core.config import settings
 from app.core.security import (
     create_access_token,
@@ -17,8 +22,17 @@ def test_password_hashing_roundtrip():
 
 
 def test_token_roundtrip_and_garbage():
-    assert decode_token(create_access_token(42)) == 42
+    claims = decode_token(create_access_token(42, "abc"))
+    assert (claims.user_id, claims.sid) == (42, "abc")
     assert decode_token("basura") is None
+
+
+def test_token_without_session_id_or_expired_is_rejected(monkeypatch):
+    exp = utcnow() + timedelta(minutes=5)
+    old = jwt.encode({"sub": "42", "exp": exp}, settings.secret_key, "HS256")
+    assert decode_token(old) is None
+    monkeypatch.setattr(settings, "access_token_expire_minutes", -1)
+    assert decode_token(create_access_token(42, "abc")) is None
 
 
 def test_pseudonym_is_stable_per_thread_and_differs_between_threads():

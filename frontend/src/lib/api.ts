@@ -25,14 +25,44 @@ export type TrendingTag = { name: string; posts: number };
 export type TrendingCommunity = { slug: string; name: string; posts_24h: number };
 
 const TOKEN_KEY = "klk_token";
-export const getToken = () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY));
-export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
+const REFRESH_KEY = "klk_refresh";
+export type Tokens = { access_token: string; refresh_token: string; expires_in: number };
+const stored = (k: string) => (typeof window === "undefined" ? null : localStorage.getItem(k));
+export const getToken = () => stored(TOKEN_KEY);
+export const hasSession = () => !!(stored(TOKEN_KEY) || stored(REFRESH_KEY));
+export function saveTokens(t: Tokens | null) {
+  if (t) { localStorage.setItem(TOKEN_KEY, t.access_token); localStorage.setItem(REFRESH_KEY, t.refresh_token); }
+  else { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(REFRESH_KEY); }
+}
+
+// El token de acceso dura poco: al recibir 401 se pide un par nuevo y se repite la petición.
+// Una sola renovación a la vez: el servidor cierra la sesión si un token de renovación se usa dos veces.
+let refreshing: Promise<boolean> | null = null;
+function renewSession(): Promise<boolean> {
+  const refresh_token = stored(REFRESH_KEY);
+  if (!refresh_token) return Promise.resolve(false);
+  refreshing ??= fetch(`${API}/auth/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh_token }),
+  })
+    .then(async (res) => {
+      if (!res.ok) { if (res.status === 401) saveTokens(null); return false; }
+      saveTokens(await res.json());
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-export async function api<T>(path: string, init: RequestInit & { json?: unknown; form?: Record<string, string> } = {}): Promise<T> {
+type ApiInit = RequestInit & { json?: unknown; form?: Record<string, string> };
+
+export async function api<T>(path: string, init: ApiInit = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers);
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -40,6 +70,9 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
   if (init.json !== undefined) { headers.set("Content-Type", "application/json"); body = JSON.stringify(init.json); }
   if (init.form) body = new URLSearchParams(init.form);
   const res = await fetch(`${API}${path}`, { ...init, headers, body });
+  if (res.status === 401 && !retried && !path.startsWith("/auth/") && (await renewSession())) {
+    return api<T>(path, init, true);
+  }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {

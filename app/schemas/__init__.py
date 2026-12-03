@@ -13,6 +13,8 @@ from app.schemas.moderation import ReportCreate, ReportOut, ReportResolve
 from app.schemas.notification import NotificationOut
 from app.schemas.post import PostCreate, PostOut, PostUpdate
 from app.schemas.user import (
+    PasswordChange,
+    RefreshIn,
     Token,
     UserCreate,
     UserMe,
@@ -35,6 +37,8 @@ __all__ = [
     "ReportCreate",
     "ReportOut",
     "ReportResolve",
+    "PasswordChange",
+    "RefreshIn",
     "Token",
     "TrendingCommunity",
     "TrendingTag",

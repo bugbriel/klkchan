@@ -16,7 +16,9 @@ def test_higher_score_ranks_higher_at_equal_age():
 
 
 def test_negative_score_is_treated_as_zero():
-    assert hot_rank(-30, _ago(2)) == hot_rank(0, _ago(2))
+    now = datetime.now(timezone.utc)
+    created = now - timedelta(hours=2)
+    assert hot_rank(-30, created, now) == hot_rank(0, created, now)
 
 
 def test_naive_datetimes_are_assumed_utc():
