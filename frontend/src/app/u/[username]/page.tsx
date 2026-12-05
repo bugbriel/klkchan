@@ -1,13 +1,16 @@
 "use client";
 import { useParams } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import Feed from "@/components/Feed";
 import { api, type User } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 export default function Profile() {
   const { username } = useParams<{ username: string }>();
   const [u, setU] = useState<User | null>(null);
   const [missing, setMissing] = useState(false);
+  const { user: me } = useAuth();
 
   useEffect(() => { api<User>(`/users/${username}`).then(setU).catch(() => setMissing(true)); }, [username]);
 
@@ -28,6 +31,9 @@ export default function Profile() {
           <span className="sticker-sm ml-auto rounded-full bg-sun px-3 py-1 font-black">{u.level}</span>
         </div>
         {u.bio && <p className="mt-3">{u.bio}</p>}
+        {me?.id === u.id && (
+          <Link href="/settings" className="btn btn-white mt-3">⚙️ Ajustes</Link>
+        )}
         <p className="mt-3 text-sm font-bold">{u.karma} karma · {u.post_count} publicaciones · {u.comment_count} comentarios</p>
         {u.badges.length > 0 && (
           <p className="mt-2 flex flex-wrap gap-2">

@@ -71,7 +71,7 @@ tener Alembic (con `create_all`) hay que borrar y volver a crear: borra `klkchan
 
 | Área | Endpoints |
 |---|---|
-| Auth | `POST /auth/register`, `POST /auth/token` (OAuth2 form, usuario o correo) |
+| Auth | `POST /auth/register`, `POST /auth/token` (OAuth2 form, usuario o correo), `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/password` |
 | Usuarios | `GET/PATCH /users/me`, `GET /users/{u}`, `GET /users/{u}/posts` |
 | Comunidades | `GET/POST /communities`, `GET /communities/{slug}`, `POST/DELETE /communities/{slug}/join` |
 | Publicaciones | `GET/POST /communities/{slug}/posts?sort=hot\|new\|top`, `GET/PATCH/DELETE /posts/{id}`, `PUT /posts/{id}/vote` |
@@ -93,6 +93,12 @@ tener Alembic (con `create_all`) hay que borrar y volver a crear: borra `klkchan
   (Fundador, Publicador, Conversador, Querido). Solo cuenta actividad pública.
 - **Ranking `hot`:** puntos con decaimiento por antigüedad. `new` usa `max_id` como Mastodon.
 - **Etiquetas:** los `#hashtags` del título y cuerpo alimentan `/trends/tags`.
+- **Sesiones:** cada login crea una fila en `sessions` y devuelve un token de acceso (30 min) y uno
+  de renovación (30 días). El de renovación vale una sola vez: `/auth/refresh` lo cambia por un par
+  nuevo, y si llega uno ya usado se cierra esa sesión (posible copia). `logout` cierra solo la sesión
+  actual; cambiar la contraseña cierra las demás. Al estar en la BD, sobrevive a reinicios y vale con
+  varios workers. El frontend renueva solo al recibir `401`. Los tokens anteriores a la v0.4 dejan
+  de valer: hay que iniciar sesión de nuevo.
 - **Límites de tasa:** registro (5/hora por IP), login (10/min por IP), publicar (10/min),
   comentar (30/min) y subir archivos (20/min) por usuario. Responde `429` con `Retry-After`.
   Es en memoria (una instancia); con varias, mover a Redis. Se apaga con `RATE_LIMIT_ENABLED=false`.

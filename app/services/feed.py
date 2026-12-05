@@ -10,11 +10,14 @@ MAX_PAGE = 50
 HOT_CANDIDATES = 500
 
 
-def hot_rank(score: int, created_at: datetime) -> float:
-    """Ranking tipo Reddit/Hacker News: puntos con decaimiento por antigüedad."""
+def hot_rank(score: int, created_at: datetime, now: datetime | None = None) -> float:
+    """Ranking tipo Reddit/Hacker News: puntos con decaimiento por antigüedad.
+
+    Al ordenar una lista hay que pasar el mismo `now` a todas: si cada una lee el reloj, dos
+    publicaciones empatadas pueden quedar en un orden distinto en cada petición."""
     if created_at.tzinfo is None:
         created_at = created_at.replace(tzinfo=timezone.utc)
-    age_h = (datetime.now(timezone.utc) - created_at).total_seconds() / 3600
+    age_h = ((now or datetime.now(timezone.utc)) - created_at).total_seconds() / 3600
     return (max(score, 0) + 1) / (age_h + 2) ** 1.5
 
 
@@ -39,7 +42,8 @@ def query_posts(
         return list(db.scalars(stmt.limit(limit).offset(offset)))
     # hot: candidatas recientes ordenadas por ranking con decaimiento
     candidates = list(db.scalars(stmt.order_by(Post.id.desc()).limit(HOT_CANDIDATES)))
-    candidates.sort(key=lambda p: hot_rank(p.score, p.created_at), reverse=True)
+    now = datetime.now(timezone.utc)
+    candidates.sort(key=lambda p: hot_rank(p.score, p.created_at, now), reverse=True)
     return candidates[offset : offset + limit]
 
 

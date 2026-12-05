@@ -1,4 +1,5 @@
 import hashlib
+from dataclasses import dataclass
 from datetime import timedelta
 
 import jwt
@@ -23,15 +24,27 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int) -> str:
+@dataclass(frozen=True)
+class AccessClaims:
+    user_id: int
+    sid: str  # sesión a la que pertenece el token (ver services.sessions)
+
+
+def create_access_token(user_id: int, sid: str) -> str:
     exp = utcnow() + timedelta(minutes=settings.access_token_expire_minutes)
-    return jwt.encode({"sub": str(user_id), "exp": exp}, settings.secret_key, ALGORITHM)
+    return jwt.encode({"sub": str(user_id), "sid": sid, "exp": exp}, settings.secret_key, ALGORITHM)
 
 
-def decode_token(token: str) -> int | None:
+def decode_token(token: str) -> AccessClaims | None:
+    """Comprueba firma y caducidad. Si la sesión sigue abierta lo decide services.sessions."""
     try:
-        payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
-        return int(payload["sub"])
+        payload = jwt.decode(
+            token,
+            settings.secret_key,
+            algorithms=[ALGORITHM],
+            options={"require": ["sub", "sid", "exp"]},
+        )
+        return AccessClaims(user_id=int(payload["sub"]), sid=str(payload["sid"]))
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
 
