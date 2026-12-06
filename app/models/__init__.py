@@ -7,8 +7,11 @@ from app.models.post import Post, PostTag, Tag
 from app.models.report import Report
 from app.models.user import User
 from app.models.vote import Vote
+from app.models.auth import AuthSession, PasswordReset
 
 __all__ = [
+    "AuthSession",
+    "PasswordReset",
     "Comment",
     "Community",
     "Membership",

@@ -1,0 +1,54 @@
+﻿const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ts = require('typescript');
+function setup(fetch) {
+  const storage = new Map([['klk_token', 'old']]);
+  const redirects = [];
+  const sandbox = { exports: {}, process: {env:{}}, Headers, URLSearchParams, Event,
+    localStorage: {getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+    window: {dispatchEvent(){},location:{assign:p=>redirects.push(p)}}, fetch };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/api.ts','utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText, sandbox);
+  return {...sandbox.exports, redirects};
+}
+const response = (status, body={}) => ({status,ok:status<400,json:async()=>body});
+test('concurrent expired requests share one refresh, including a delayed old 401', async()=>{
+  let refreshes=0, retries=0;
+  const api=setup(async(url, options)=>{
+    assert.equal(options.credentials,'include');
+    if(url.endsWith('/auth/refresh')) { refreshes++; await new Promise(r=>setTimeout(r,10)); return response(200,{access_token:'new'}); }
+    if(options.headers.get('Authorization')==='Bearer old') {
+      if(url.endsWith('/slow')) await new Promise(r=>setTimeout(r,40));
+      return response(401);
+    }
+    retries++; return response(200,{ok:true});
+  });
+  const results=await Promise.all(['/one','/two','/slow'].map(p=>api.api(p)));
+  assert.equal(refreshes,1); assert.equal(retries,3); assert.ok(results.every(r=>r.ok));
+});
+test('invalid refresh clears authentication and redirects without a loop',async()=>{
+  let calls=0;
+  const api=setup(async()=>{calls++;return response(401)});
+  await assert.rejects(api.api('/users/me'));
+  assert.equal(calls,2); assert.equal(api.getToken(),null); assert.deepEqual(api.redirects,['/login']);
+});
+test('login errors never refresh',async()=>{
+  let calls=0;const api=setup(async()=>{calls++;return response(401)});
+  await assert.rejects(api.api('/auth/token',{method:'POST',form:{username:'x',password:'y'}}));
+  assert.equal(calls,1);assert.equal(api.redirects.length,0);
+});
+test('a retried request cannot refresh again',async()=>{
+  let calls=0;const api=setup(async(url)=>{calls++;return url.endsWith('/auth/refresh')?response(200,{access_token:'new'}):response(401)});
+  await assert.rejects(api.api('/users/me'));assert.equal(calls,3);assert.equal(api.getToken(),null);
+});
+test('network failure during refresh preserves credentials for retry',async()=>{
+  const api=setup(async(url)=>{if(url.endsWith('/auth/refresh'))throw new TypeError('offline');return response(401)});
+  await assert.rejects(api.api('/users/me'));assert.equal(api.getToken(),'old');assert.equal(api.redirects.length,0);
+});
+test('logout waits for rotation and distinguishes local-only logout',async()=>{
+  const order=[];
+  const api=setup(async(url)=>{order.push(url.split('/').pop());if(url.endsWith('/refresh')) {await new Promise(r=>setTimeout(r,10));return response(200,{access_token:'new'})}throw new TypeError('offline')});
+  const renewing=api.renewSession();const result=api.endSession();await renewing;
+  assert.equal(await result,false);assert.equal(api.getToken(),null);assert.deepEqual(order,['refresh','logout']);
+});

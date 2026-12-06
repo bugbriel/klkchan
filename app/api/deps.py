@@ -6,8 +6,9 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
-from app.core.security import decode_token
-from app.models import User
+from app.core.security import access_payload
+from app.core.clock import utcnow
+from app.models import User, AuthSession
 
 oauth2 = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=False)
 
@@ -25,8 +26,11 @@ def get_current_user_optional(
 ) -> User | None:
     if not token:
         return None
-    user_id = decode_token(token)
-    return db.get(User, user_id) if user_id else None
+    payload = access_payload(token)
+    session = db.get(AuthSession, payload["sid"]) if payload and payload.get("sid") else None
+    if not session or session.expires_at <= utcnow().timestamp() or str(session.user_id) != payload["sub"]:
+        raise HTTPException(401, "Sesión expirada o revocada", headers={"WWW-Authenticate": "Bearer"})
+    return db.get(User, session.user_id)
 
 
 def get_current_user(user: User | None = Depends(get_current_user_optional)) -> User:

@@ -32,14 +32,55 @@ export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-export async function api<T>(path: string, init: RequestInit & { json?: unknown; form?: Record<string, string> } = {}): Promise<T> {
+let refreshing: Promise<void> | null = null;
+let generation = 0;
+export function clearSession() {
+  generation++;
+  setToken(null);
+  window.dispatchEvent(new Event("klk:logout"));
+}
+
+export function renewSession(): Promise<void> {
+  if (!refreshing) {
+    const started = generation;
+    refreshing = api<{ access_token: string }>("/auth/refresh", { method: "POST" }).then(t => {
+      if (started === generation) setToken(t.access_token);
+    }).finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
+export async function endSession(): Promise<boolean> {
+  // Finish any rotation before revoking the cookie it produced.
+  await refreshing?.catch(() => {});
+  try { await api("/auth/logout", { method: "POST" }); return true; }
+  catch { return false; }
+  finally { clearSession(); }
+}
+
+export async function api<T>(path: string, init: RequestInit & { json?: unknown; form?: Record<string, string> } = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers);
   const token = getToken();
-  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const publicAuth = path.startsWith("/auth/") && path !== "/auth/change-password";
+  if (token && !publicAuth) headers.set("Authorization", `Bearer ${token}`);
+  headers.set("X-KLK-CSRF", "1");
   let body = init.body;
   if (init.json !== undefined) { headers.set("Content-Type", "application/json"); body = JSON.stringify(init.json); }
   if (init.form) body = new URLSearchParams(init.form);
-  const res = await fetch(`${API}${path}`, { ...init, headers, body });
+  const res = await fetch(`${API}${path}`, { ...init, headers, body, credentials: "include" });
+  if (res.status === 401 && token && !publicAuth) {
+    if (!retried) {
+      try {
+        // A late 401 may belong to the token replaced by another request.
+        if (getToken() === token) await renewSession();
+        if (getToken()) return await api<T>(path, init, true);
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      }
+    }
+    clearSession();
+    window.location.assign("/login");
+  }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {

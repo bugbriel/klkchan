@@ -23,9 +23,19 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, session_id: str | None = None) -> str:
     exp = utcnow() + timedelta(minutes=settings.access_token_expire_minutes)
-    return jwt.encode({"sub": str(user_id), "exp": exp}, settings.secret_key, ALGORITHM)
+    return jwt.encode({"sub": str(user_id), "exp": exp, "sid": session_id, "purpose": "access"}, settings.secret_key, ALGORITHM)
+
+
+def access_payload(token: str) -> dict | None:
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM], options={"require": ["sub", "exp", "purpose"]})
+        if payload["purpose"] != "access":
+            return None
+        return payload
+    except (jwt.PyJWTError, ValueError, TypeError):
+        return None
 
 
 def decode_token(token: str) -> int | None:

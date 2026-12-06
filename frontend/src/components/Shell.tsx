@@ -49,7 +49,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 )}
               </Link>
               <Link href={`/u/${user.username}`} className="btn btn-sun">@{user.username}</Link>
-              <button onClick={logout} className="hidden text-sm font-bold text-muted underline sm:block">Salir</button>
+              <Link href="/change-password" className="text-sm font-bold underline">Contraseña</Link>
+              <button onClick={logout} className="text-sm font-bold text-muted underline">Salir</button>
             </>
           ) : ready ? (
             <>

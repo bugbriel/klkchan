@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { api, ApiError, API_ORIGIN, getToken, type Community, type Post } from "@/lib/api";
+import { api, ApiError, type Community, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
 function Form() {
@@ -30,10 +30,8 @@ function Form() {
   async function upload(file: File) {
     setErr("");
     const fd = new FormData(); fd.append("file", file);
-    const res = await fetch(`${API_ORIGIN}/api/v1/uploads`, { method: "POST", headers: { Authorization: `Bearer ${getToken()}` }, body: fd });
-    const d = await res.json().catch(() => null);
-    if (!res.ok) { setErr(typeof d?.detail === "string" ? d.detail : "No se pudo subir la imagen"); return; }
-    setImage(d.url);
+    try { const d = await api<{ url: string }>("/uploads", { method: "POST", body: fd }); setImage(d.url); }
+    catch (e) { setErr((e as Error).message); }
   }
 
   async function submit(e: React.FormEvent) {
