@@ -18,7 +18,7 @@ export type Community = {
 export type User = {
   id: number; username: string; display_name?: string | null; bio?: string | null;
   karma: number; post_count: number; comment_count: number; level: string; badges: string[];
-  created_at: string; email?: string;
+  created_at: string; email?: string; is_admin?: boolean;
 };
 export type Notification = { id: number; kind: "comment" | "reply"; post_id: number; comment_id: number | null; read: boolean; created_at: string };
 export type TrendingTag = { name: string; posts: number };

@@ -19,10 +19,12 @@ const NAV = [
   { href: "/", label: "Inicio", icon: "🏠" },
   { href: "/explore", label: "Explorar", icon: "🔥" },
   { href: "/communities", label: "Comunidades", icon: "🏘️" },
+  { href: "/ads", label: "Anunciar", icon: "📣" },
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const isAds = path === "/ads" || path.startsWith("/ads/");
   const { user, ready, logout } = useAuth();
   const [unread, setUnread] = useState(0);
 
@@ -35,10 +37,11 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="mx-auto max-w-6xl px-3 pb-24 sm:px-4 lg:pb-8">
-      <header className="sticky top-0 z-20 -mx-3 flex items-center gap-3 border-b-2 border-ink bg-paper/95 px-3 py-3 backdrop-blur sm:-mx-4 sm:px-4">
+      <header className="sticky top-0 z-20 -mx-3 flex flex-wrap items-center gap-3 border-b-2 border-ink bg-paper/95 px-3 py-3 backdrop-blur sm:-mx-4 sm:px-4">
         <Logo />
         <p className="hidden text-sm font-semibold text-muted md:block">Aquí se habla de todo</p>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+          <div className="hidden lg:block"><Link href="/ads" className="btn btn-sun" aria-current={isAds ? "page" : undefined}><span aria-hidden="true">📣</span> Anunciar</Link></div>
           {ready && user ? (
             <>
               <Link href="/submit" className="btn btn-red">+ <span className="hidden sm:inline">Publicar</span></Link>
@@ -61,8 +64,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)_18rem]">
-        <nav className="hidden lg:block">
+      <div className={`mt-5 grid gap-6 ${isAds ? "" : "lg:grid-cols-[13rem_minmax(0,1fr)_18rem]"}`}>
+        <nav className={isAds ? "hidden" : "hidden lg:block"}>
           <ul className="sticky top-24 space-y-2">
             {NAV.map((n) => (
               <li key={n.href}>
@@ -80,15 +83,15 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </ul>
         </nav>
         <main className="min-w-0">{children}</main>
-        <aside className="hidden lg:block">
+        <aside className={isAds ? "hidden" : "hidden lg:block"}>
           <div className="sticky top-24"><Trends /></div>
         </aside>
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t-2 border-ink bg-paper lg:hidden">
         {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={`flex flex-1 flex-col items-center py-2 text-xs font-extrabold ${active(n.href) ? "bg-sun" : ""}`}>
-            <span className="text-lg">{n.icon}</span>
+          <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className={`flex flex-1 flex-col items-center py-2 text-xs font-extrabold ${active(n.href) ? "bg-sun" : ""}`}>
+            <span className="text-lg" aria-hidden="true">{n.icon}</span>
             {n.label}
           </Link>
         ))}

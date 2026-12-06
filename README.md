@@ -106,3 +106,98 @@ tener Alembic (con `create_all`) hay que borrar y volver a crear: borra `klkchan
 
 Video, encuestas, mensajería privada, marketplace, empleos, eventos, notificaciones push o por
 correo y federación opcional (ActivityPub) para conectar con Mastodon.
+
+## KLKCHAN Ads: piloto exclusivo de QA
+
+Ads está apagado por defecto. Reutiliza `User.is_admin` para la revisión global; los
+administradores/moderadores de comunidades no pueden aprobar anuncios. Todas las
+operaciones privadas requieren sesión persistente válida y cuenta en la lista QA.
+No se han cambiado las rutas ni la lógica de notificaciones.
+
+Para un entorno local aislado, configura explícitamente:
+
+```dotenv
+DATABASE_URL=sqlite:///./ads-qa.db
+APP_ENV=qa
+ADS_QA_ENABLED=true
+ADS_QA_USER_IDS=[101,102,103]
+```
+
+Los IDs son ejemplos: usa únicamente cuentas de prueba autorizadas y un administrador
+global ya autorizado. Ningún endpoint permite elevar permisos. Nunca apuntes estas
+pruebas a producción. Aplica `python -m alembic upgrade head` sobre esa base local:
+la revisión `0003` añade empresas, campañas, comunidades objetivo, entregas, eventos,
+cargos únicos y recargas QA, conservando usuarios y sesiones existentes.
+
+- `/ads` conserva la entrada y el ejemplo; `/ads/manage` permite crear empresa,
+  guardar/editar borradores, elegir comunidades, fechas y presupuesto, enviar a
+  revisión, pausar/reanudar y consultar métricas propias.
+- `/ads/review` muestra la cola a administradores globales y permite aprobar/rechazar
+  una revisión concreta o asignar créditos ficticios. No admite autorrevisión.
+- Estados: `draft → pending → approved/rejected`; `approved ↔ paused`. Toda edición
+  vuelve a `draft`, incrementa la revisión y exige nueva aprobación. Las entregas
+  de una revisión anterior quedan inválidas incluso después de aprobar otra vez.
+- Presupuestos y saldo son enteros de prueba. La tarifa del piloto es **1 crédito
+  por campaña y cuenta única**, sin pagos, moneda real ni pasarela. El saldo nace
+  en cero; solo un administrador QA puede recargarlo. Cada recarga usa un UUID
+  idempotente, y reutilizarlo con otro importe devuelve 409.
+- Solo los feeds de comunidades piden entregas QA. Una entrega tiene un ID aleatorio,
+  cuenta destinataria, comunidad, revisión y vencimiento de 15 minutos. Descargar el
+  feed, servir la tarjeta o mostrar una vista previa no registra ninguna impresión.
+- El navegador usa `IntersectionObserver` sobre la tarjeta (umbral 50%) y
+  `visibilitychange`. Al perder visibilidad cancela el intento. Solo envía impresión
+  tras 1050ms continuos y visibles desde la confirmación de inicio del servidor.
+  El servidor comprueba además su propio reloj (mínimo 1s), intento, sesión,
+  destinatario, vigencia y revisión. Los datos de visibilidad proceden del navegador:
+  esto no constituye una prueba criptográfica antifraude y no habilita facturación real.
+- Anónimos y propietario del anuncio no reciben entregas. Cada entrega acepta como
+  máximo una impresión y un clic; son métricas independientes. Los clics no cobran.
+  Las cuentas únicas se calculan sobre impresiones válidas, no sobre clics.
+- Las mutaciones bloquean primero la empresa, luego la campaña. En PostgreSQL se usa
+  el bloqueo de fila obtenido por UPDATE; en SQLite, el bloqueo de escritura. El cargo
+  tiene clave primaria `(campaign_id, user_id)`, compartida por comunidades y dispositivos.
+  Evento, cargo, descuento de saldo y consumo se confirman en una transacción. Hay
+  restricciones CHECK para saldo no negativo y consumo no superior al presupuesto.
+  Si falta saldo/presupuesto, la nueva impresión facturable devuelve 409 sin cargo ni
+  evento parcial. Un reintento ya procesado devuelve `processed=false` sin otro cargo.
+- Las métricas son agregadas; nunca exponen IDs de espectadores. Una empresa obtiene
+  404 al consultar o mutar recursos ajenos. La cola administrativa es la excepción
+  explícita, protegida por `User.is_admin` y la lista QA.
+
+Contratos, esquemas, permisos y errores 400/401/403/404/409/422/429 están en `/docs`
+y `/openapi.json`, bajo **KLKCHAN Ads · QA**, prefijo `/api/v1/ads`:
+
+| Operación | Método y ruta |
+|---|---|
+| Disponibilidad pública | `GET /availability` |
+| Perfil propio | `GET/POST /company` |
+| Campañas propias | `GET/POST /campaigns`, `GET/PUT /campaigns/{id}` |
+| Estados propios | `POST /campaigns/{id}/submit`, `/pause`, `/resume` |
+| Métricas agregadas propias | `GET /campaigns/{id}/metrics` |
+| Revisión global QA | `GET /admin/reviews`, `POST /admin/campaigns/{id}/review` |
+| Recarga ficticia administrativa | `POST /admin/companies/{id}/test-credit` |
+| Entrega a cuenta QA | `POST /serve` con `community_id` |
+| Medición ligada a entrega | `POST /deliveries/{id}/view-start`, `/view-cancel`, `/events` |
+
+### Pruebas reproducibles de Ads
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m pytest -q
+cd frontend
+node --test tests/*.test.cjs
+node --test tests/*.test.cjs
+npm.cmd run test:ads
+npm.cmd run test:ads
+```
+
+Playwright usa Chrome instalado, construye Next en `.next-ads-test` y arranca servidores
+propios en 3100/8100. `tests/ads_qa_server.py` crea una base temporal desde cero con tres
+cuentas ficticias y un administrador exclusivo de esa base. No lee ni modifica las
+cuentas del entorno habitual. No reutiliza puertos ocupados. Las pruebas existentes de
+la entrada usan API simulada; la prueba de campañas recorre frontend y backend reales,
+incluyendo aprobación, recarga QA, impresión repetida, clic, métricas y nueva revisión.
+Las capturas quedan en `frontend/qa-artifacts/`; trazas de fallos en `frontend/test-results/`.
+Los tests de concurrencia backend usan SQLite de archivo con conexiones independientes.
+PostgreSQL conserva las mismas restricciones, pero requiere validación adicional en
+un entorno QA PostgreSQL antes de usar ese motor para el piloto.

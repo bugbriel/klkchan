@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    ads,
     auth,
     comments,
     communities,
@@ -15,6 +16,7 @@ from app.api.v1 import (
 
 api_router = APIRouter(prefix="/api/v1")
 for module in (
+    ads,
     auth,
     users,
     communities,

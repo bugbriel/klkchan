@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { authDestination } from "@/lib/auth-return";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -11,13 +12,15 @@ export default function Register() {
   const [f, setF] = useState({ username: "", email: "", password: "" });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loginHref, setLoginHref] = useState("/login");
+  useEffect(() => { if (authDestination("/") === "/ads") setLoginHref("/login?next=/ads"); }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
     try {
       await api("/auth/register", { method: "POST", json: f });
       await login(f.username, f.password);
-      router.push("/communities");
+      router.push(authDestination("/communities"));
     } catch (e) { setErr((e as Error).message); setBusy(false); }
   }
 
@@ -37,7 +40,7 @@ export default function Register() {
       </label>
       {err && <p className="font-bold text-red" role="alert">{err}</p>}
       <button className="btn btn-red w-full" disabled={busy}>Crear cuenta</button>
-      <p className="text-sm">¿Ya tienes cuenta? <Link href="/login" className="font-bold text-red underline">Entra</Link></p>
+      <p className="text-sm">¿Ya tienes cuenta? <Link href={loginHref} className="font-bold text-red underline">Entra</Link></p>
     </form>
   );
 }

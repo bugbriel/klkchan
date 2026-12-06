@@ -42,7 +42,7 @@ export default function CommunityPage() {
           </div>
         </div>
       </header>
-      <Feed path={`/communities/${slug}/posts`} defaultSort="hot" />
+      <Feed path={`/communities/${slug}/posts`} defaultSort="hot" communityId={c.id} />
     </div>
   );
 }

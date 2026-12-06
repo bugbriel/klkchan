@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { authDestination } from "@/lib/auth-return";
 import { useAuth } from "@/lib/auth";
 
 export default function Login() {
@@ -11,10 +12,12 @@ export default function Login() {
   const [p, setP] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [registerHref, setRegisterHref] = useState("/register");
+  useEffect(() => { if (authDestination("/") === "/ads") setRegisterHref("/register?next=/ads"); }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
-    try { await login(u, p); router.push("/"); }
+    try { await login(u, p); router.push(authDestination("/")); }
     catch (e) { setErr((e as Error).message); setBusy(false); }
   }
 
@@ -30,7 +33,7 @@ export default function Login() {
       {err && <p className="font-bold text-red" role="alert">{err}</p>}
       <button className="btn btn-red w-full" disabled={busy}>Entrar</button>
       <Link href="/forgot-password" className="block text-sm font-bold underline">Olvidé mi contraseña</Link>
-      <p className="text-sm">¿No tienes cuenta? <Link href="/register" className="font-bold text-red underline">Crea una</Link></p>
+      <p className="text-sm">¿No tienes cuenta? <Link href={registerHref} className="font-bold text-red underline">Crea una</Link></p>
     </form>
   );
 }

@@ -1,8 +1,16 @@
+import re
 from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.common import AuthorOut
+
+# Imágenes subidas a este servidor: /media/<nombre>.<ext> (el nombre lo genera el backend).
+MEDIA_RE = re.compile(r"^/media/[A-Za-z0-9-]+\.(png|jpg|jpeg|gif|webp)$")
+
+
+def _is_http(v: str) -> bool:
+    return v.lower().startswith(("http://", "https://"))
 
 
 class PostCreate(BaseModel):
@@ -12,11 +20,18 @@ class PostCreate(BaseModel):
     image_url: str | None = Field(default=None, max_length=1000)
     is_anonymous: bool = False
 
-    @field_validator("url", "image_url")
+    @field_validator("url")
     @classmethod
-    def _http_only(cls, v: str | None) -> str | None:
-        if v and not v.lower().startswith(("http://", "https://")):
+    def _url_http_only(cls, v: str | None) -> str | None:
+        if v and not _is_http(v):
             raise ValueError("Solo se permiten enlaces http(s)")
+        return v
+
+    @field_validator("image_url")
+    @classmethod
+    def _image_http_or_media(cls, v: str | None) -> str | None:
+        if v and not (_is_http(v) or MEDIA_RE.fullmatch(v)):
+            raise ValueError("Imagen no válida: usa un enlace http(s) o sube un archivo")
         return v
 
 
@@ -42,3 +57,6 @@ class PostOut(BaseModel):
     tags: list[str] = []
     created_at: datetime
     edited: bool = False
+
+
+

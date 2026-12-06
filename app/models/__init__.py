@@ -8,8 +8,10 @@ from app.models.report import Report
 from app.models.user import User
 from app.models.vote import Vote
 from app.models.auth import AuthSession, PasswordReset
+from app.models.ads import AdsCompany, AdsCampaign, AdsTarget, AdsDelivery, AdsEvent, AdsCharge, AdsCreditGrant
 
 __all__ = [
+    "AdsCompany", "AdsCampaign", "AdsTarget", "AdsDelivery", "AdsEvent", "AdsCharge", "AdsCreditGrant",
     "AuthSession",
     "PasswordReset",
     "Comment",

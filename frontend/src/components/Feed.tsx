@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import PostCard from "./PostCard";
+import ServedAd from "./ServedAd";
 
 type Sort = "hot" | "new" | "top";
 const SORTS: { id: Sort; label: string }[] = [
@@ -12,7 +13,7 @@ const SORTS: { id: Sort; label: string }[] = [
 ];
 const PAGE = 15;
 
-export default function Feed({ path, defaultSort = "hot", empty }: { path: string; defaultSort?: Sort; empty?: React.ReactNode }) {
+export default function Feed({ path, defaultSort = "hot", empty, communityId }: { path: string; defaultSort?: Sort; empty?: React.ReactNode; communityId?: number }) {
   const { user, ready } = useAuth();
   const [sort, setSort] = useState<Sort>(defaultSort);
   const [posts, setPosts] = useState<Post[] | null>(null);
@@ -41,6 +42,7 @@ export default function Feed({ path, defaultSort = "hot", empty }: { path: strin
         ))}
       </div>
       {err && <p className="sticker rounded-xl bg-white p-4 font-bold text-red">{err}</p>}
+      {communityId && <ServedAd communityId={communityId} />}
       {posts === null && !err && (
         <div className="space-y-4">{[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl border-2 border-line bg-white" />)}</div>
       )}

@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     max_upload_bytes: int = 5 * 1024 * 1024
     cors_origins: list[str] = ["http://localhost:3000"]
+    app_env: str = "development"
+    ads_qa_enabled: bool = False
+    ads_qa_user_ids: list[int] = []
 
 
 settings = Settings()
