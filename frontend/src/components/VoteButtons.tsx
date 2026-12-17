@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import Icon from "./Icon";
 
 export default function VoteButtons({
   kind, id, score, myVote, horizontal = false,
@@ -10,25 +11,28 @@ export default function VoteButtons({
   const [s, setS] = useState(score);
   const [mine, setMine] = useState(myVote);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
   async function vote(v: 1 | -1) {
     if (!user) { window.location.href = "/login"; return; }
     if (busy) return;
     const value = mine === v ? 0 : v;
     setBusy(true);
+    setError("");
     try {
       const r = await api<{ score: number; my_vote: number }>(`/${kind}/${id}/vote`, { method: "PUT", json: { value } });
       setS(r.score); setMine(r.my_vote);
-    } finally { setBusy(false); }
+    } catch { setError("No se pudo guardar el voto"); } finally { setBusy(false); }
   }
 
   return (
     <div className={`flex items-center gap-1 ${horizontal ? "flex-row" : "flex-col"}`}>
-      <button onClick={() => vote(1)} aria-label="Voto positivo" aria-pressed={mine === 1}
-        className={`h-8 w-8 rounded-lg border-2 border-ink font-black leading-none ${mine === 1 ? "bg-red text-white" : "bg-white hover:bg-sun"}`}>▲</button>
+      <button disabled={busy} onClick={() => vote(1)} aria-label="Voto positivo" aria-pressed={mine === 1}
+        className="vote-button"><Icon name="up" /></button>
       <span className="min-w-6 text-center font-black tabular-nums">{s}</span>
-      <button onClick={() => vote(-1)} aria-label="Voto negativo" aria-pressed={mine === -1}
-        className={`h-8 w-8 rounded-lg border-2 border-ink font-black leading-none ${mine === -1 ? "bg-blue text-white" : "bg-white hover:bg-sun"}`}>▼</button>
+      <button disabled={busy} onClick={() => vote(-1)} aria-label="Voto negativo" aria-pressed={mine === -1}
+        className="vote-button"><Icon name="down" /></button>
+      {error && <span role="alert" className="text-xs text-red">{error}</span>}
     </div>
   );
 }

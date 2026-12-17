@@ -45,7 +45,7 @@ export default function AdsReview() {
       <h2 className="text-xl font-bold">Campaña #{c.id} · Empresa #{c.company_id} · Revisión {c.revision}</h2>
       <p>Comunidades: {c.community_ids.join(", ")} · {new Date(c.starts_at).toLocaleString()} — {new Date(c.ends_at).toLocaleString()} · {c.budget_credits} créditos</p>
       <p className="break-all">Destino a revisar: <a href={c.destination_url} target="_blank" rel="noopener noreferrer" className="underline">{c.destination_url}</a></p>
-      <div className="max-w-xl"><SponsoredCard company={c.company} title={c.title} image={c.image_url} imageAlt="Vista previa para revisión" example exampleLabel="Vista previa · QA" /></div>
+      <div className="max-w-xl"><SponsoredCard company={c.company} title={c.title} image={c.image_url} imageAlt="Vista previa para revisión" example /></div>
       <div className="flex gap-3">{([['approve', 'Aprobar en QA'], ['reject', 'Rechazar']] as const).map(([decision, label]) => <button key={decision} className="btn btn-white" disabled={busy} onClick={() => act(async () => {
         await api(`/ads/admin/campaigns/${c.id}/review`, { method: "POST", json: { decision, note, expected_revision: c.revision } }); await load();
       })}>{label}</button>)}</div>

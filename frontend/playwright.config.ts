@@ -17,7 +17,7 @@ export default defineConfig({
     timeout: 120000,
     env: { KLK_NEXT_DIST_DIR: ".next-ads-test", NEXT_PUBLIC_API_URL: "http://localhost:8100" },
   }, {
-    command: process.platform === "win32" ? '"..\\.venv\\Scripts\\python.exe" "..\\tests\\ads_qa_server.py"' : "../.venv/bin/python ../tests/ads_qa_server.py",
+    command: "../.venv/Scripts/python.exe ../tests/ads_qa_server.py",
     url: "http://127.0.0.1:8100/health",
     reuseExistingServer: false,
     timeout: 120000,

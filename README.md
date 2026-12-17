@@ -201,3 +201,57 @@ Las capturas quedan en `frontend/qa-artifacts/`; trazas de fallos en `frontend/t
 Los tests de concurrencia backend usan SQLite de archivo con conexiones independientes.
 PostgreSQL conserva las mismas restricciones, pero requiere validación adicional en
 un entorno QA PostgreSQL antes de usar ese motor para el piloto.
+
+### Inicio rediseñado y validación local (diciembre de 2026)
+
+El inicio usa el feed existente y la búsqueda `GET /api/v1/search/posts`.
+`NEXT_PUBLIC_API_URL` es el origen, sin `/api/v1`: el cliente añade ese prefijo.
+La configuración local comprobada es API en `8000`, Next en `3000` y
+`CORS_ORIGINS=["http://localhost:3000"]`. El preflight desde `3000` responde 200;
+desde `3001`, 400. No se han ampliado los orígenes permitidos.
+Si cambias `NEXT_PUBLIC_API_URL`, reinicia Next (o vuelve a construirlo si usas `start`).
+
+PowerShell, terminal 1 (omite este paso si tu API ya está escuchando en 8000):
+
+```powershell
+Set-Location C:\Users\melvi\Documents\klkchan\klkchan
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+PowerShell, terminal 2:
+
+```powershell
+Set-Location C:\Users\melvi\Documents\klkchan\klkchan\frontend
+$env:NEXT_PUBLIC_API_URL = "http://localhost:8000"
+npm.cmd run dev -- --port 3000
+```
+
+Abre `http://localhost:3000` (usa `localhost`, no `127.0.0.1`, para mantener el
+origen permitido). Para la versión de producción local: `npm.cmd run build` y
+`npm.cmd run start -- --port 3000`. No ejecutes ambos servidores Next en ese puerto.
+
+Pruebas, con API en 8000 y frontend en 3000 activos:
+
+```powershell
+npx.cmd playwright test --config playwright.home.config.ts
+node --test tests/*.test.cjs
+```
+
+`home.spec.ts` distingue explícitamente **API REAL** (3 pruebas: escritorio,
+móvil y CORS) de **SIMULADA** (4: orden y carreras, fallos/vacíos, accesibilidad
+con contenido largo y compartir, sesión/votos/paginación). Las pruebas reales
+leen publicaciones existentes; no crean cuentas ni escriben en la base habitual.
+Necesitan al menos una publicación local. Las capturas reales están en
+`frontend/qa-artifacts/home-real-desktop.png` y `home-real-mobile.png`.
+
+Regresión Ads, login y registro en servidores y base temporales:
+
+```powershell
+node scripts/build-ads.cjs
+npx.cmd playwright test --config playwright.regression.config.ts
+```
+
+Esta configuración complementaria conserva `playwright.config.ts` y adapta la
+invocación del intérprete a Windows. Los puertos 3100/8100 son exclusivos de estas
+pruebas. No se añadieron dependencias. La imagen de referencia mencionada en la
+solicitud no estaba adjunta; el diseño sigue las especificaciones escritas.

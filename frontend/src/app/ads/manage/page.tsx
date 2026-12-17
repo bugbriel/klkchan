@@ -103,7 +103,7 @@ export default function AdsManager() {
           <button className="btn btn-sun" disabled={busy} onClick={() => action(async () => { const m = await api<Metrics>(`/ads/campaigns/${c.id}/metrics`); await load(); setMetrics(old => ({ ...old, [c.id]: m })); })}>Ver métricas #{c.id}</button>
         </div>
         {metrics[c.id] && <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[["Impresiones", metrics[c.id].impressions], ["Cuentas únicas", metrics[c.id].unique_accounts], ["Clics", metrics[c.id].clicks], ["Créditos consumidos", metrics[c.id].spent_credits]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="text-2xl font-bold">{value}</dd></div>)}</dl>}
-        <details><summary className="cursor-pointer font-bold underline">Vista previa (no cuenta impresiones)</summary><div className="mt-3 max-w-xl"><SponsoredCard company={company.name} title={c.title} image={c.image_url} imageAlt={`Vista previa de ${c.title}`} example exampleLabel="Vista previa · QA" /></div></details>
+        <details><summary className="cursor-pointer font-bold underline">Vista previa (no cuenta impresiones)</summary><div className="mt-3 max-w-xl"><SponsoredCard company={company.name} title={c.title} image={c.image_url} imageAlt={`Vista previa de ${c.title}`} example /></div></details>
       </article>)}
     </>}
   </div>;

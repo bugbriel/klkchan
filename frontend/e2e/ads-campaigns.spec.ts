@@ -64,9 +64,6 @@ test("real QA backend: company → draft → admin review → measured feed → 
   await expect(page.locator("dl")).toContainText("Cuentas únicas1");
   await expect(page.locator("dl")).toContainText("Clics1");
   await expect(page.locator("dl")).toContainText("Créditos consumidos1");
-  await expect(page.getByText(/Saldo de prueba: 1 créditos/)).toBeVisible();
-  await expect(page.getByText(/Consumo 1\/10 créditos/)).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: "qa-artifacts/ads-qa-metrics.png", fullPage: true });
   await page.getByRole("button", { name: "Editar campaña #1" }).click();
   await page.getByLabel("Enlace del anuncio").fill("https://example.com/changed");

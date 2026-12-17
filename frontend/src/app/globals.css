@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0b1b3a;
+  --color-ink: #20242b;
   --color-blue: #1d3fa0;
-  --color-red: #d7263d;
+  --color-red: #b4233b;
   --color-sun: #ffc83d;
-  --color-paper: #fff7ea;
-  --color-line: #ecdfc8;
-  --color-muted: #6b6f80;
+  --color-paper: #f8f7f4;
+  --color-line: #e5e4e0;
+  --color-muted: #62666f;
   --font-display: "Arial Black", "Segoe UI Black", Impact, system-ui, sans-serif;
   --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
 }
@@ -85,4 +85,75 @@ body {
 a[href="/ads"]:focus-visible {
   outline: 3px solid var(--color-blue);
   outline-offset: 4px;
+}
+
+/* Shared navigation and feed, including the home redesign. */
+:is(a, button, input, textarea, select):focus-visible { outline: 2px solid var(--color-red); outline-offset: 3px; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; }
+.site-shell { max-width: 1440px; margin: auto; padding: 0 32px 40px; }
+.site-header { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 18px 0; border-bottom: 1px solid var(--color-line); background: var(--color-paper); }
+.site-header .btn { border: 1px solid var(--color-line); border-radius: 8px; box-shadow: none; font-weight: 600; padding: 9px 13px; transform: none; }
+.site-header .btn-sun { background: white; }
+.site-header .sticker-sm { border: 0; box-shadow: none; }
+.header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; min-width: 0; margin-left: auto; }
+.header-actions a { overflow-wrap: anywhere; }
+.site-search { display: flex; align-items: center; flex: 1; min-width: 170px; max-width: 420px; background: white; border: 1px solid var(--color-line); border-radius: 8px; }
+.site-search input { min-width: 0; width: 100%; padding: 10px 12px; font-size: 14px; }
+.site-search button { padding: 10px 12px; color: var(--color-muted); }
+.site-layout { display: grid; grid-template-columns: 180px minmax(0, 1fr) 270px; gap: 28px; margin-top: 30px; }
+.site-layout.ads-layout { display: block; }
+.nav-item { display: flex; align-items: center; gap: 12px; border-radius: 8px; padding: 12px; font-weight: 600; font-size: 14px; }
+.nav-item[aria-current="page"] { color: var(--color-red); background: #f3e8e9; }
+.nav-item:hover { background: #eeedeb; }
+.mobile-nav { display: none; }
+.skip-link { position: absolute; left: 16px; top: -80px; z-index: 50; padding: 12px; background: white; }
+.skip-link:focus { top: 8px; }
+.feed-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--color-line); margin-bottom: 20px; }
+.feed-tabs button { padding: 0 0 12px; border-bottom: 2px solid transparent; color: var(--color-muted); font-size: 14px; font-weight: 600; }
+.feed-tabs button[aria-pressed="true"] { border-color: var(--color-red); color: var(--color-red); }
+.scope-button { padding: 7px 12px; border: 1px solid var(--color-line); border-radius: 8px; font-size: 14px; }
+.scope-button[aria-pressed="true"] { color: var(--color-red); border-color: var(--color-red); background: white; }
+.feed-state { border: 1px solid var(--color-line); border-radius: 12px; padding: 32px 20px; background: white; text-align: center; }
+.feed-state .btn { border: 1px solid var(--color-line); box-shadow: none; }
+.post-card { background: white; border: 1px solid var(--color-line); border-radius: 12px; padding: 20px; overflow-wrap: anywhere; }
+.post-card h2 { font-size: 21px; font-weight: 700; line-height: 1.35; margin-top: 10px; }
+.post-card .anonymous-author { color: var(--color-muted); }
+.post-image { display: block; width: 100%; height: auto; max-height: 230px; object-fit: contain; border-radius: 8px; background: var(--color-paper); margin-top: 14px; }
+.post-full .post-image { max-height: 600px; }
+.post-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; border-top: 1px solid var(--color-line); margin-top: 15px; padding-top: 10px; font-size: 13px; }
+.post-action { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--color-muted); font-weight: 600; }
+.post-action:hover { color: var(--color-red); }
+.vote-button { display: flex; align-items: center; justify-content: center; width: 32px; height: 36px; border-radius: 6px; color: var(--color-muted); }
+.vote-button:hover { background: var(--color-paper); }
+.vote-button[aria-pressed="true"] { background: #f3e8e9; color: var(--color-red); }
+.trend-panel { background: white; border: 1px solid var(--color-line); border-radius: 12px; padding: 20px; }
+.trend-panel h2 { font-size: 16px; font-weight: 700; }
+.trend-period { color: var(--color-muted); font-size: 12px; margin-top: 4px; }
+.trend-panel li + li { border-top: 1px solid var(--color-line); }
+.trend-panel a { display: flex; flex-direction: column; gap: 3px; padding: 14px 0; overflow-wrap: anywhere; }
+.trend-panel li:last-child a { padding-bottom: 0; }
+.trend-panel strong { font-size: 14px; font-weight: 600; }
+.trend-panel a:hover strong { color: var(--color-red); }
+.trend-panel span { color: var(--color-muted); font-size: 12px; }
+@media (max-width: 1199px) {
+  .site-shell { padding-inline: 20px; }
+  .site-layout { grid-template-columns: 155px minmax(0, 1fr) 230px; gap: 20px; }
+  .site-header > p { display: none; }
+}
+@media (max-width: 1023px) {
+  .site-shell { padding: 0 16px calc(90px + env(safe-area-inset-bottom)); }
+  .site-layout { display: block; margin-top: 22px; }
+  .desktop-nav, .desktop-trends { display: none; }
+  .mobile-nav { display: flex; position: fixed; inset: auto 0 0; z-index: 20; background: white; border-top: 1px solid var(--color-line); padding-bottom: env(safe-area-inset-bottom); }
+  .mobile-nav .nav-item { flex: 1; flex-direction: column; gap: 4px; padding: 10px 4px; border-radius: 0; font-size: 11px; }
+  .site-header { gap: 12px; padding: 14px 0; }
+  .site-search { order: 3; flex-basis: 100%; max-width: none; }
+  .header-actions { gap: 6px; }
+  .site-header .btn { font-size: 12px; padding: 8px 10px; }
+  .post-card { padding: 16px; }
+  .post-card h2 { font-size: 19px; }
+  .post-actions { gap: 10px; }
+  .post-action { font-size: 12px; }
+  .feed-tabs { gap: 20px; }
 }
