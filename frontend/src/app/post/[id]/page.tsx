@@ -14,17 +14,32 @@ export default function PostPage() {
   const [comments, setComments] = useState<Comment[]>([]);
   const [allowAnon, setAllowAnon] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [commentsLoaded, setCommentsLoaded] = useState(false);
+  const [commentNotice, setCommentNotice] = useState("");
 
   const load = useCallback(async () => {
     try {
       const p = await api<Post>(`/posts/${id}`);
       setPost(p);
       setComments(await api<Comment[]>(`/posts/${id}/comments`));
+      setCommentsLoaded(true);
       const c = await api<Community>(`/communities/${p.community}`);
       setAllowAnon(c.allow_anonymous);
     } catch { setMissing(true); }
   }, [id]);
   useEffect(() => { if (ready) load(); }, [ready, load, user]);
+  useEffect(() => {
+    if (!commentsLoaded) return;
+    const hash = window.location.hash;
+    if (!/^#comment-\d+$/.test(hash)) return;
+    const target = document.getElementById(hash.slice(1));
+    if (!target || target.dataset.deleted) { setCommentNotice("El comentario ya no está disponible."); return; }
+    target.scrollIntoView({ block: "center" });
+    target.focus({ preventScroll: true });
+    target.classList.add("notification-target");
+    const timer = setTimeout(() => target.classList.remove("notification-target"), 4000);
+    return () => { clearTimeout(timer); target.classList.remove("notification-target"); };
+  }, [commentsLoaded, comments]);
 
   async function report() {
     const reason = window.prompt("¿Por qué denuncias esta publicación?");
@@ -38,6 +53,7 @@ export default function PostPage() {
 
   return (
     <div className="space-y-6">
+      {commentNotice && <p role="status" className="font-bold">{commentNotice}</p>}
       <PostCard post={post} full />
       {user && <button onClick={report} className="text-sm font-bold text-muted hover:text-red">⚑ Denunciar publicación</button>}
       <section className="sticker rounded-2xl bg-white p-4">

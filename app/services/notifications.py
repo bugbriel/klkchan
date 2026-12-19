@@ -2,7 +2,18 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFound
-from app.models import Notification, User
+from app.models import Comment, Notification, Post, User
+
+
+def visible_notifications(user: User):
+    # Deleted content must not remain discoverable through notification metadata.
+    return (
+        select(Notification)
+        .join(Post, Notification.post_id == Post.id)
+        .outerjoin(Comment, Notification.comment_id == Comment.id)
+        .where(Notification.user_id == user.id, Post.deleted.is_(False))
+        .where((Notification.comment_id.is_(None)) | (Comment.deleted.is_(False)))
+    )
 
 
 def notify(
@@ -16,38 +27,35 @@ def notify(
 
 
 def list_notifications(
-    db: Session, user: User, unread_only: bool = False, limit: int = 30, offset: int = 0
+    db: Session, user: User, unread_only: bool = False, limit: int = 30, offset: int = 0,
+    before_id: int | None = None,
 ) -> list[Notification]:
-    stmt = select(Notification).where(Notification.user_id == user.id)
+    stmt = visible_notifications(user)
     if unread_only:
         stmt = stmt.where(Notification.read.is_(False))
+    if before_id is not None:
+        stmt = stmt.where(Notification.id < before_id)
     stmt = stmt.order_by(Notification.id.desc()).limit(min(limit, 100)).offset(offset)
     return list(db.scalars(stmt))
 
 
 def unread_count(db: Session, user: User) -> int:
-    return (
-        db.scalar(
-            select(func.count(Notification.id)).where(
-                Notification.user_id == user.id, Notification.read.is_(False)
-            )
-        )
-        or 0
-    )
+    visible = visible_notifications(user).where(Notification.read.is_(False)).subquery()
+    return db.scalar(select(func.count()).select_from(visible)) or 0
 
 
 def mark_all_read(db: Session, user: User) -> None:
     db.execute(
         update(Notification)
-        .where(Notification.user_id == user.id, Notification.read.is_(False))
+        .where(Notification.id.in_(visible_notifications(user).with_only_columns(Notification.id)), Notification.read.is_(False))
         .values(read=True)
     )
     db.commit()
 
 
 def mark_read(db: Session, user: User, notification_id: int) -> None:
-    n = db.get(Notification, notification_id)
-    if not n or n.user_id != user.id:
+    n = db.scalar(visible_notifications(user).where(Notification.id == notification_id))
+    if not n:
         raise NotFound("Notificación no encontrada")
     n.read = True
     db.commit()

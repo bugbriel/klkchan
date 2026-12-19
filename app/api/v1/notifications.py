@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app import schemas as s
@@ -12,12 +12,13 @@ router = APIRouter(prefix="/notifications", tags=["notificaciones"])
 @router.get("", response_model=list[s.NotificationOut])
 def list_notifications(
     unread_only: bool = False,
-    limit: int = 30,
-    offset: int = 0,
+    limit: int = Query(30, ge=1),
+    offset: int = Query(0, ge=0),
+    before_id: int | None = Query(None, ge=1),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return notifications.list_notifications(db, user, unread_only, limit, offset)
+    return notifications.list_notifications(db, user, unread_only, limit, offset, before_id)
 
 
 @router.get("/unread-count")

@@ -6,7 +6,7 @@ const ts = require('typescript');
 function setup(fetch) {
   const storage = new Map([['klk_token', 'old']]);
   const redirects = [];
-  const sandbox = { exports: {}, process: {env:{}}, Headers, URLSearchParams, Event,
+  const sandbox = { exports: {}, process: {env:{}}, Headers, URLSearchParams, Event, DOMException,
     localStorage: {getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     window: {dispatchEvent(){},location:{assign:p=>redirects.push(p)}}, fetch };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/api.ts','utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText, sandbox);
@@ -51,4 +51,15 @@ test('logout waits for rotation and distinguishes local-only logout',async()=>{
   const api=setup(async(url)=>{order.push(url.split('/').pop());if(url.endsWith('/refresh')) {await new Promise(r=>setTimeout(r,10));return response(200,{access_token:'new'})}throw new TypeError('offline')});
   const renewing=api.renewSession();const result=api.endSession();await renewing;
   assert.equal(await result,false);assert.equal(api.getToken(),null);assert.deepEqual(order,['refresh','logout']);
+});
+test('aborted stale 401 cannot clear the next account', async()=>{
+  let finish;
+  const api=setup(()=>new Promise(resolve=>{finish=resolve}));
+  const controller=new AbortController();
+  const request=api.api('/notifications',{signal:controller.signal});
+  api.setToken('other-account');
+  controller.abort(); finish(response(401));
+  await assert.rejects(request, {name:'AbortError'});
+  assert.equal(api.getToken(),'other-account');
+  assert.deepEqual(api.redirects,[]);
 });

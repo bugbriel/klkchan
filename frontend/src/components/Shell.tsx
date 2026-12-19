@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import NotificationBell from "./NotificationBell";
 import { useAuth } from "@/lib/auth";
 import Trends from "./Trends";
 import Icon, { type IconName } from "./Icon";
@@ -28,12 +27,6 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isAds = path === "/ads" || path.startsWith("/ads/");
   const { user, ready, logout } = useAuth();
-  const [unread, setUnread] = useState(0);
-
-  useEffect(() => {
-    if (!user) { setUnread(0); return; }
-    api<{ count: number }>("/notifications/unread-count").then((r) => setUnread(r.count)).catch(() => {});
-  }, [user, path]);
 
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -49,12 +42,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {ready && user ? (
             <>
               <Link href="/submit" className="btn btn-red" aria-label="Publicar"><Icon name="plus" /><span className="hidden sm:inline">Publicar</span></Link>
-              <Link href="/notifications" className="btn btn-white relative" aria-label="Notificaciones">
-                <Icon name="bell" />
-                {unread > 0 && (
-                  <span className="absolute -right-2 -top-2 min-w-5 rounded-full border-2 border-ink bg-sun px-1 text-center text-xs font-black">{unread}</span>
-                )}
-              </Link>
+              <NotificationBell />
               <Link href={`/u/${user.username}`} className="btn btn-sun">@{user.username}</Link>
               <Link href="/change-password" className="text-sm font-bold underline">Contraseña</Link>
               <button onClick={logout} className="text-sm font-bold text-muted underline">Salir</button>

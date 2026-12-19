@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import Shell from "@/components/Shell";
+import { NotificationsProvider } from "@/lib/notifications";
 
 export const metadata: Metadata = {
   title: "KLKChan — Aquí se habla de todo",
@@ -13,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es">
       <body>
         <AuthProvider>
-          <Shell>{children}</Shell>
+          <NotificationsProvider><Shell>{children}</Shell></NotificationsProvider>
         </AuthProvider>
       </body>
     </html>

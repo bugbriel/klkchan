@@ -29,7 +29,7 @@ export const getToken = () => (typeof window === "undefined" ? null : localStora
 export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public retryAfter: string | null = null) { super(message); }
 }
 
 let refreshing: Promise<void> | null = null;
@@ -68,6 +68,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
   if (init.json !== undefined) { headers.set("Content-Type", "application/json"); body = JSON.stringify(init.json); }
   if (init.form) body = new URLSearchParams(init.form);
   const res = await fetch(`${API}${path}`, { ...init, headers, body, credentials: "include" });
+  if (init.signal?.aborted) throw new DOMException("Cancelada", "AbortError");
   if (res.status === 401 && token && !publicAuth) {
     if (!retried) {
       try {
@@ -78,15 +79,17 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
         if (!(error instanceof ApiError) || error.status !== 401) throw error;
       }
     }
-    clearSession();
-    window.location.assign("/login");
+    if (getToken() === token && !init.signal?.aborted) {
+      clearSession();
+      window.location.assign("/login");
+    }
   }
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const d = data?.detail;
     const msg = typeof d === "string" ? d : Array.isArray(d) ? d.map((e: { msg: string }) => e.msg).join(". ") : "Algo salió mal";
-    throw new ApiError(res.status, msg);
+    throw new ApiError(res.status, msg, res.headers?.get("Retry-After") ?? null);
   }
   return data as T;
 }
@@ -94,7 +97,9 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
 export const mediaUrl = (u: string | null) => (u && u.startsWith("/media/") ? `${API_ORIGIN}${u}` : u);
 
 export function timeAgo(iso: string): string {
-  const s = Math.max(1, (Date.now() - new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z").getTime()) / 1000);
+  const parsed = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : iso + "Z").getTime();
+  if (!Number.isFinite(parsed)) return "fecha desconocida";
+  const s = Math.max(1, (Date.now() - parsed) / 1000);
   const t: [number, string][] = [[60, "s"], [3600, "min"], [86400, "h"], [2592000, "d"], [31536000, "mes"], [Infinity, "a"]];
   const div = [1, 60, 3600, 86400, 2592000, 31536000];
   const i = t.findIndex(([lim]) => s < lim);

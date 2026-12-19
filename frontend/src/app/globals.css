@@ -157,3 +157,6 @@ button:disabled { cursor: wait; }
   .post-action { font-size: 12px; }
   .feed-tabs { gap: 20px; }
 }
+.notification-panel { position: absolute; right: 0; top: calc(100% + .75rem); z-index: 100; width: min(24rem, calc(100vw - 2rem)); max-height: min(70vh, 42rem); overflow-y: auto; }
+.notification-target { outline: 3px solid var(--color-red); outline-offset: 4px; border-radius: .5rem; }
+@media (max-width: 640px) { .notification-panel { position: fixed; left: 1rem; right: 1rem; top: auto; bottom: 5rem; width: auto; max-height: 70vh; } }

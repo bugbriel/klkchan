@@ -59,7 +59,7 @@ function Node({ c, postId, allowAnon, depth, reload }: { c: Comment; postId: num
   }
 
   return (
-    <li>
+    <li id={`comment-${c.id}`} data-deleted={deleted || undefined} tabIndex={-1}>
       <div className="flex gap-2">
         <VoteButtons kind="comments" id={c.id} score={c.score} myVote={c.my_vote} />
         <div className="min-w-0 flex-1">
