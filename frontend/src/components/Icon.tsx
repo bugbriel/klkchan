@@ -12,6 +12,9 @@ const paths = {
   comment: "M21 11a9 9 0 0 1-9 9H3l2-5a9 9 0 1 1 16-4Z",
   share: "M12 16V3 M7 8l5-5 5 5 M5 12v9h14v-9",
   plus: "M12 5v14 M5 12h14",
+  user: "M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2 M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8",
+  logout: "M10 17l5-5-5-5 M15 12H3 M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6",
+  key: "M14 8a5 5 0 1 1 1 4l-8 8H4v-3l8-8a5 5 0 0 1 2-1",
 } as const;
 export type IconName = keyof typeof paths;
 export default function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconName }) {

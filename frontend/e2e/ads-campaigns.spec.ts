@@ -8,7 +8,7 @@ async function login(page: Page, username: string) {
   await expect(page).toHaveURL(url => url.pathname === "/ads");
 }
 
-test("real QA backend: company → draft → admin review → measured feed → aggregate metrics → edit", async ({ page, browser }) => {
+test("real QA backend: company → draft → admin review → measured feed → aggregate metrics → edit", async ({ page, browser }, testInfo) => {
   test.setTimeout(90000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page, "advertiser_qa");
@@ -49,7 +49,7 @@ test("real QA backend: company → draft → admin review → measured feed → 
   await viewer.goto("/c/noticias");
   await viewer.getByTestId("served-ad").scrollIntoViewIfNeeded();
   expect((await (await impression).json()).charged_credits).toBe(1);
-  await viewer.screenshot({ path: "qa-artifacts/ads-qa-served.png", fullPage: true });
+  await viewer.screenshot({ path: testInfo.outputPath("ads-qa-served.png"), fullPage: true });
   // Second delivery to the same account records a view but cannot charge again.
   const second = viewer.waitForResponse(r => r.url().includes("/events") && r.request().postDataJSON()?.kind === "impression" && r.status() === 200);
   await viewer.reload();
@@ -64,7 +64,7 @@ test("real QA backend: company → draft → admin review → measured feed → 
   await expect(page.locator("dl")).toContainText("Cuentas únicas1");
   await expect(page.locator("dl")).toContainText("Clics1");
   await expect(page.locator("dl")).toContainText("Créditos consumidos1");
-  await page.screenshot({ path: "qa-artifacts/ads-qa-metrics.png", fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath("ads-qa-metrics.png"), fullPage: true });
   await page.getByRole("button", { name: "Editar campaña #1" }).click();
   await page.getByLabel("Enlace del anuncio").fill("https://example.com/changed");
   await page.getByRole("button", { name: "Guardar borrador" }).click();

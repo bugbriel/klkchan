@@ -30,12 +30,12 @@ export default function Profile() {
         {u.bio && <p className="mt-3">{u.bio}</p>}
         <p className="mt-3 text-sm font-bold">{u.karma} karma · {u.post_count} publicaciones · {u.comment_count} comentarios</p>
         {u.badges.length > 0 && (
-          <p className="mt-2 flex flex-wrap gap-2">
+          <p id="insignias" className="mt-2 flex flex-wrap gap-2">
             {u.badges.map((b) => <span key={b} className="rounded-full border-2 border-ink bg-paper px-2 py-0.5 text-xs font-black">🏅 {b}</span>)}
           </p>
         )}
       </header>
-      <Feed path={`/users/${username}/posts`} defaultSort="new" empty={<p className="font-bold">Aún no tiene publicaciones públicas.</p>} />
+      <section id="publicaciones" aria-label="Publicaciones"><Feed path={`/users/${username}/posts`} defaultSort="new" empty={<p className="font-bold">Aún no tiene publicaciones públicas.</p>} /></section>
     </div>
   );
 }

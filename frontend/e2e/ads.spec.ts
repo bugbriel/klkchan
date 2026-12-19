@@ -1,5 +1,4 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mkdir } from "node:fs/promises";
 
 const user = { id: 1, username: "negocio_qa", email: "qa@example.com", karma: 0, post_count: 0, comment_count: 0, level: "Novato", badges: [], created_at: "2026-01-01T00:00:00Z" };
 
@@ -18,7 +17,7 @@ async function mockApi(page: Page, authenticated = false) {
 for (const mobile of [false, true]) {
   for (const authenticated of [false, true]) {
     const name = `${mobile ? "mobile" : "desktop"}-${authenticated ? "session" : "guest"}`;
-    test(`Ads layout, keyboard and session: ${name}`, async ({ page }) => {
+    test(`Ads layout, keyboard and session: ${name}`, async ({ page }, testInfo) => {
       await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
       await mockApi(page, authenticated);
       await page.goto("/ads");
@@ -47,8 +46,7 @@ for (const mobile of [false, true]) {
       }
       expect(reached).toBe(true);
       expect(await primary.evaluate(el => getComputedStyle(el).outlineStyle)).toBe("solid");
-      await mkdir("qa-artifacts", { recursive: true });
-      await page.screenshot({ path: `qa-artifacts/ads-${name}.png`, fullPage: true });
+      await page.screenshot({ path: testInfo.outputPath(`ads-${name}.png`), fullPage: true });
       await page.keyboard.press("Enter");
       if (authenticated) await expect(page.getByRole("status")).toContainText("La creación de campañas todavía no está disponible");
       else await expect(page).toHaveURL(url => url.pathname === "/login" && url.searchParams.get("next") === "/ads");

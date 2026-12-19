@@ -116,7 +116,7 @@ test("logout aborts pending notifications and a new account never sees the old f
     await page.getByLabel("Usuario o correo").fill(name);
     await page.getByLabel("Contraseña", { exact: true }).fill("QA-test-password-1");
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
-    await expect(page.locator("header").getByRole("link", { name: `@${name}` })).toBeVisible();
+    await expect(page.locator("header").getByRole("button", { name: `Menú de perfil de ${name}` })).toBeVisible();
   };
   await login("advertiser_qa");
   await expect(page.getByRole("button", { name: /Notificaciones, 1 sin leer/ })).toBeVisible();
@@ -132,7 +132,8 @@ test("logout aborts pending notifications and a new account never sees the old f
   });
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await entered;
-  await page.getByRole("button", { name: "Salir" }).click();
+  await page.getByRole("button", { name: "Menú de perfil de advertiser_qa" }).click();
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/login/);
   await login("viewer_qa");
   release();
@@ -141,7 +142,7 @@ test("logout aborts pending notifications and a new account never sees the old f
   await page.goto("/notifications");
   await expect(page.getByText("Todo tranquilo por aquí.")).toBeVisible();
   await page.reload();
-  await expect(page.locator("header").getByRole("link", { name: "@viewer_qa" })).toBeVisible();
+  await expect(page.locator("header").getByRole("button", { name: "Menú de perfil de viewer_qa" })).toBeVisible();
   await expect(page.getByText("Todo tranquilo por aquí.")).toBeVisible();
 });
 
