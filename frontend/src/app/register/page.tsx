@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { authDestination } from "@/lib/auth-return";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function Register() {
   const { login } = useAuth();
@@ -34,10 +35,10 @@ export default function Register() {
       <label className="block font-bold">Correo
         <input className="field mt-1 font-normal" type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
       </label>
-      <label className="block font-bold">Contraseña
-        <input className="field mt-1 font-normal" type="password" required minLength={8} autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-        <span className="text-xs font-normal text-muted">Mínimo 8 caracteres</span>
-      </label>
+      <div><label className="block font-bold" htmlFor="register-password">Contraseña</label>
+        <PasswordInput id="register-password" className="field mt-1 font-normal" required minLength={8} autoComplete="new-password" aria-describedby="register-password-hint" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
+        <span id="register-password-hint" className="text-xs font-normal text-muted">Mínimo 8 caracteres</span>
+      </div>
       {err && <p className="font-bold text-red" role="alert">{err}</p>}
       <button className="btn btn-red w-full" disabled={busy}>Crear cuenta</button>
       <p className="text-sm">¿Ya tienes cuenta? <Link href={loginHref} className="font-bold text-red underline">Entra</Link></p>
