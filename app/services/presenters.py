@@ -10,6 +10,7 @@ from app.core.security import pseudonym
 from app.models import Comment, Community, Post, User
 from app.services import communities as community_service
 from app.services.reputation import user_stats
+from app.services.saved import is_saved
 from app.services.votes import my_vote
 
 
@@ -34,6 +35,7 @@ def post_out(db: Session, post: Post, viewer: User | None) -> s.PostOut:
         score=post.score,
         comment_count=post.comment_count,
         my_vote=my_vote(db, viewer, "post", post.id),
+        saved=is_saved(db, viewer, post.id),
         tags=[t.name for t in post.tags],
         created_at=post.created_at,
         edited=post.edited_at is not None,

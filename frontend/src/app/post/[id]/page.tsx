@@ -55,12 +55,12 @@ export default function PostPage() {
     <div className="space-y-6">
       {commentNotice && <p role="status" className="font-bold">{commentNotice}</p>}
       <PostCard post={post} full />
-      {user && <button onClick={report} className="text-sm font-bold text-muted hover:text-red">⚑ Denunciar publicación</button>}
-      <section className="sticker rounded-2xl bg-white p-4">
-        <h2 className="mb-3 font-display text-lg">💬 {post.comment_count} comentarios</h2>
+      {user && <button onClick={report} className="post-action">⚑ Denunciar publicación</button>}
+      <section className="panel">
+        <h2 className="mb-3 text-base font-bold">{post.comment_count} comentarios</h2>
         <CommentForm postId={post.id} allowAnon={allowAnon} onDone={load} />
       </section>
-      <section><Comments comments={comments} postId={post.id} allowAnon={allowAnon} reload={load} /></section>
+      <section className="panel"><Comments comments={comments} postId={post.id} allowAnon={allowAnon} reload={load} op={post.author.username} /></section>
     </div>
   );
 }

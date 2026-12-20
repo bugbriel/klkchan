@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import Feed from "@/components/Feed";
 import { useAuth } from "@/lib/auth";
+import Icon from "@/components/Icon";
 
 export default function Home() {
   const { user } = useAuth();
@@ -11,6 +12,13 @@ export default function Home() {
   return (
     <div>
       <h1 className="mb-5 text-3xl font-bold tracking-tight">Inicio</h1>
+      {user && (
+        <Link href="/submit" className="composer" aria-label="Crear publicación">
+          <span className="composer-avatar" aria-hidden="true">{user.username[0].toUpperCase()}</span>
+          <span className="composer-input">Crear publicación</span>
+          <Icon name="image" aria-hidden="true" /><Icon name="link" aria-hidden="true" />
+        </Link>
+      )}
       {user && (
         <div className="mb-4 flex gap-2">
           <button onClick={() => setMine(false)} aria-pressed={!mine} className="scope-button">Todo KLK</button>

@@ -36,9 +36,18 @@ def member_count(db: Session, community: Community) -> int:
 
 
 def list_communities(
-    db: Session, kind: str | None = None, q: str | None = None, limit: int = 50, offset: int = 0
+    db: Session,
+    kind: str | None = None,
+    q: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+    member: User | None = None,
 ) -> list[Community]:
     stmt = select(Community).order_by(Community.name)
+    if member is not None:
+        stmt = stmt.join(Membership, Membership.community_id == Community.id).where(
+            Membership.user_id == member.id
+        )
     if kind:
         stmt = stmt.where(Community.kind == kind)
     if q:

@@ -2,16 +2,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { usePrefs } from "@/lib/prefs";
+import Icon, { type IconName } from "./Icon";
 import PostCard from "./PostCard";
 import ServedAd from "./ServedAd";
 
 type Sort = "hot" | "new" | "top";
-const SORTS: { id: Sort; label: string }[] = [
-  { id: "new", label: "Recientes" }, { id: "hot", label: "En tendencia" }, { id: "top", label: "Más votados" },
+const SORTS: { id: Sort; label: string; icon: IconName }[] = [
+  { id: "new", label: "Recientes", icon: "clock" }, { id: "hot", label: "En tendencia", icon: "flame" }, { id: "top", label: "Más votados", icon: "trophy" },
 ];
 const PAGE = 15;
 export default function Feed({ path, defaultSort = "hot", empty, communityId, search = false }: { path: string; defaultSort?: Sort; empty?: React.ReactNode; communityId?: number; search?: boolean }) {
   const { user, ready } = useAuth();
+  const { view, setView } = usePrefs();
   const [sort, setSort] = useState<Sort>(defaultSort);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [more, setMore] = useState(false);
@@ -48,15 +51,38 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
     } catch { if (current === generation.current && !controller.signal.aborted) setPageError(true); }
     finally { if (current === generation.current) setLoadingMore(false); }
   }
+  // Atajos estilo Reddit: j / k para moverse entre publicaciones.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (e.key !== "j" && e.key !== "k") return;
+      const cards = Array.from(document.querySelectorAll<HTMLElement>("main .post-card"));
+      if (cards.length === 0) return;
+      const current = cards.findIndex(c => c === document.activeElement || c.contains(document.activeElement));
+      const next = Math.min(cards.length - 1, Math.max(0, current + (e.key === "j" ? 1 : -1)));
+      cards[next].focus();
+      cards[next].scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return <div>
-    {!search && <div className="feed-tabs" role="group" aria-label="Orden de publicaciones">
-      {SORTS.map(s => <button key={s.id} aria-pressed={sort === s.id} onClick={() => setSort(s.id)}>{s.label}</button>)}
-    </div>}
+    <div className="feed-bar">
+      {!search ? <div className="feed-tabs" role="group" aria-label="Orden de publicaciones">
+        {SORTS.map(s => <button key={s.id} aria-pressed={sort === s.id} onClick={() => setSort(s.id)}><Icon name={s.icon} width={16} height={16} />{s.label}</button>)}
+      </div> : <span />}
+      <div className="view-toggle" role="group" aria-label="Vista de publicaciones">
+        <button aria-pressed={view === "card"} onClick={() => setView("card")} aria-label="Vista de tarjetas" title="Tarjetas"><Icon name="card" width={16} height={16} /></button>
+        <button aria-pressed={view === "compact"} onClick={() => setView("compact")} aria-label="Vista compacta" title="Compacta"><Icon name="rows" width={16} height={16} /></button>
+      </div>
+    </div>
     {error && <div className="feed-state" role="alert"><p>No pudimos cargar las publicaciones</p><button className="btn btn-white mt-3" onClick={() => setRetry(n => n + 1)}>Reintentar</button></div>}
     {communityId && <ServedAd communityId={communityId} />}
     {posts === null && !error && <div role="status" aria-label="Cargando publicaciones" className="space-y-4"><span className="sr-only">Cargando publicaciones</span>{[0, 1, 2].map(i => <div key={i} className="h-28 animate-pulse rounded-2xl border border-line bg-white" />)}</div>}
     {posts?.length === 0 && <div className="feed-state" role="status">{empty ?? <p>Aquí todavía no se ha hablado de nada. ¡Sé el primero!</p>}</div>}
-    <div className="space-y-4">{posts?.map(p => <PostCard key={p.id} post={p} />)}</div>
+    <div className="feed-list">{posts?.map(p => <PostCard key={p.id} post={p} />)}</div>
     {pageError && <p role="alert" className="mt-4 text-red">No pudimos cargar más publicaciones. Inténtalo de nuevo.</p>}
     {more && <button onClick={loadMore} disabled={loadingMore} className="btn btn-white mx-auto mt-5 block">{loadingMore ? "Cargando…" : pageError ? "Reintentar más publicaciones" : "Ver más"}</button>}
   </div>;

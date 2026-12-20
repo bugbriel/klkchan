@@ -6,6 +6,9 @@ import { useAuth } from "@/lib/auth";
 import Trends from "./Trends";
 import Icon, { type IconName } from "./Icon";
 import SearchBox from "./SearchBox";
+import CommunityAbout from "./CommunityAbout";
+import MyCommunities from "./MyCommunities";
+import { usePrefs } from "@/lib/prefs";
 
 export function Logo() {
   return (
@@ -27,6 +30,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isAds = path === "/ads" || path.startsWith("/ads/");
   const { user, ready, logout } = useAuth();
+  const { theme, toggleTheme } = usePrefs();
+  const communitySlug = /^\/c\/([^/]+)/.exec(path)?.[1];
 
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -38,6 +43,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <p className="hidden text-sm font-semibold text-muted md:block">Aquí se habla de todo</p>
         <SearchBox />
         <div className="header-actions">
+          <button onClick={toggleTheme} className="icon-btn" aria-label={theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"} title={theme === "dark" ? "Tema claro" : "Tema oscuro"}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
           {path !== "/" && <div className="hidden lg:block"><Link href="/ads" className="btn btn-white" aria-current={isAds ? "page" : undefined}><Icon name="megaphone" /> Anunciar</Link></div>}
           {ready && user ? (
             <>
@@ -58,7 +64,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       <div className={`site-layout ${isAds ? "ads-layout" : ""}`}>
         <nav aria-label="Navegación principal" className={isAds ? "hidden" : "desktop-nav"}>
-          <ul className="sticky top-24 space-y-2">
+          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto"><ul className="space-y-2">
             {NAV.map((n) => (
               <li key={n.href}>
                 <Link
@@ -71,11 +77,18 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                 </Link>
               </li>
             ))}
+            {ready && user && (
+              <li>
+                <Link href="/saved" aria-current={active("/saved") ? "page" : undefined} className="nav-item"><Icon name="bookmark" />Guardados</Link>
+              </li>
+            )}
           </ul>
+          {ready && user && <MyCommunities />}
+          </div>
         </nav>
         <main id="main-content" className="min-w-0">{children}</main>
         <aside className={isAds ? "hidden" : "desktop-trends"}>
-          <div className="sticky top-24"><Trends /></div>
+          <div className="sticky top-24 space-y-4">{communitySlug && <CommunityAbout slug={communitySlug} />}<Trends /></div>
         </aside>
       </div>
 

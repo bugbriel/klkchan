@@ -16,12 +16,15 @@ router = APIRouter(prefix="/communities", tags=["comunidades"])
 def list_communities(
     kind: str | None = None,
     q: str | None = None,
+    mine: bool = False,
     limit: int = 50,
     offset: int = 0,
     db: Session = Depends(get_db),
     viewer: User | None = Depends(get_current_user_optional),
 ):
-    rows = communities.list_communities(db, kind, q, limit, offset)
+    rows = communities.list_communities(db, kind, q, limit, offset, member=viewer if mine else None)
+    if mine and viewer is None:
+        rows = []
     return [presenters.community_out(db, c, viewer) for c in rows]
 
 

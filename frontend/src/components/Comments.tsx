@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { api, timeAgo, type Comment } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { AuthorName } from "./PostCard";
 import VoteButtons from "./VoteButtons";
+import Markdown from "@/lib/markdown";
+import Icon from "./Icon";
 
 export function CommentForm({
   postId, parentId, allowAnon, onDone, autoFocus,
@@ -45,8 +47,13 @@ export function CommentForm({
   );
 }
 
-function Node({ c, postId, allowAnon, depth, reload }: { c: Comment; postId: number; allowAnon: boolean; depth: number; reload: () => void }) {
+function countReplies(c: Comment): number {
+  return c.replies.reduce((n, r) => n + 1 + countReplies(r), 0);
+}
+
+function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId: number; allowAnon: boolean; depth: number; reload: () => void; op?: string }) {
   const { user } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
   const [replying, setReplying] = useState(false);
   const [reported, setReported] = useState(false);
   const deleted = c.body === "[eliminado]";
@@ -61,14 +68,24 @@ function Node({ c, postId, allowAnon, depth, reload }: { c: Comment; postId: num
   return (
     <li id={`comment-${c.id}`} data-deleted={deleted || undefined} tabIndex={-1}>
       <div className="flex gap-2">
-        <VoteButtons kind="comments" id={c.id} score={c.score} myVote={c.my_vote} />
+        <div className="comment-gutter">
+          <button className="collapse-btn" aria-expanded={!collapsed} aria-label={collapsed ? "Expandir comentario" : "Contraer comentario"} onClick={() => setCollapsed(!collapsed)}>
+            <Icon name={collapsed ? "plus" : "minus"} width={14} height={14} />
+          </button>
+          {!collapsed && <button className="thread-line" aria-label="Contraer hilo" tabIndex={-1} onClick={() => setCollapsed(true)} />}
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            <AuthorName a={c.author} /> <span>· {timeAgo(c.created_at)}</span>
+            <AuthorName a={c.author} />
+            {op && c.author.username === op && <span className="op-badge" title="Autor de la publicación">OP</span>}
+            <span>· {timeAgo(c.created_at)}</span>
+            {collapsed && <span>· {countReplies(c) > 0 ? `${countReplies(c)} respuestas ocultas` : "contraído"}</span>}
           </div>
-          <p className={`mt-0.5 whitespace-pre-wrap break-words ${deleted ? "italic text-muted" : ""}`}>{c.body}</p>
+          {!collapsed && (<>
+          {deleted ? <p className="mt-0.5 italic text-muted">{c.body}</p> : <Markdown text={c.body} className="mt-0.5" />}
           {!deleted && (
-            <div className="mt-1 flex gap-3 text-sm font-bold text-muted">
+            <div className="comment-actions">
+              <VoteButtons horizontal kind="comments" id={c.id} score={c.score} myVote={c.my_vote} />
               <button onClick={() => setReplying(!replying)} className="hover:text-red">↩ Responder</button>
               {user && (reported ? <span>✔ Denunciado</span> : <button onClick={report} className="hover:text-red">⚑ Denunciar</button>)}
             </div>
@@ -79,21 +96,42 @@ function Node({ c, postId, allowAnon, depth, reload }: { c: Comment; postId: num
             </div>
           )}
           {c.replies.length > 0 && (
-            <ul className={`mt-3 space-y-3 border-l-2 border-line ${depth < 4 ? "pl-3" : "pl-1"}`}>
-              {c.replies.map((r) => <Node key={r.id} c={r} postId={postId} allowAnon={allowAnon} depth={depth + 1} reload={reload} />)}
+            <ul className={`mt-3 space-y-3 ${depth < 5 ? "" : "comment-deep"}`}>
+              {c.replies.map((r) => <Node key={r.id} c={r} postId={postId} allowAnon={allowAnon} depth={depth + 1} reload={reload} op={op} />)}
             </ul>
           )}
+          </>)}
         </div>
       </div>
     </li>
   );
 }
 
-export default function Comments({ comments, postId, allowAnon, reload }: { comments: Comment[]; postId: number; allowAnon: boolean; reload: () => void }) {
+type CSort = "best" | "new" | "old";
+const CSORTS: { id: CSort; label: string }[] = [
+  { id: "best", label: "Mejores" }, { id: "new", label: "Más nuevos" }, { id: "old", label: "Más antiguos" },
+];
+function sortTree(list: Comment[], mode: CSort): Comment[] {
+  const t = (c: Comment) => new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(c.created_at) ? c.created_at : c.created_at + "Z").getTime();
+  const cmp = mode === "best" ? (a: Comment, b: Comment) => b.score - a.score || t(a) - t(b)
+    : mode === "new" ? (a: Comment, b: Comment) => t(b) - t(a) : (a: Comment, b: Comment) => t(a) - t(b);
+  return [...list].sort(cmp).map((c) => ({ ...c, replies: sortTree(c.replies, mode) }));
+}
+
+export default function Comments({ comments, postId, allowAnon, reload, op }: { comments: Comment[]; postId: number; allowAnon: boolean; reload: () => void; op?: string }) {
+  const [mode, setMode] = useState<CSort>("best");
+  const sorted = useMemo(() => sortTree(comments, mode), [comments, mode]);
   if (comments.length === 0) return <p className="font-bold text-muted">Nadie ha comentado todavía. ¡Rompe el hielo!</p>;
   return (
-    <ul className="space-y-4">
-      {comments.map((c) => <Node key={c.id} c={c} postId={postId} allowAnon={allowAnon} depth={0} reload={reload} />)}
-    </ul>
+    <div>
+      <label className="comment-sort">Ordenar por
+        <select value={mode} onChange={(e) => setMode(e.target.value as CSort)}>
+          {CSORTS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+      </label>
+      <ul className="space-y-4">
+        {sorted.map((c) => <Node key={c.id} c={c} postId={postId} allowAnon={allowAnon} depth={0} reload={reload} op={op} />)}
+      </ul>
+    </div>
   );
 }

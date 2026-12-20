@@ -5,7 +5,7 @@ export type Author = { username: string; display_name?: string | null; avatar_ur
 export type Post = {
   id: number; community: string; title: string; body: string; kind: string;
   url: string | null; image_url: string | null; author: Author; score: number;
-  comment_count: number; my_vote: number; tags: string[]; created_at: string;
+  comment_count: number; my_vote: number; saved?: boolean; tags: string[]; created_at: string;
 };
 export type Comment = {
   id: number; post_id: number; parent_id: number | null; body: string; author: Author;

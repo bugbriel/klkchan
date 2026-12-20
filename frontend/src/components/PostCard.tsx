@@ -1,7 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { mediaUrl, timeAgo, type Post } from "@/lib/api";
+import { api, mediaUrl, timeAgo, type Post } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { usePrefs } from "@/lib/prefs";
+import Markdown from "@/lib/markdown";
 import VoteButtons from "./VoteButtons";
 import Icon from "./Icon";
 
@@ -10,10 +13,21 @@ export function AuthorName({ a }: { a: Post["author"] }) {
   return <Link href={`/u/${a.username}`} className="font-bold hover:text-red">@{a.username}</Link>;
 }
 
+function domain(url: string | null) {
+  if (!url) return null;
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return null; }
+}
+
 export default function PostCard({ post, full = false }: { post: Post; full?: boolean }) {
+  const { user } = useAuth();
+  const { view } = usePrefs();
+  const compact = view === "compact" && !full;
   const img = mediaUrl(post.image_url);
+  const host = domain(post.url);
+  const [saved, setSaved] = useState(!!post.saved);
   const [shareStatus, setShareStatus] = useState("");
   const [shareUrl, setShareUrl] = useState("");
+
   async function share() {
     const url = new URL(`/post/${post.id}`, window.location.origin).href;
     setShareStatus(""); setShareUrl("");
@@ -24,38 +38,63 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
     try { await navigator.clipboard.writeText(url); setShareStatus("Enlace copiado"); }
     catch { setShareUrl(url); setShareStatus("Copia el enlace para compartir esta publicación."); }
   }
+
+  async function toggleSave() {
+    if (!user) { window.location.href = "/login"; return; }
+    const next = !saved;
+    setSaved(next);
+    try { await api(`/posts/${post.id}/save`, { method: next ? "PUT" : "DELETE" }); }
+    catch { setSaved(!next); setShareStatus("No se pudo guardar la publicación"); }
+  }
+
   return (
-    <article className={`post-card ${full ? "post-full" : ""}`}>
+    <article className={`post-card ${full ? "post-full" : ""} ${compact ? "post-compact" : ""}`} data-post-id={post.id} tabIndex={-1}>
+      <div className="post-rail">
+        <VoteButtons kind="posts" id={post.id} score={post.score} myVote={post.my_vote} />
+      </div>
+      {compact && (
+        <Link href={`/post/${post.id}`} className="post-thumb" aria-hidden="true" tabIndex={-1}>
+          {img ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={img} alt="" loading="lazy" />
+          ) : <Icon name={post.url ? "link" : "text"} width={24} height={24} />}
+        </Link>
+      )}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-          <Link href={`/c/${post.community}`} className="font-semibold text-ink">c/{post.community}</Link>
-          <AuthorName a={post.author} />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+          <Link href={`/c/${post.community}`} className="community-chip">c/{post.community}</Link>
+          <span aria-hidden="true">•</span>
+          <span>Publicado por <AuthorName a={post.author} /></span>
           <time dateTime={post.created_at}>· {timeAgo(post.created_at)}</time>
         </div>
-        <h2 className="mt-1.5 text-lg font-extrabold leading-snug">
+        <h2 className="post-title">
           {full ? post.title : <Link href={`/post/${post.id}`} className="hover:text-red">{post.title}</Link>}
         </h2>
+        {post.tags.length > 0 && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {post.tags.map((t) => <Link key={t} href={`/tag/${t}`} className="flair">#{t}</Link>)}
+          </div>
+        )}
         {post.url && (
-          <a href={post.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 block truncate text-sm font-semibold text-blue underline">
-            {post.url}
+          <a href={post.url} target="_blank" rel="noopener noreferrer nofollow" className="link-preview">
+            <Icon name="link" width={16} height={16} />
+            <span className="truncate">{host ?? post.url}</span>
+            {!compact && <span className="link-full truncate">{post.url}</span>}
           </a>
         )}
-        {post.body && (
-          <p className={`mt-1.5 whitespace-pre-wrap break-words text-[15px] ${full ? "" : "line-clamp-4"}`}>{post.body}</p>
+        {!compact && post.body && (
+          full
+            ? <Markdown text={post.body} className="post-body" />
+            : <div className="post-body post-preview"><Markdown text={post.body} /></div>
         )}
-        {img && (
+        {!compact && img && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={img} alt="Imagen de la publicación" className="post-image" loading="lazy" />
         )}
-        <div className="mt-3 flex flex-wrap gap-2 text-sm">
-          {post.tags.map((t) => (
-            <Link key={t} href={`/tag/${t}`} className="font-semibold text-blue hover:underline">#{t}</Link>
-          ))}
-        </div>
         <div className="post-actions">
-          <VoteButtons horizontal kind="posts" id={post.id} score={post.score} myVote={post.my_vote} />
           <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{post.comment_count} comentarios</span></Link>
           <button onClick={share} className="post-action"><Icon name="share" />Compartir</button>
+          <button onClick={toggleSave} className="post-action" aria-pressed={saved}><Icon name="bookmark" fill={saved ? "currentColor" : "none"} />{saved ? "Guardado" : "Guardar"}</button>
         </div>
         {shareStatus && <p role="status" className="mt-2 text-sm text-muted">{shareStatus}</p>}
         {shareUrl && <label className="mt-2 block text-sm">Enlace de la publicación<input className="field mt-1" readOnly value={shareUrl} onFocus={e => e.target.select()} /></label>}

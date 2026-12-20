@@ -6,3 +6,4 @@ next-env.d.ts
 .next-ads-test/
 test-results/
 playwright-report/
+qa-artifacts/

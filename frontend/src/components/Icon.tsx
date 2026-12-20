@@ -12,6 +12,19 @@ const paths = {
   comment: "M21 11a9 9 0 0 1-9 9H3l2-5a9 9 0 1 1 16-4Z",
   share: "M12 16V3 M7 8l5-5 5 5 M5 12v9h14v-9",
   plus: "M12 5v14 M5 12h14",
+  bookmark: "M6 3h12v18l-6-4-6 4Z",
+  moon: "M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5 19 19 M5 19l1.5-1.5 M17.5 6.5 19 5",
+  flame: "M12 22c4 0 7-3 7-7 0-3-2-5-3-7-1 2-2 3-4 3 0-4-1-6-3-9-1 4-4 6-4 12 0 4 3 8 7 8Z",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2",
+  trophy: "M8 21h8 M12 17v4 M7 4h10v5a5 5 0 0 1-10 0Z M7 6H4v2a3 3 0 0 0 3 3 M17 6h3v2a3 3 0 0 1-3 3",
+  rows: "M3 6h18 M3 12h18 M3 18h18",
+  card: "M4 4h16v7H4Z M4 14h16v6H4Z",
+  link: "M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1 M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
+  image: "M3 5h18v14H3Z M8 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3 M21 16l-5-5-8 8",
+  text: "M4 6h16 M4 10h16 M4 14h10 M4 18h7",
+  flag: "M5 21V4 M5 4h12l-2 4 2 4H5",
+  minus: "M5 12h14",
 } as const;
 export type IconName = keyof typeof paths;
 export default function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconName }) {

@@ -54,6 +54,7 @@ class PostOut(BaseModel):
     score: int
     comment_count: int
     my_vote: int = 0
+    saved: bool = False
     tags: list[str] = []
     created_at: datetime
     edited: bool = False

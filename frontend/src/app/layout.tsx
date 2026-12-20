@@ -3,6 +3,7 @@ import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import Shell from "@/components/Shell";
 import { NotificationsProvider } from "@/lib/notifications";
+import { PrefsProvider, THEME_SCRIPT } from "@/lib/prefs";
 
 export const metadata: Metadata = {
   title: "KLKChan — Aquí se habla de todo",
@@ -11,11 +12,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body>
-        <AuthProvider>
-          <NotificationsProvider><Shell>{children}</Shell></NotificationsProvider>
-        </AuthProvider>
+        <PrefsProvider>
+          <AuthProvider>
+            <NotificationsProvider><Shell>{children}</Shell></NotificationsProvider>
+          </AuthProvider>
+        </PrefsProvider>
       </body>
     </html>
   );

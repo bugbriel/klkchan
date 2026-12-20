@@ -23,6 +23,15 @@ se cargan las comunidades iniciales (temas, 31 provincias + Distrito Nacional y 
 
 Tests: `python -m pytest -q`
 
+## Funciones estilo Reddit
+
+- **Feed:** votos en riel lateral (naranja/azul), vista *tarjetas* o *compacta* con miniaturas, orden Recientes / En tendencia / Más votados y atajos de teclado `j` / `k`.
+- **Publicaciones:** pestañas Texto / Imagen / Enlace, vista previa de markdown, dominio del enlace, etiquetas como *flair*.
+- **Guardados:** `PUT/DELETE /api/v1/posts/{id}/save` y `GET /api/v1/posts/saved/mine`; página `/saved`.
+- **Comunidades:** banner, botón *Unirme / Unido → Salir*, panel «Acerca de» con reglas y lista «Mis comunidades» en la barra lateral (`GET /api/v1/communities?mine=true`).
+- **Comentarios:** hilos que se contraen (`[–]` / `[+]`), orden Mejores / Nuevos / Antiguos, insignia **OP** y markdown seguro (negrita, cursiva, código, citas, listas, enlaces).
+- **Tema claro/oscuro** con preferencia guardada.
+
 ## Estructura
 
 ```
