@@ -86,6 +86,11 @@ export default function ModerationPage() {
               <span>• {r.target_type === "post" ? "Publicación" : "Comentario"}</span>
               <span>• {timeAgo(r.created_at)}</span>
               {r.report_count > 1 && <span className="mod-count">{r.report_count} denuncias</span>}
+              {r.unreliable_reporters > 0 && (
+                <span className="mod-count" title="Suelen denunciar en falso: casi todas sus denuncias anteriores se descartaron. Revisa el contenido por tu cuenta.">
+                  {r.unreliable_reporters === r.reporters ? "Denunciante poco fiable" : `${r.unreliable_reporters} de ${r.reporters} denunciantes poco fiables`}
+                </span>
+              )}
             </div>
             <p className="mod-excerpt">{r.excerpt || "Contenido no disponible"}</p>
             <p className="text-sm"><strong>Motivo:</strong> {r.reason}</p>

@@ -23,7 +23,7 @@ export type User = {
 export type Notification = { id: number; kind: "comment" | "reply"; post_id: number; comment_id: number | null; read: boolean; created_at: string };
 export type ModReport = {
   id: number; target_type: "post" | "comment"; target_id: number; reason: string; status: "open" | "removed" | "dismissed";
-  created_at: string; community: string; post_id: number | null; excerpt: string; target_deleted: boolean; report_count: number;
+  created_at: string; community: string; post_id: number | null; excerpt: string; target_deleted: boolean; report_count: number; reporters: number; unreliable_reporters: number;
 };
 export type ModStats = { open: number; removed: number; dismissed: number; communities: string[] };
 export type AdminOverview = {
@@ -35,6 +35,8 @@ export type AdminUser = {
   id: number; username: string; email: string; display_name: string | null; is_admin: boolean;
   suspended_at: string | null; suspended_reason: string | null; created_at: string;
   karma: number; post_count: number; comment_count: number; level: string;
+  reports_against_confirmed: number; reports_against_dismissed: number; reports_against_open: number;
+  reports_filed_resolved: number; reports_filed_dismissed: number;
 };
 export type AuditEntry = {
   id: number; actor: string | null; action: string; action_label: string; target_type: string;

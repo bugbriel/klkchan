@@ -83,6 +83,13 @@ export default function AdminUsers() {
                   {self && <span className="text-xs text-muted">(tú)</span>}
                 </div>
                 <p className="text-sm text-muted">{u.email} · {u.level} · {u.karma} karma · {u.post_count} pub. · {u.comment_count} com. · se unió {timeAgo(u.created_at)}</p>
+                <p className="text-sm" data-testid="report-history">
+                  <strong>Denuncias contra este usuario:</strong> {u.reports_against_confirmed} confirmadas · {u.reports_against_dismissed} descartadas · {u.reports_against_open} abiertas
+                  {u.reports_filed_resolved > 0 && <> · <strong>Las que hizo este usuario:</strong> {u.reports_filed_dismissed} de {u.reports_filed_resolved} descartadas</>}
+                </p>
+                {u.reports_against_confirmed === 0 && u.reports_against_dismissed + u.reports_against_open > 0 && !u.suspended_at && (
+                  <p role="note" className="text-sm font-bold text-red">Ninguna denuncia contra este usuario se ha confirmado. Revisa su contenido antes de suspenderlo.</p>
+                )}
                 {u.suspended_at && <p className="text-sm"><strong>Motivo:</strong> {u.suspended_reason} · {timeAgo(u.suspended_at)}</p>}
                 {suspending === u.id && (
                   <form className="mt-2 flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); void act(u, "suspend", { reason }, `@${u.username} fue suspendido.`); }}>
