@@ -48,8 +48,27 @@ export type TrendingTag = { name: string; posts: number };
 export type TrendingCommunity = { slug: string; name: string; posts_24h: number };
 
 const TOKEN_KEY = "klk_token";
+const EPOCH_KEY = "klk_session_epoch";
+export const LOGOUT_SIGNAL_KEY = "klk_logout_signal";
+const newEpoch = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+export function beginSession() { localStorage.setItem(EPOCH_KEY, newEpoch()); }
+export function sessionEpoch() {
+  let epoch = localStorage.getItem(EPOCH_KEY);
+  if (!epoch) { epoch = newEpoch(); localStorage.setItem(EPOCH_KEY, epoch); }
+  return epoch;
+}
+export function handleLogoutSignal(value: string | null) {
+  if (!value) return;
+  try {
+    const signal = JSON.parse(value) as { epoch?: string };
+    if (signal.epoch && signal.epoch === localStorage.getItem(EPOCH_KEY)) clearSession();
+  } catch { /* Ignore malformed storage events. */ }
+}
 export const getToken = () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY));
-export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY));
+export const setToken = (t: string | null) => {
+  if (t) { beginSession(); localStorage.setItem(TOKEN_KEY, t); }
+  else localStorage.removeItem(TOKEN_KEY);
+};
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public retryAfter: string | null = null) { super(message); }
@@ -57,6 +76,7 @@ export class ApiError extends Error {
 
 let refreshing: Promise<void> | null = null;
 let generation = 0;
+let closing: Promise<boolean> | null = null;
 export function clearSession() {
   generation++;
   setToken(null);
@@ -64,45 +84,81 @@ export function clearSession() {
 }
 
 export function renewSession(): Promise<void> {
+  if (closing) return Promise.reject(new Error("Cierre de sesión en curso"));
   if (!refreshing) {
     const started = generation;
+    const epoch = sessionEpoch();
     refreshing = api<{ access_token: string }>("/auth/refresh", { method: "POST" }).then(t => {
-      if (started === generation) setToken(t.access_token);
+      if (started === generation && epoch === localStorage.getItem(EPOCH_KEY)) localStorage.setItem(TOKEN_KEY, t.access_token);
     }).finally(() => { refreshing = null; });
   }
   return refreshing;
 }
 
-export async function endSession(): Promise<boolean> {
-  // Finish any rotation before revoking the cookie it produced.
-  await refreshing?.catch(() => {});
-  try { await api("/auth/logout", { method: "POST" }); return true; }
-  catch { return false; }
-  finally { clearSession(); }
+export function endSession(): Promise<boolean> {
+  if (closing) return closing;
+  const originalToken = getToken();
+  const epoch = sessionEpoch();
+  generation++;
+  const run = async () => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      // Wait for a rotation to finish so logout revokes the resulting cookie.
+      const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => { controller.abort(); reject(new Error("Tiempo agotado")); }, 10000); });
+      await Promise.race([(async () => {
+        await refreshing?.catch(() => {});
+        if (epoch !== localStorage.getItem(EPOCH_KEY)) throw new Error("La sesión cambió");
+        await api("/auth/logout", { method: "POST", signal: controller.signal, headers: { Authorization: originalToken ? `Bearer ${originalToken}` : "" } });
+      })(), timeout]);
+      return true;
+    } catch { return false; }
+    finally {
+      if (timer) clearTimeout(timer);
+      controller.abort();
+      // A newly signed-in account must not be cleared by an older logout.
+      if (epoch === localStorage.getItem(EPOCH_KEY)) {
+        localStorage.setItem(LOGOUT_SIGNAL_KEY, JSON.stringify({ epoch, nonce: newEpoch() }));
+        clearSession();
+      }
+    }
+  };
+  closing = run().finally(() => { closing = null; });
+  return closing;
+}
+
+async function cookieRequest(path: string, init: RequestInit, run: () => Promise<Response>): Promise<Response> {
+  if (!["/auth/token", "/auth/refresh", "/auth/logout", "/auth/change-password"].includes(path) || typeof navigator === "undefined") return run();
+  // The browser applies Set-Cookie before fetch resolves. Keep login, refresh
+  // and logout serialized across tabs until that has happened.
+  if (!navigator.locks) throw new Error("Este navegador no permite coordinar la sesión entre pestañas.");
+  const options: LockOptions = { mode: "exclusive" };
+  if (init.signal) options.signal = init.signal;
+  return navigator.locks.request("klk-auth-cookie", options, run);
 }
 
 export async function api<T>(path: string, init: RequestInit & { json?: unknown; form?: Record<string, string> } = {}, retried = false): Promise<T> {
   const headers = new Headers(init.headers);
   const token = getToken();
   const publicAuth = path.startsWith("/auth/") && path !== "/auth/change-password";
-  if (token && !publicAuth) headers.set("Authorization", `Bearer ${token}`);
+  if (token && (!publicAuth || path === "/auth/logout") && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
   headers.set("X-KLK-CSRF", "1");
   let body = init.body;
   if (init.json !== undefined) { headers.set("Content-Type", "application/json"); body = JSON.stringify(init.json); }
   if (init.form) body = new URLSearchParams(init.form);
-  const res = await fetch(`${API}${path}`, { ...init, headers, body, credentials: "include" });
+  const res = await cookieRequest(path, init, () => fetch(`${API}${path}`, { ...init, headers, body, credentials: "include" }));
   if (init.signal?.aborted) throw new DOMException("Cancelada", "AbortError");
   if (res.status === 401 && token && !publicAuth) {
     if (!retried) {
       try {
         // A late 401 may belong to the token replaced by another request.
         if (getToken() === token) await renewSession();
-        if (getToken()) return await api<T>(path, init, true);
+        if (getToken() && !closing) return await api<T>(path, init, true);
       } catch (error) {
         if (!(error instanceof ApiError) || error.status !== 401) throw error;
       }
     }
-    if (getToken() === token && !init.signal?.aborted) {
+    if (getToken() === token && !init.signal?.aborted && !closing) {
       clearSession();
       window.location.assign("/login");
     }

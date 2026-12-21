@@ -4,6 +4,8 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 .next-ads-test/
+.next-auth-test/
+.next-qa-local/
 test-results/
 playwright-report/
 qa-artifacts/

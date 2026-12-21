@@ -2,7 +2,7 @@ import secrets
 import smtplib
 import logging
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, func, select, update
@@ -12,7 +12,7 @@ from app import schemas as s
 from app.api.deps import get_current_user, get_db
 from app.api.rate_limits import by_ip
 from app.core.config import settings
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import access_payload, create_access_token, hash_password, verify_password
 from app.models import AuthSession, PasswordReset, User
 from app.services import mail, presenters, sessions, users
 
@@ -56,9 +56,28 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
 
 
 @router.post("/logout", status_code=204, dependencies=[Depends(by_ip("logout", 30, 60))])
-def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+def logout(request: Request, response: Response, db: Session = Depends(get_db), authorization: str | None = Header(default=None)):
     sessions.cookie_guard(request)
-    db.execute(delete(AuthSession).where(AuthSession.token_hash == sessions.digest(request.cookies.get(sessions.COOKIE, ""))))
+    raw = request.cookies.get(sessions.COOKIE)
+    header = authorization or ""
+    scheme, _, credential = header.partition(" ")
+    payload = access_payload(credential) if scheme.lower() == "bearer" and credential else None
+    sid = payload.get("sid") if payload else None
+    subject = payload.get("sub") if payload else None
+    cookie_session = db.scalar(select(AuthSession).where(AuthSession.token_hash == sessions.digest(raw))) if raw else None
+    if sid and subject and str(subject).isdigit():
+        if cookie_session and (cookie_session.id != sid or str(cookie_session.user_id) != str(subject)):
+            raise HTTPException(409, "No se pudo confirmar la sesión que debe revocarse")
+        db.execute(delete(AuthSession).where(AuthSession.id == sid, AuthSession.user_id == int(subject)))
+    elif header:
+        raise HTTPException(409, "No se pudo confirmar la sesión que debe revocarse")
+    elif cookie_session:
+        deleted = db.execute(delete(AuthSession).where(AuthSession.id == cookie_session.id, AuthSession.token_hash == sessions.digest(raw)))
+        if deleted.rowcount != 1:
+            db.rollback()
+            raise HTTPException(409, "No se pudo confirmar la sesión que debe revocarse")
+    elif raw:
+        raise HTTPException(409, "No se pudo confirmar la sesión que debe revocarse")
     db.commit()
     sessions.clear_cookie(response)
 
