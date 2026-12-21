@@ -13,7 +13,7 @@ export type Comment = {
 };
 export type Community = {
   id: number; slug: string; name: string; description: string; kind: string;
-  allow_anonymous: boolean; member_count: number; is_member: boolean;
+  allow_anonymous: boolean; member_count: number; is_member: boolean; archived?: boolean;
 };
 export type User = {
   id: number; username: string; display_name?: string | null; bio?: string | null; avatar_url?: string | null;
@@ -39,6 +39,10 @@ export type AdminUser = {
 export type AuditEntry = {
   id: number; actor: string | null; action: string; action_label: string; target_type: string;
   target_id: number | null; target_label: string; detail: string; created_at: string;
+};
+export type AdminCommunity = {
+  id: number; slug: string; name: string; kind: string; member_count: number; post_count: number;
+  moderators: string[]; founder: string | null; archived_at: string | null; created_at: string;
 };
 export type TrendingTag = { name: string; posts: number };
 export type TrendingCommunity = { slug: string; name: string; posts_24h: number };

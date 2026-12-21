@@ -9,7 +9,7 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.services import audit, sessions
 from app.services.reputation import user_stats
-from app.models import AdsCampaign, Comment, Community, Post, Report, User
+from app.models import AdsCampaign, Comment, Community, Membership, Post, Report, User
 
 
 def require_site_admin(user: User) -> None:
@@ -139,3 +139,91 @@ def audit_entries(db: Session, action: str | None, q: str | None, limit: int, of
         )
         for e, actor in audit.list_entries(db, action, q, limit, offset)
     ]
+
+
+def _community(db: Session, slug: str) -> Community:
+    c = db.scalar(select(Community).where(Community.slug == slug.lower()))
+    if not c:
+        raise NotFound("Comunidad no encontrada")
+    return c
+
+
+def _community_out(db: Session, c: Community) -> s.AdminCommunityOut:
+    members = db.scalar(select(func.count(Membership.id)).where(Membership.community_id == c.id)) or 0
+    posts = db.scalar(select(func.count(Post.id)).where(Post.community_id == c.id, Post.deleted.is_(False))) or 0
+    mods = list(
+        db.scalars(
+            select(User.username)
+            .join(Membership, Membership.user_id == User.id)
+            .where(Membership.community_id == c.id, Membership.role.in_(("moderator", "admin")))
+            .order_by(User.username)
+        )
+    )
+    founder = db.scalar(
+        select(User.username)
+        .join(Membership, Membership.user_id == User.id)
+        .where(Membership.community_id == c.id, Membership.role == "admin")
+        .order_by(Membership.id)
+        .limit(1)
+    )
+    return s.AdminCommunityOut(
+        founder=founder,
+        id=c.id, slug=c.slug, name=c.name, kind=c.kind, member_count=members, post_count=posts,
+        moderators=mods, archived_at=c.archived_at, created_at=c.created_at,
+    )
+
+
+def list_communities(db: Session, q: str | None, status: str, limit: int, offset: int):
+    stmt = select(Community).order_by(Community.name)
+    if q:
+        like = f"%{q.lower()}%"
+        stmt = stmt.where(func.lower(Community.name).like(like) | func.lower(Community.slug).like(like))
+    if status == "archived":
+        stmt = stmt.where(Community.archived_at.is_not(None))
+    elif status == "active":
+        stmt = stmt.where(Community.archived_at.is_(None))
+    rows = db.scalars(stmt.limit(max(1, min(limit, 100))).offset(offset))
+    return [_community_out(db, c) for c in rows]
+
+
+def set_archived(db: Session, actor: User, slug: str, archived: bool) -> s.AdminCommunityOut:
+    c = _community(db, slug)
+    c.archived_at = utcnow() if archived else None
+    audit.record(db, actor, "community.archive" if archived else "community.unarchive", "community", c.id, f"c/{c.slug}")
+    db.commit()
+    return _community_out(db, c)
+
+
+def add_moderator(db: Session, actor: User, slug: str, username: str) -> s.AdminCommunityOut:
+    c = _community(db, slug)
+    target = db.scalar(select(User).where(func.lower(User.username) == username.lower().lstrip("@")))
+    if not target:
+        raise NotFound("Usuario no encontrado")
+    if target.suspended_at is not None:
+        raise BadRequest("No se puede nombrar moderador a un usuario suspendido")
+    mem = db.scalar(select(Membership).where(Membership.user_id == target.id, Membership.community_id == c.id))
+    if mem is None:
+        db.add(Membership(user_id=target.id, community_id=c.id, role="moderator"))
+    elif mem.role == "member":
+        mem.role = "moderator"
+    else:
+        raise BadRequest("Ya es moderador de esta comunidad")
+    audit.record(db, actor, "community.mod_add", "community", c.id, f"c/{c.slug}", f"@{target.username}")
+    db.commit()
+    return _community_out(db, c)
+
+
+def remove_moderator(db: Session, actor: User, slug: str, username: str) -> s.AdminCommunityOut:
+    c = _community(db, slug)
+    target = db.scalar(select(User).where(func.lower(User.username) == username.lower().lstrip("@")))
+    mem = target and db.scalar(
+        select(Membership).where(Membership.user_id == target.id, Membership.community_id == c.id)
+    )
+    if not mem or mem.role not in ("moderator", "admin"):
+        raise NotFound("Ese usuario no es moderador de la comunidad")
+    if mem.role == "admin":
+        raise BadRequest("No se puede quitar al fundador de la comunidad")
+    mem.role = "member"
+    audit.record(db, actor, "community.mod_remove", "community", c.id, f"c/{c.slug}", f"@{target.username}")
+    db.commit()
+    return _community_out(db, c)

@@ -45,6 +45,8 @@ def create_comment(db: Session, user: User, post_id: int, data: CommentCreate) -
         parent = get_comment(db, data.parent_id)
         if parent.post_id != post_id:
             raise BadRequest("El comentario padre no pertenece a esta publicación")
+    if post.community.archived_at is not None:
+        raise BadRequest("Esta comunidad está archivada y ya no admite comentarios")
     if data.is_anonymous and not post.community.allow_anonymous:
         raise BadRequest("Esta comunidad no permite comentarios anónimos")
     c = Comment(

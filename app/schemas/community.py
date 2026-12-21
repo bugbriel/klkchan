@@ -24,3 +24,4 @@ class CommunityOut(ORM):
     allow_anonymous: bool
     member_count: int = 0
     is_member: bool = False
+    archived: bool = False

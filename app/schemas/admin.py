@@ -56,3 +56,20 @@ class AuditEntryOut(BaseModel):
     target_label: str = ""
     detail: str = ""
     created_at: datetime
+
+
+class AdminCommunityOut(BaseModel):
+    id: int
+    slug: str
+    name: str
+    kind: str
+    member_count: int = 0
+    post_count: int = 0
+    moderators: list[str] = []
+    founder: str | None = None
+    archived_at: datetime | None = None
+    created_at: datetime
+
+
+class ModeratorIn(BaseModel):
+    username: str = Field(min_length=1, max_length=24)

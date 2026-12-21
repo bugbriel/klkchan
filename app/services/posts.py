@@ -17,6 +17,8 @@ def get_post(db: Session, post_id: int) -> Post:
 
 
 def create_post(db: Session, user: User, community: Community, data: PostCreate) -> Post:
+    if community.archived_at is not None:
+        raise BadRequest("Esta comunidad está archivada y ya no admite publicaciones")
     if data.is_anonymous and not community.allow_anonymous:
         raise BadRequest("Esta comunidad no permite publicaciones anónimas")
     kind = "image" if data.image_url else "link" if data.url else "text"

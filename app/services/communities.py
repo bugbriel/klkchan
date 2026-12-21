@@ -43,7 +43,7 @@ def list_communities(
     offset: int = 0,
     member: User | None = None,
 ) -> list[Community]:
-    stmt = select(Community).order_by(Community.name)
+    stmt = select(Community).where(Community.archived_at.is_(None)).order_by(Community.name)
     if member is not None:
         stmt = stmt.join(Membership, Membership.community_id == Community.id).where(
             Membership.user_id == member.id

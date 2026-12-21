@@ -9,6 +9,7 @@ import Icon, { type IconName } from "@/components/Icon";
 const VIEWS: { href: string; label: string; icon: IconName; adminOnly: boolean }[] = [
   { href: "/admin", label: "Resumen", icon: "home", adminOnly: true },
   { href: "/admin/moderation", label: "Moderación", icon: "flag", adminOnly: false },
+  { href: "/admin/communities", label: "Comunidades", icon: "explore", adminOnly: true },
   { href: "/admin/users", label: "Usuarios", icon: "communities", adminOnly: true },
   { href: "/admin/ads", label: "Anuncios", icon: "megaphone", adminOnly: true },
   { href: "/admin/audit", label: "Auditoría", icon: "clock", adminOnly: true },
@@ -27,7 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (ready && !user) return <p className="font-bold"><Link href="/login" className="text-red underline">Inicia sesión</Link> para entrar al panel.</p>;
   if (!ready || (!user?.is_admin && isMod === null)) return <div className="h-32 animate-pulse rounded-2xl border border-line bg-white" role="status" aria-label="Cargando panel" />;
   if (!user?.is_admin && !isMod) return <p className="font-bold" role="alert">Esta sección es solo para administradores y moderadores.</p>;
-  if (!user?.is_admin && (path === "/admin" || path === "/admin/ads" || path.startsWith("/admin/users") || path.startsWith("/admin/audit"))) {
+  if (!user?.is_admin && (path === "/admin" || path === "/admin/ads" || path.startsWith("/admin/users") || path.startsWith("/admin/communities") || path.startsWith("/admin/audit"))) {
     return <p className="font-bold" role="alert">Esta vista es solo para administradores del sitio. <Link href="/admin/moderation" className="text-red underline">Ir a Moderación</Link></p>;
   }
 

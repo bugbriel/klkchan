@@ -59,3 +59,40 @@ def audit_log(
 ):
     admin.require_site_admin(user)
     return admin.audit_entries(db, action, q, limit, offset)
+
+
+@router.get("/communities", response_model=list[s.AdminCommunityOut], summary="Comunidades (solo administradores)")
+def communities(
+    q: str | None = None,
+    status: Literal["all", "active", "archived"] = "all",
+    limit: int = 30,
+    offset: int = 0,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    admin.require_site_admin(user)
+    return admin.list_communities(db, q, status, limit, offset)
+
+
+@router.post("/communities/{slug}/archive", response_model=s.AdminCommunityOut)
+def archive_community(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.set_archived(db, user, slug, True)
+
+
+@router.post("/communities/{slug}/unarchive", response_model=s.AdminCommunityOut)
+def unarchive_community(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.set_archived(db, user, slug, False)
+
+
+@router.post("/communities/{slug}/moderators", response_model=s.AdminCommunityOut)
+def add_moderator(slug: str, data: s.ModeratorIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.add_moderator(db, user, slug, data.username)
+
+
+@router.delete("/communities/{slug}/moderators/{username}", response_model=s.AdminCommunityOut)
+def remove_moderator(slug: str, username: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.remove_moderator(db, user, slug, username)

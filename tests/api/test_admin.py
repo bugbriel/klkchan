@@ -124,3 +124,46 @@ def test_failed_action_leaves_no_audit_entry(client):
     me = _id(client, a)
     client.post(f"{API}/admin/users/{me}/suspend", headers=a, json={"reason": "yo mismo"})
     assert client.get(f"{API}/admin/audit", headers=a).json() == []
+
+
+def test_community_admin_moderators_and_archive(client):
+    a = signup(client, "admin1")
+    owner = signup(client, "fundador")
+    m = signup(client, "maria")
+    plain = signup(client, "otro")
+    make_admin("admin1")
+    client.post(f"{API}/communities", headers=owner, json={"slug": "mi-zona", "name": "Mi zona"})
+    post = make_post(client, owner, "mi-zona", "Hola zona")
+
+    assert client.get(f"{API}/admin/communities", headers=plain).status_code == 403
+    found = client.get(f"{API}/admin/communities?q=zona", headers=a).json()
+    assert len(found) == 1 and found[0]["moderators"] == ["fundador"] and found[0]["founder"] == "fundador" and found[0]["post_count"] == 1
+
+    # nombrar moderador (también a quien aún no es miembro) y que pueda moderar
+    r = client.post(f"{API}/admin/communities/mi-zona/moderators", headers=a, json={"username": "@maria"})
+    assert r.status_code == 200 and r.json()["moderators"] == ["fundador", "maria"]
+    assert client.post(f"{API}/admin/communities/mi-zona/moderators", headers=a, json={"username": "maria"}).status_code == 400
+    assert client.post(f"{API}/admin/communities/mi-zona/moderators", headers=a, json={"username": "nadie"}).status_code == 404
+    client.post(f"{API}/posts/{post['id']}/report", headers=plain, json={"reason": "prueba"})
+    assert client.get(f"{API}/communities/mi-zona/reports", headers=m).status_code == 200
+
+    # al fundador no se le quita el cargo; al moderador sí
+    assert client.delete(f"{API}/admin/communities/mi-zona/moderators/fundador", headers=a).status_code == 400
+    r = client.delete(f"{API}/admin/communities/mi-zona/moderators/maria", headers=a)
+    assert r.json()["moderators"] == ["fundador"]
+    assert client.get(f"{API}/communities/mi-zona/reports", headers=m).status_code == 403
+
+    # archivar: se oculta del listado público y se cierra a publicaciones y comentarios
+    assert client.post(f"{API}/admin/communities/mi-zona/archive", headers=a).json()["archived_at"] is not None
+    assert "mi-zona" not in [c["slug"] for c in client.get(f"{API}/communities?limit=100").json()]
+    assert client.get(f"{API}/communities/mi-zona").json()["archived"] is True
+    assert client.post(f"{API}/communities/mi-zona/posts", headers=owner, json={"title": "Nuevo post"}).status_code == 400
+    assert client.post(f"{API}/posts/{post['id']}/comments", headers=owner, json={"body": "hola"}).status_code == 400
+    assert client.get(f"{API}/posts/{post['id']}").status_code == 200  # sigue siendo legible
+    assert [c["slug"] for c in client.get(f"{API}/admin/communities?status=archived", headers=a).json()] == ["mi-zona"]
+
+    client.post(f"{API}/admin/communities/mi-zona/unarchive", headers=a)
+    assert client.post(f"{API}/communities/mi-zona/posts", headers=owner, json={"title": "Ya se puede"}).status_code == 201
+
+    actions = [e["action"] for e in client.get(f"{API}/admin/audit", headers=a).json()]
+    assert actions == ["community.unarchive", "community.archive", "community.mod_remove", "community.mod_add"]

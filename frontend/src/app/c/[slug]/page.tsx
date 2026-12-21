@@ -38,7 +38,7 @@ export default function CommunityPage() {
             <p className="text-sm text-muted">c/{c.slug} · {c.member_count} miembros{c.allow_anonymous && " · 🎭 acepta anónimos"}</p>
           </div>
           <div className="flex gap-2">
-            <Link href={`/submit?c=${c.slug}`} className="btn btn-white">+ Crear publicación</Link>
+            {!c.archived && <Link href={`/submit?c=${c.slug}`} className="btn btn-white">+ Crear publicación</Link>}
             <button onClick={toggle} className={`btn join-btn ${c.is_member ? "btn-white joined" : "btn-red"}`} aria-pressed={c.is_member}>
               <span className="when-idle">{c.is_member ? "Unido" : "Unirme"}</span>
               {c.is_member && <span className="when-hover">Salir</span>}
@@ -46,6 +46,7 @@ export default function CommunityPage() {
           </div>
         </div>
       </header>
+      {c.archived && <p role="status" className="panel mb-3 text-sm font-bold">Esta comunidad está archivada: puedes leerla, pero ya no admite publicaciones ni comentarios.</p>}
       <Feed path={`/communities/${slug}/posts`} defaultSort="hot" communityId={c.id} />
     </div>
   );
