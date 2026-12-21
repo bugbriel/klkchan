@@ -14,7 +14,9 @@ export type Comment = {
 export type Community = {
   id: number; slug: string; name: string; description: string; kind: string;
   allow_anonymous: boolean; member_count: number; is_member: boolean; archived?: boolean;
+  rules?: string[]; can_moderate?: boolean; can_manage?: boolean;
 };
+export type CommunityTeam = { members: { username: string; role: "moderator" | "admin" }[]; can_manage: boolean };
 export type User = {
   id: number; username: string; display_name?: string | null; bio?: string | null; avatar_url?: string | null;
   karma: number; post_count: number; comment_count: number; level: string; badges: string[];

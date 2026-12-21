@@ -46,6 +46,41 @@ def get_community(
     return presenters.community_out(db, communities.get_by_slug(db, slug), viewer)
 
 
+@router.patch("/{slug}", response_model=s.CommunityOut, summary="Editar reglas y descripción (solo el fundador)")
+def update_community(
+    slug: str,
+    data: s.CommunityUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    c = communities.update_community(db, user, communities.get_by_slug(db, slug), data)
+    return presenters.community_out(db, c, user)
+
+
+@router.get("/{slug}/team", response_model=s.CommunityTeam, summary="Equipo de moderación")
+def team(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    c = communities.get_by_slug(db, slug)
+    rows = communities.team(db, user, c)
+    return s.CommunityTeam(
+        members=[s.TeamMember(username=u, role=r) for u, r in rows],
+        can_manage=communities.can_manage(db, user, c.id),
+    )
+
+
+@router.post("/{slug}/moderators", response_model=s.CommunityTeam, summary="Nombrar moderador (solo el fundador)")
+def add_moderator(slug: str, data: s.ModeratorIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    c = communities.get_by_slug(db, slug)
+    communities.add_moderator(db, user, c, data.username)
+    return team(slug, user, db)
+
+
+@router.delete("/{slug}/moderators/{username}", response_model=s.CommunityTeam, summary="Quitar moderador (solo el fundador)")
+def remove_moderator(slug: str, username: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    c = communities.get_by_slug(db, slug)
+    communities.remove_moderator(db, user, c, username)
+    return team(slug, user, db)
+
+
 @router.post("/{slug}/join", status_code=204)
 def join(slug: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     communities.join(db, user, communities.get_by_slug(db, slug))

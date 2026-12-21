@@ -31,7 +31,8 @@ export default function CommunityAbout({ slug }: { slug: string }) {
       </section>
       <section className="trend-panel" aria-label="Reglas">
         <h2>Reglas de la comunidad</h2>
-        <ol className="rules-list">{RULES.map((r, i) => <li key={i}>{r}</li>)}</ol>
+        <ol className="rules-list">{(c.rules?.length ? c.rules : RULES).map((r, i) => <li key={i}>{r}</li>)}</ol>
+        {c.can_manage && <Link href={`/c/${c.slug}/manage`} className="btn btn-white mt-3 w-full">Gestionar comunidad</Link>}
       </section>
     </>
   );

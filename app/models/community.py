@@ -16,6 +16,7 @@ class Community(Base):
     slug: Mapped[str] = mapped_column(String(40), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(60))
     description: Mapped[str] = mapped_column(String(500), default="")
+    rules: Mapped[str] = mapped_column(String(2000), default="")  # una regla por línea
     kind: Mapped[str] = mapped_column(String(20), default="tema", index=True)
     allow_anonymous: Mapped[bool] = mapped_column(Boolean, default=True)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -72,6 +72,9 @@ def community_out(db: Session, c: Community, viewer: User | None) -> s.Community
         member_count=community_service.member_count(db, c),
         is_member=is_member,
         archived=c.archived_at is not None,
+        rules=community_service.rules_list(c),
+        can_moderate=bool(viewer and community_service.can_moderate(db, viewer, c.id)),
+        can_manage=bool(viewer and community_service.can_manage(db, viewer, c.id)),
     )
 
 

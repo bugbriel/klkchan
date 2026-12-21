@@ -11,6 +11,7 @@ ACTIONS = {
     "user.role": "Cambió un rol",
     "report.remove": "Eliminó contenido denunciado",
     "report.dismiss": "Descartó una denuncia",
+    "community.edit": "Editó una comunidad",
     "community.archive": "Archivó una comunidad",
     "community.unarchive": "Reactivó una comunidad",
     "community.mod_add": "Nombró a un moderador",

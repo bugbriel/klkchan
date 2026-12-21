@@ -78,4 +78,4 @@ class AdminCommunityOut(BaseModel):
 
 
 class ModeratorIn(BaseModel):
-    username: str = Field(min_length=1, max_length=24)
+    username: str = Field(min_length=1, max_length=25)

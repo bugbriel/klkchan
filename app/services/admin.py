@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app import schemas as s
 from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
-from app.services import audit, moderation, sessions
+from app.services import audit, communities, moderation, sessions
 from app.services.reputation import user_stats
 from app.models import AdsCampaign, Comment, Community, Membership, Post, Report, User
 
@@ -220,34 +220,11 @@ def set_archived(db: Session, actor: User, slug: str, archived: bool) -> s.Admin
 
 def add_moderator(db: Session, actor: User, slug: str, username: str) -> s.AdminCommunityOut:
     c = _community(db, slug)
-    target = db.scalar(select(User).where(func.lower(User.username) == username.lower().lstrip("@")))
-    if not target:
-        raise NotFound("Usuario no encontrado")
-    if target.suspended_at is not None:
-        raise BadRequest("No se puede nombrar moderador a un usuario suspendido")
-    mem = db.scalar(select(Membership).where(Membership.user_id == target.id, Membership.community_id == c.id))
-    if mem is None:
-        db.add(Membership(user_id=target.id, community_id=c.id, role="moderator"))
-    elif mem.role == "member":
-        mem.role = "moderator"
-    else:
-        raise BadRequest("Ya es moderador de esta comunidad")
-    audit.record(db, actor, "community.mod_add", "community", c.id, f"c/{c.slug}", f"@{target.username}")
-    db.commit()
+    communities.add_moderator(db, actor, c, username)
     return _community_out(db, c)
 
 
 def remove_moderator(db: Session, actor: User, slug: str, username: str) -> s.AdminCommunityOut:
     c = _community(db, slug)
-    target = db.scalar(select(User).where(func.lower(User.username) == username.lower().lstrip("@")))
-    mem = target and db.scalar(
-        select(Membership).where(Membership.user_id == target.id, Membership.community_id == c.id)
-    )
-    if not mem or mem.role not in ("moderator", "admin"):
-        raise NotFound("Ese usuario no es moderador de la comunidad")
-    if mem.role == "admin":
-        raise BadRequest("No se puede quitar al fundador de la comunidad")
-    mem.role = "member"
-    audit.record(db, actor, "community.mod_remove", "community", c.id, f"c/{c.slug}", f"@{target.username}")
-    db.commit()
+    communities.remove_moderator(db, actor, c, username)
     return _community_out(db, c)

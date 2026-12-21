@@ -185,3 +185,43 @@ def test_admin_sees_report_history_before_sanctioning(client):
     v, d = users["victima"], users["rep1"]
     assert v["reports_against_confirmed"] == 1 and v["reports_against_dismissed"] == 1
     assert d["reports_filed_resolved"] == 2 and d["reports_filed_dismissed"] == 1
+
+
+def test_moderator_cannot_manage_but_founder_can(client):
+    a = signup(client, "admin1")
+    founder = signup(client, "fundador")
+    mod = signup(client, "moderador")
+    rando = signup(client, "vecino")
+    make_admin("admin1")
+    client.post(f"{API}/communities", headers=founder, json={"slug": "equipo", "name": "Equipo"})
+    post = make_post(client, rando, "equipo", "Contenido a revisar")
+
+    # el fundador nombra moderador y puede ver y editar
+    r = client.post(f"{API}/communities/equipo/moderators", headers=founder, json={"username": "moderador"})
+    assert r.status_code == 200 and r.json()["can_manage"] is True
+    assert [m["username"] for m in r.json()["members"]] == ["fundador", "moderador"]
+    out = client.patch(f"{API}/communities/equipo", headers=founder, json={"description": "Nueva", "rules": ["Sé respetuoso", "  ", "Sin spam"]})
+    assert out.status_code == 200 and out.json()["rules"] == ["Sé respetuoso", "Sin spam"]
+    assert client.get(f"{API}/communities/equipo", headers=founder).json()["can_manage"] is True
+
+    # el moderador SÍ modera (ve el equipo, elimina contenido) …
+    assert client.get(f"{API}/communities/equipo", headers=mod).json()["can_moderate"] is True
+    assert client.get(f"{API}/communities/equipo/team", headers=mod).json()["can_manage"] is False
+    assert client.delete(f"{API}/posts/{post['id']}", headers=mod).status_code == 204
+    # … pero NO gestiona: ni reglas, ni moderadores, ni se nombra a sí mismo fundador
+    assert client.patch(f"{API}/communities/equipo", headers=mod, json={"rules": ["Mis reglas"]}).status_code == 403
+    assert client.post(f"{API}/communities/equipo/moderators", headers=mod, json={"username": "vecino"}).status_code == 403
+    assert client.delete(f"{API}/communities/equipo/moderators/moderador", headers=mod).status_code == 403
+    assert client.get(f"{API}/communities/equipo", headers=mod).json()["can_manage"] is False
+    # un miembro cualquiera no ve ni el equipo
+    assert client.get(f"{API}/communities/equipo/team", headers=rando).status_code == 403
+    assert client.patch(f"{API}/communities/equipo", headers=rando, json={"description": "x"}).status_code == 403
+
+    # el fundador retira al moderador (que pierde el acceso); al fundador no se le quita el cargo
+    assert client.delete(f"{API}/communities/equipo/moderators/moderador", headers=founder).status_code == 200
+    assert client.get(f"{API}/communities/equipo", headers=mod).json()["can_moderate"] is False
+    assert client.delete(f"{API}/communities/equipo/moderators/fundador", headers=founder).status_code == 400
+    # el admin del sitio puede todo
+    assert client.patch(f"{API}/communities/equipo", headers=a, json={"description": "Por admin"}).status_code == 200
+    actions = [e["action"] for e in client.get(f"{API}/admin/audit", headers=a).json()]
+    assert actions.count("community.edit") == 2 and "community.mod_add" in actions

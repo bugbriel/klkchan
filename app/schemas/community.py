@@ -15,6 +15,24 @@ class CommunityCreate(BaseModel):
     allow_anonymous: bool = True
 
 
+class CommunityUpdate(BaseModel):
+    """Solo el fundador (o un admin del sitio) puede cambiar esto. Un moderador no."""
+
+    description: str | None = Field(default=None, max_length=500)
+    rules: list[str] | None = Field(default=None, max_length=15)
+    allow_anonymous: bool | None = None
+
+
+class TeamMember(BaseModel):
+    username: str
+    role: str  # moderator | admin (fundador)
+
+
+class CommunityTeam(BaseModel):
+    members: list[TeamMember]
+    can_manage: bool
+
+
 class CommunityOut(ORM):
     id: int
     slug: str
@@ -22,6 +40,9 @@ class CommunityOut(ORM):
     description: str
     kind: str
     allow_anonymous: bool
+    rules: list[str] = []
+    can_moderate: bool = False
+    can_manage: bool = False
     member_count: int = 0
     is_member: bool = False
     archived: bool = False
