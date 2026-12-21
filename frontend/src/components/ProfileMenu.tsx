@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { mediaUrl, type User } from "@/lib/api";
+import { api, mediaUrl, type ModStats, type User } from "@/lib/api";
 import { profilePath } from "@/lib/profile-menu";
 import Icon, { type IconName } from "./Icon";
 
@@ -20,6 +20,12 @@ export default function ProfileMenu({ user, open, setOpen }: { user: User; open:
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const profile = profilePath(user.username);
+  const [modOpen, setModOpen] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    api<ModStats>("/moderation/stats").then(s => { if (live) setModOpen(s.open); }).catch(() => { if (live) setModOpen(null); });
+    return () => { live = false; };
+  }, [user.id]);
   useEffect(() => {
     if (!open) return;
     const key = (event: KeyboardEvent) => {
@@ -46,7 +52,7 @@ export default function ProfileMenu({ user, open, setOpen }: { user: User; open:
       <dl className="profile-stats"><div><dt>Publicaciones</dt><dd>{user.post_count}</dd></div><div><dt>Comentarios</dt><dd>{user.comment_count}</dd></div><div><dt>Insignias</dt><dd>{user.badges.length}</dd></div></dl>
       <nav aria-label="Opciones de perfil">
         <div className="profile-section"><p>MI CUENTA</p>{item(profile, "Mi perfil", "user")}{item(`${profile}#publicaciones`, "Mis publicaciones", "comment")}{user.badges.length > 0 && item(`${profile}#insignias`, "Mis insignias", "up")}</div>
-        <div className="profile-section"><p>MI ACTIVIDAD</p>{item("/saved", "Guardados", "bookmark")}{item("/notifications", "Notificaciones", "bell")}{item("/ads", "KLKCHAN Ads", "megaphone")}{user.is_admin && item("/ads/review", "Revisar campañas", "explore")}</div>
+        <div className="profile-section"><p>MI ACTIVIDAD</p>{item("/saved", "Guardados", "bookmark")}{item("/notifications", "Notificaciones", "bell")}{item("/ads", "KLKCHAN Ads", "megaphone")}{modOpen !== null && item("/mod", modOpen > 0 ? `Moderación (${modOpen})` : "Moderación", "flag")}{user.is_admin && item("/ads/review", "Revisar campañas", "explore")}</div>
         <div className="profile-section"><p>SEGURIDAD</p>{item("/change-password", "Cambiar contraseña", "key")}</div>
         <div className="profile-signout"><button type="button" className="profile-menu-item" onClick={() => { setOpen(false); void logout(); }}><Icon name="logout" />Cerrar sesión</button></div>
       </nav>

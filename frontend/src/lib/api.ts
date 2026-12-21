@@ -21,6 +21,11 @@ export type User = {
   created_at: string; email?: string; is_admin?: boolean;
 };
 export type Notification = { id: number; kind: "comment" | "reply"; post_id: number; comment_id: number | null; read: boolean; created_at: string };
+export type ModReport = {
+  id: number; target_type: "post" | "comment"; target_id: number; reason: string; status: "open" | "removed" | "dismissed";
+  created_at: string; community: string; post_id: number | null; excerpt: string; target_deleted: boolean; report_count: number;
+};
+export type ModStats = { open: number; removed: number; dismissed: number; communities: string[] };
 export type TrendingTag = { name: string; posts: number };
 export type TrendingCommunity = { slug: string; name: string; posts_24h: number };
 

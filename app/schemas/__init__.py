@@ -9,7 +9,7 @@ from app.schemas.common import (
     VoteOut,
 )
 from app.schemas.community import CommunityCreate, CommunityOut
-from app.schemas.moderation import ReportCreate, ReportOut, ReportResolve
+from app.schemas.moderation import ModReportOut, ModStats, ReportCreate, ReportOut, ReportResolve
 from app.schemas.notification import NotificationOut
 from app.schemas.post import PostCreate, PostOut, PostUpdate
 from app.schemas.user import (

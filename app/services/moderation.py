@@ -1,8 +1,9 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import Conflict, Forbidden, NotFound
-from app.models import Comment, Post, Report, User
+from app import schemas as sch
+from app.models import Comment, Community, Membership, Post, Report, User
 from app.services.comments import get_comment
 from app.services.communities import can_moderate, get_by_slug
 from app.services.posts import get_post
@@ -72,3 +73,88 @@ def resolve_report(db: Session, user: User, report_id: int, action: str) -> Repo
         r.status = "dismissed"
     db.commit()
     return r
+
+
+def moderated_community_ids(db: Session, user: User) -> list[int]:
+    """Comunidades que el usuario puede moderar (un administrador del sitio, todas)."""
+    if user.is_admin:
+        return list(db.scalars(select(Community.id)))
+    return list(
+        db.scalars(
+            select(Membership.community_id).where(
+                Membership.user_id == user.id, Membership.role.in_(("moderator", "admin"))
+            )
+        )
+    )
+
+
+def _context(db: Session, r: Report, slug: str) -> sch.ModReportOut:
+    post_id = None
+    excerpt = ""
+    deleted = False
+    if r.target_type == "post":
+        t = db.get(Post, r.target_id)
+        if t:
+            post_id, deleted = t.id, t.deleted
+            excerpt = t.title if not t.deleted else "[eliminado]"
+    else:
+        t = db.get(Comment, r.target_id)
+        if t:
+            post_id, deleted = t.post_id, t.deleted
+            excerpt = t.body[:200] if not t.deleted else "[eliminado]"
+    count = db.scalar(
+        select(func.count(Report.id)).where(
+            Report.target_type == r.target_type, Report.target_id == r.target_id
+        )
+    ) or 1
+    return sch.ModReportOut(
+        id=r.id,
+        target_type=r.target_type,
+        target_id=r.target_id,
+        reason=r.reason,
+        status=r.status,
+        created_at=r.created_at,
+        community=slug,
+        post_id=post_id,
+        excerpt=excerpt,
+        target_deleted=deleted,
+        report_count=count,
+    )
+
+
+def queue(db: Session, user: User, status: str = "open", limit: int = 50, offset: int = 0):
+    """Cola de moderación: denuncias de todas las comunidades que modera `user`."""
+    ids = moderated_community_ids(db, user)
+    if not ids:
+        if user.is_admin:
+            return []
+        raise Forbidden("Solo moderadores")
+    rows = db.execute(
+        select(Report, Community.slug)
+        .join(Community, Community.id == Report.community_id)
+        .where(Report.community_id.in_(ids), Report.status == status)
+        .order_by(Report.id.desc())
+        .limit(max(1, min(limit, 100)))
+        .offset(offset)
+    ).all()
+    return [_context(db, r, slug) for r, slug in rows]
+
+
+def stats(db: Session, user: User) -> sch.ModStats:
+    ids = moderated_community_ids(db, user)
+    if not ids and not user.is_admin:
+        raise Forbidden("Solo moderadores")
+    counts = dict(
+        db.execute(
+            select(Report.status, func.count(Report.id))
+            .where(Report.community_id.in_(ids))
+            .group_by(Report.status)
+        ).all()
+    )
+    slugs = list(db.scalars(select(Community.slug).where(Community.id.in_(ids)).order_by(Community.slug)))
+    return sch.ModStats(
+        open=counts.get("open", 0),
+        removed=counts.get("removed", 0),
+        dismissed=counts.get("dismissed", 0),
+        communities=slugs,
+    )

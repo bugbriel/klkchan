@@ -284,3 +284,10 @@ button:disabled { cursor: wait; }
 @keyframes profile-enter { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 640px) { .profile-trigger-name { display: none; }.profile-panel { position: fixed; top: auto; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; max-height: min(72vh, 650px); } }
 @media (prefers-reduced-motion: reduce) { .profile-panel { animation: none; } }
+.mod-item { display: flex; flex-direction: column; gap: 8px; }
+.mod-excerpt { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.mod-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mod-actions .btn { border: 1px solid var(--color-line); box-shadow: none; }
+.mod-actions .btn-red { border-color: var(--color-red); }
+.mod-count { border-radius: 999px; background: var(--accent-soft); padding: 0 8px; font-weight: 700; color: var(--color-red); }
+.comment-sort-select { background: var(--surface); border: 1px solid var(--color-line); border-radius: 8px; padding: 6px 8px; color: var(--color-ink); font-size: 13px; }

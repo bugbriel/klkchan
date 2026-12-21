@@ -31,6 +31,22 @@ def report_comment(
     return moderation.report_comment(db, user, comment_id, data.reason)
 
 
+@router.get("/moderation/queue", response_model=list[s.ModReportOut])
+def mod_queue(
+    status: Literal["open", "removed", "dismissed"] = "open",
+    limit: int = 50,
+    offset: int = 0,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return moderation.queue(db, user, status, limit, offset)
+
+
+@router.get("/moderation/stats", response_model=s.ModStats)
+def mod_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return moderation.stats(db, user)
+
+
 @router.get("/communities/{slug}/reports", response_model=list[s.ReportOut])
 def list_reports(
     slug: str,

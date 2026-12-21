@@ -19,5 +19,22 @@ class ReportOut(ORM):
     created_at: datetime
 
 
+class ModReportOut(ReportOut):
+    """Denuncia con contexto para la cola de moderación. No expone al denunciante."""
+
+    community: str
+    post_id: int | None = None
+    excerpt: str = ""
+    target_deleted: bool = False
+    report_count: int = 1
+
+
+class ModStats(BaseModel):
+    open: int
+    removed: int
+    dismissed: int
+    communities: list[str]
+
+
 class ReportResolve(BaseModel):
     action: Literal["remove", "dismiss"]

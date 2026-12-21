@@ -43,3 +43,39 @@ def test_moderators_can_delete_but_not_rewrite(client):
     post = make_post(client, user, "mi-sector", "De otro")
     assert client.patch(f"{API}/posts/{post['id']}", headers=owner, json={"title": "Reescrito"}).status_code == 403
     assert client.delete(f"{API}/posts/{post['id']}", headers=owner).status_code == 204
+
+
+def test_moderation_queue_spans_communities_with_context(client):
+    owner = signup(client, "dueno")
+    user = signup(client, "vecino")
+    otro = signup(client, "otro")
+    client.post(f"{API}/communities", headers=owner, json={"slug": "barrio-a", "name": "Barrio A"})
+    client.post(f"{API}/communities", headers=owner, json={"slug": "barrio-b", "name": "Barrio B"})
+    pa = make_post(client, user, "barrio-a", "Post en A")
+    pb = make_post(client, user, "barrio-b", "Post en B")
+    cm = client.post(f"{API}/posts/{pb['id']}/comments", headers=user, json={"body": "comentario feo"}).json()
+    client.post(f"{API}/posts/{pa['id']}/report", headers=user, json={"reason": "spam"})
+    client.post(f"{API}/posts/{pa['id']}/report", headers=otro, json={"reason": "también spam"})
+    client.post(f"{API}/comments/{cm['id']}/report", headers=otro, json={"reason": "ofensivo"})
+
+    # quien no modera nada no entra
+    assert client.get(f"{API}/moderation/queue", headers=user).status_code == 403
+    assert client.get(f"{API}/moderation/stats", headers=user).status_code == 403
+    assert client.get(f"{API}/moderation/queue").status_code == 401
+
+    q = client.get(f"{API}/moderation/queue", headers=owner).json()
+    assert len(q) == 3
+    assert {r["community"] for r in q} == {"barrio-a", "barrio-b"}
+    post_report = next(r for r in q if r["target_type"] == "post")
+    assert post_report["excerpt"] == "Post en A" and post_report["report_count"] == 2
+    comment_report = next(r for r in q if r["target_type"] == "comment")
+    assert comment_report["post_id"] == pb["id"] and comment_report["excerpt"] == "comentario feo"
+    assert "reporter" not in str(q)
+
+    st = client.get(f"{API}/moderation/stats", headers=owner).json()
+    assert st["open"] == 3 and st["communities"] == ["barrio-a", "barrio-b"]
+
+    client.post(f"{API}/reports/{comment_report['id']}/resolve", headers=owner, json={"action": "remove"})
+    assert len(client.get(f"{API}/moderation/queue", headers=owner).json()) == 2
+    removed = client.get(f"{API}/moderation/queue?status=removed", headers=owner).json()
+    assert len(removed) == 1 and removed[0]["target_deleted"] is True
