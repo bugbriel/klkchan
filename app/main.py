@@ -22,8 +22,8 @@ async def lifespan(app: FastAPI):
         logging.getLogger("klkchan").warning("CORS_ORIGINS/FRONTEND_URL siguen en localhost: nadie podrá iniciar sesión")
     if settings.migrate_on_startup:
         upgrade_to_head()
-    # En Vercel las comunidades se cargan una vez con scripts/release.py, no en cada arranque.
-    if not settings.serverless:
+    # En Vercel solo se cargan si se pidió migrar al arrancar (o con scripts/release.py).
+    if settings.migrate_on_startup or not settings.serverless:
         with SessionLocal() as db:
             seed_communities(db)
     yield

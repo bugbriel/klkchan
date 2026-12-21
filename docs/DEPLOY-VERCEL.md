@@ -15,6 +15,9 @@ Los secretos se escriben solo en los paneles de Neon y Vercel, nunca en el repo,
 
 Crea un proyecto en Neon y copia la cadena de conexión **pooled** (el host contiene `-pooler`). Sirve tal como la entrega (`postgresql://...`).
 
+> **Sin usar tu PC:** añade `MIGRATE_ON_STARTUP=true` en las variables del API. Al arrancar creará
+> las tablas y las comunidades, y puedes saltarte la carga con `scripts/release.py`.
+
 ## 2. Cargar las tablas
 
 Desde la raíz del repo, con Python 3.12.
