@@ -87,3 +87,40 @@ def test_admin_guards(client):
     assert promoted.json()["is_admin"] is True
     assert client.get(f"{API}/admin/overview", headers=u).status_code == 200
     assert client.post(f"{API}/admin/users/{uid}/role", headers=a, json={"is_admin": False}).json()["is_admin"] is False
+
+
+def test_audit_log_records_admin_and_moderation_actions(client):
+    a = signup(client, "admin1")
+    u = signup(client, "maria")
+    make_admin("admin1")
+    plain = signup(client, "otro")
+    uid = _id(client, u)
+    post = make_post(client, u, "noticias", "Contenido dudoso")
+    client.post(f"{API}/posts/{post['id']}/report", headers=a, json={"reason": "spam evidente"})
+    report = client.get(f"{API}/moderation/queue", headers=a).json()[0]
+    client.post(f"{API}/reports/{report['id']}/resolve", headers=a, json={"action": "remove"})
+    client.post(f"{API}/admin/users/{uid}/suspend", headers=a, json={"reason": "reincidente"})
+    client.post(f"{API}/admin/users/{uid}/unsuspend", headers=a)
+    client.post(f"{API}/admin/users/{uid}/role", headers=a, json={"is_admin": True})
+
+    assert client.get(f"{API}/admin/audit", headers=plain).status_code == 403
+    assert client.get(f"{API}/admin/audit").status_code == 401
+    log = client.get(f"{API}/admin/audit", headers=a).json()
+    assert [e["action"] for e in log] == ["user.role", "user.unsuspend", "user.suspend", "report.remove"]
+    assert all(e["actor"] == "admin1" for e in log)
+    sus = next(e for e in log if e["action"] == "user.suspend")
+    assert sus["target_label"] == "@maria" and sus["detail"] == "reincidente" and sus["action_label"]
+    rem = next(e for e in log if e["action"] == "report.remove")
+    assert rem["detail"] == "spam evidente" and "noticias" in rem["target_label"]
+
+    only = client.get(f"{API}/admin/audit?action=user.suspend", headers=a).json()
+    assert [e["action"] for e in only] == ["user.suspend"]
+    assert len(client.get(f"{API}/admin/audit?q=reincidente", headers=a).json()) == 1
+
+
+def test_failed_action_leaves_no_audit_entry(client):
+    a = signup(client, "admin1")
+    make_admin("admin1")
+    me = _id(client, a)
+    client.post(f"{API}/admin/users/{me}/suspend", headers=a, json={"reason": "yo mismo"})
+    assert client.get(f"{API}/admin/audit", headers=a).json() == []

@@ -5,6 +5,7 @@ from app.core.errors import Conflict, Forbidden, NotFound
 from app import schemas as sch
 from app.models import Comment, Community, Membership, Post, Report, User
 from app.services.comments import get_comment
+from app.services import audit
 from app.services.communities import can_moderate, get_by_slug
 from app.services.posts import get_post
 
@@ -71,6 +72,21 @@ def resolve_report(db: Session, user: User, report_id: int, action: str) -> Repo
         r.status = "removed"
     else:
         r.status = "dismissed"
+    # Resolver el contenido resuelve todas sus denuncias abiertas, no solo la que se vio.
+    for other in db.scalars(
+        select(Report).where(
+            Report.target_type == r.target_type,
+            Report.target_id == r.target_id,
+            Report.status == "open",
+            Report.id != r.id,
+        )
+    ):
+        other.status = r.status
+    slug = db.scalar(select(Community.slug).where(Community.id == r.community_id)) or ""
+    audit.record(
+        db, user, "report.remove" if action == "remove" else "report.dismiss", r.target_type,
+        r.target_id, f"c/{slug} · {r.target_type} #{r.target_id}", r.reason,
+    )
     db.commit()
     return r
 
@@ -129,10 +145,16 @@ def queue(db: Session, user: User, status: str = "open", limit: int = 50, offset
         if user.is_admin:
             return []
         raise Forbidden("Solo moderadores")
+    # Una fila por contenido denunciado (la denuncia más reciente), con el conteo total.
+    latest = (
+        select(func.max(Report.id))
+        .where(Report.community_id.in_(ids), Report.status == status)
+        .group_by(Report.target_type, Report.target_id)
+    )
     rows = db.execute(
         select(Report, Community.slug)
         .join(Community, Community.id == Report.community_id)
-        .where(Report.community_id.in_(ids), Report.status == status)
+        .where(Report.id.in_(latest))
         .order_by(Report.id.desc())
         .limit(max(1, min(limit, 100)))
         .offset(offset)
@@ -144,12 +166,15 @@ def stats(db: Session, user: User) -> sch.ModStats:
     ids = moderated_community_ids(db, user)
     if not ids and not user.is_admin:
         raise Forbidden("Solo moderadores")
+    # Se cuenta contenido denunciado, no denuncias: así coincide con las filas de la cola.
+    per_target = (
+        select(Report.status.label("status"))
+        .where(Report.community_id.in_(ids))
+        .group_by(Report.status, Report.target_type, Report.target_id)
+        .subquery()
+    )
     counts = dict(
-        db.execute(
-            select(Report.status, func.count(Report.id))
-            .where(Report.community_id.in_(ids))
-            .group_by(Report.status)
-        ).all()
+        db.execute(select(per_target.c.status, func.count()).group_by(per_target.c.status)).all()
     )
     slugs = list(db.scalars(select(Community.slug).where(Community.id.in_(ids)).order_by(Community.slug)))
     return sch.ModStats(

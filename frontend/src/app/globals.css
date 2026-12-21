@@ -315,3 +315,5 @@ a.stat-card:hover { border-color: var(--color-red); }
 .user-search { min-width: 200px; flex: 1; max-width: 320px; background: var(--surface); border: 1px solid var(--color-line); border-radius: 8px; padding: 8px 12px; font-size: 14px; color: var(--color-ink); }
 .role-badge { border-radius: 999px; background: var(--color-blue); padding: 1px 9px; font-size: 11px; font-weight: 800; color: var(--color-paper); }
 .role-suspended { background: var(--color-red); color: #fff; }
+.audit-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 12px 16px; }
+.audit-target { font-weight: 700; }

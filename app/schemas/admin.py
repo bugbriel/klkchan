@@ -44,3 +44,15 @@ class SuspendIn(BaseModel):
 
 class RoleIn(BaseModel):
     is_admin: bool
+
+
+class AuditEntryOut(BaseModel):
+    id: int
+    actor: str | None = None
+    action: str
+    action_label: str
+    target_type: str
+    target_id: int | None = None
+    target_label: str = ""
+    detail: str = ""
+    created_at: datetime

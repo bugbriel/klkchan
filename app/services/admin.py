@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app import schemas as s
 from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
-from app.services import sessions
+from app.services import audit, sessions
 from app.services.reputation import user_stats
 from app.models import AdsCampaign, Comment, Community, Post, Report, User
 
@@ -97,6 +97,7 @@ def suspend(db: Session, actor: User, user_id: int, reason: str) -> s.AdminUserO
     target.suspended_at = utcnow()
     target.suspended_reason = reason.strip()
     sessions.revoke_all(db, target.id)
+    audit.record(db, actor, "user.suspend", "user", target.id, f"@{target.username}", target.suspended_reason)
     db.commit()
     return _user_out(db, target)
 
@@ -105,6 +106,7 @@ def unsuspend(db: Session, actor: User, user_id: int) -> s.AdminUserOut:
     target = _target(db, actor, user_id)
     target.suspended_at = None
     target.suspended_reason = None
+    audit.record(db, actor, "user.unsuspend", "user", target.id, f"@{target.username}")
     db.commit()
     return _user_out(db, target)
 
@@ -114,5 +116,26 @@ def set_role(db: Session, actor: User, user_id: int, is_admin: bool) -> s.AdminU
     if is_admin and target.suspended_at is not None:
         raise BadRequest("No se puede hacer administrador a un usuario suspendido")
     target.is_admin = is_admin
+    audit.record(
+        db, actor, "user.role", "user", target.id, f"@{target.username}",
+        "Ahora es administrador" if is_admin else "Ya no es administrador",
+    )
     db.commit()
     return _user_out(db, target)
+
+
+def audit_entries(db: Session, action: str | None, q: str | None, limit: int, offset: int):
+    return [
+        s.AuditEntryOut(
+            id=e.id,
+            actor=actor,
+            action=e.action,
+            action_label=audit.ACTIONS.get(e.action, e.action),
+            target_type=e.target_type,
+            target_id=e.target_id,
+            target_label=e.target_label,
+            detail=e.detail,
+            created_at=e.created_at,
+        )
+        for e, actor in audit.list_entries(db, action, q, limit, offset)
+    ]

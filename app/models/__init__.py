@@ -1,5 +1,6 @@
 """Modelos SQLAlchemy, uno por entidad. Importarlos todos aquí asegura que `Base.metadata`
 los conozca (lo necesitan `create_all` y Alembic)."""
+from app.models.audit import AuditLog
 from app.models.comment import Comment
 from app.models.community import Community, Membership
 from app.models.notification import Notification
@@ -13,6 +14,7 @@ from app.models.ads import AdsCompany, AdsCampaign, AdsTarget, AdsDelivery, AdsE
 
 __all__ = [
     "AdsCompany", "AdsCampaign", "AdsTarget", "AdsDelivery", "AdsEvent", "AdsCharge", "AdsCreditGrant",
+    "AuditLog",
     "AuthSession",
     "PasswordReset",
     "Comment",

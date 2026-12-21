@@ -36,6 +36,10 @@ export type AdminUser = {
   suspended_at: string | null; suspended_reason: string | null; created_at: string;
   karma: number; post_count: number; comment_count: number; level: string;
 };
+export type AuditEntry = {
+  id: number; actor: string | null; action: string; action_label: string; target_type: string;
+  target_id: number | null; target_label: string; detail: string; created_at: string;
+};
 export type TrendingTag = { name: string; posts: number };
 export type TrendingCommunity = { slug: string; name: string; posts_24h: number };
 

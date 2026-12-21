@@ -46,3 +46,16 @@ def unsuspend_user(user_id: int, user: User = Depends(get_current_user), db: Ses
 def set_user_role(user_id: int, data: s.RoleIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     admin.require_site_admin(user)
     return admin.set_role(db, user, user_id, data.is_admin)
+
+
+@router.get("/audit", response_model=list[s.AuditEntryOut], summary="Registro de auditoría (solo administradores)")
+def audit_log(
+    action: str | None = None,
+    q: str | None = None,
+    limit: int = 50,
+    offset: int = 0,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    admin.require_site_admin(user)
+    return admin.audit_entries(db, action, q, limit, offset)

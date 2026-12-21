@@ -144,6 +144,9 @@ def transition(db, user, campaign_id, expected, action, note=""):
     if admin:
         campaign.reviewed_by = user.id
         campaign.review_note = note
+        from app.services import audit
+
+        audit.record(db, user, f"ads.{action}", "campaign", campaign.id, f"Campaña #{campaign.id}", note or "")
     db.commit()
     return present(db, campaign)
 
@@ -159,6 +162,9 @@ def grant(db, admin, company_id, data):
     else:
         db.add(AdsCreditGrant(company_id=company_id, request_id=str(data.request_id), credits=data.credits, admin_id=admin.id))
         company.balance_credits += data.credits
+        from app.services import audit
+
+        audit.record(db, admin, "ads.credit", "company", company_id, f"Empresa #{company_id}", f"+{data.credits} créditos de prueba")
     db.commit()
     return company
 
