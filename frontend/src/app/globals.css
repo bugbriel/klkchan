@@ -311,3 +311,7 @@ a.stat-card:hover { border-color: var(--color-red); }
 .dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
 .dot-posts { background: var(--color-red); } .dot-comments { background: var(--color-blue); } .dot-users { background: var(--color-sun); }
 @media (max-width: 800px) { .admin-shell { grid-template-columns: 1fr; gap: 12px; } .admin-nav ul { flex-direction: row; flex-wrap: wrap; } }
+.user-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.user-search { min-width: 200px; flex: 1; max-width: 320px; background: var(--surface); border: 1px solid var(--color-line); border-radius: 8px; padding: 8px 12px; font-size: 14px; color: var(--color-ink); }
+.role-badge { border-radius: 999px; background: var(--color-blue); padding: 1px 9px; font-size: 11px; font-weight: 800; color: var(--color-paper); }
+.role-suspended { background: var(--color-red); color: #fff; }

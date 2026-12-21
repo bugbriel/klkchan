@@ -1,7 +1,7 @@
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import Conflict, NotFound, Unauthorized
+from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
 from app.core.security import hash_password, verify_password
 from app.models import User
 from app.schemas.user import UserCreate, UserUpdate
@@ -43,6 +43,9 @@ def authenticate(db: Session, identifier: str, password: str) -> User:
     )
     if not user or not verify_password(password, user.password_hash):
         raise Unauthorized("Credenciales incorrectas")
+    if user.suspended_at is not None:
+        # Solo se revela tras acertar la contraseña, para no filtrar qué cuentas existen.
+        raise Forbidden("Tu cuenta está suspendida" + (f": {user.suspended_reason}" if user.suspended_reason else ""))
     return user
 
 

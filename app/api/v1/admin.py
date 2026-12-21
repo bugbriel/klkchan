@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
@@ -13,3 +15,34 @@ router = APIRouter(prefix="/admin", tags=["administración"])
 def overview(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     admin.require_site_admin(user)
     return admin.overview(db)
+
+
+@router.get("/users", response_model=list[s.AdminUserOut], summary="Buscar usuarios (solo administradores)")
+def users(
+    q: str | None = None,
+    status: Literal["all", "suspended", "admins"] = "all",
+    limit: int = 30,
+    offset: int = 0,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    admin.require_site_admin(user)
+    return admin.list_users(db, q, status, limit, offset)
+
+
+@router.post("/users/{user_id}/suspend", response_model=s.AdminUserOut)
+def suspend_user(user_id: int, data: s.SuspendIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.suspend(db, user, user_id, data.reason)
+
+
+@router.post("/users/{user_id}/unsuspend", response_model=s.AdminUserOut)
+def unsuspend_user(user_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.unsuspend(db, user, user_id)
+
+
+@router.post("/users/{user_id}/role", response_model=s.AdminUserOut)
+def set_user_role(user_id: int, data: s.RoleIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.set_role(db, user, user_id, data.is_admin)

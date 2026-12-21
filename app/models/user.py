@@ -18,4 +18,6 @@ class User(Base):
     bio: Mapped[str | None] = mapped_column(String(300))
     avatar_url: Mapped[str | None] = mapped_column(String(500))
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspended_reason: Mapped[str | None] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

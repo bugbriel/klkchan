@@ -30,7 +30,10 @@ def get_current_user_optional(
     session = db.get(AuthSession, payload["sid"]) if payload and payload.get("sid") else None
     if not session or session.expires_at <= utcnow().timestamp() or str(session.user_id) != payload["sub"]:
         raise HTTPException(401, "Sesión expirada o revocada", headers={"WWW-Authenticate": "Bearer"})
-    return db.get(User, session.user_id)
+    user = db.get(User, session.user_id)
+    if user is None or user.suspended_at is not None:
+        raise HTTPException(401, "Sesión expirada o revocada", headers={"WWW-Authenticate": "Bearer"})
+    return user
 
 
 def get_current_user(user: User | None = Depends(get_current_user_optional)) -> User:

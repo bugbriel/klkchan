@@ -8,7 +8,7 @@ LEVELS = [(1000, "Leyenda"), (200, "Cacique"), (50, "Compay"), (10, "Vecino"), (
 
 def reputation(karma: int, posts: int, comments: int, founder: bool) -> tuple[str, list[str]]:
     """Nivel por karma e insignias derivadas (solo actividad pública, no anónima)."""
-    level = next(name for threshold, name in LEVELS if karma >= threshold)
+    level = next((name for threshold, name in LEVELS if karma >= threshold), LEVELS[-1][1])
     badges = []
     if founder:
         badges.append("Fundador")

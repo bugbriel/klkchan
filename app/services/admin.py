@@ -1,12 +1,14 @@
 """Panel de administración del sitio (solo administradores globales)."""
 from datetime import timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app import schemas as s
 from app.core.clock import utcnow
-from app.core.errors import Forbidden
+from app.core.errors import BadRequest, Forbidden, NotFound
+from app.services import sessions
+from app.services.reputation import user_stats
 from app.models import AdsCampaign, Comment, Community, Post, Report, User
 
 
@@ -46,3 +48,71 @@ def overview(db: Session) -> s.AdminOverview:
         pending_campaigns=_count(db, AdsCampaign, AdsCampaign.status == "pending"),
         last_7_days=days,
     )
+
+
+def _user_out(db: Session, u: User) -> s.AdminUserOut:
+    st = user_stats(db, u)
+    return s.AdminUserOut(
+        id=u.id,
+        username=u.username,
+        email=u.email,
+        display_name=u.display_name,
+        is_admin=u.is_admin,
+        suspended_at=u.suspended_at,
+        suspended_reason=u.suspended_reason,
+        created_at=u.created_at,
+        karma=st["karma"],
+        post_count=st["post_count"],
+        comment_count=st["comment_count"],
+        level=st["level"],
+    )
+
+
+def list_users(db: Session, q: str | None, status: str, limit: int, offset: int) -> list[s.AdminUserOut]:
+    stmt = select(User).order_by(User.id.desc())
+    if q:
+        like = f"%{q.lower()}%"
+        stmt = stmt.where(or_(func.lower(User.username).like(like), func.lower(User.email).like(like)))
+    if status == "suspended":
+        stmt = stmt.where(User.suspended_at.is_not(None))
+    elif status == "admins":
+        stmt = stmt.where(User.is_admin.is_(True))
+    rows = db.scalars(stmt.limit(max(1, min(limit, 100))).offset(offset))
+    return [_user_out(db, u) for u in rows]
+
+
+def _target(db: Session, actor: User, user_id: int) -> User:
+    target = db.get(User, user_id)
+    if not target:
+        raise NotFound("Usuario no encontrado")
+    if target.id == actor.id:
+        raise BadRequest("No puedes hacerte esto a ti mismo")
+    return target
+
+
+def suspend(db: Session, actor: User, user_id: int, reason: str) -> s.AdminUserOut:
+    target = _target(db, actor, user_id)
+    if target.is_admin:
+        raise BadRequest("Quita primero el rol de administrador antes de suspender")
+    target.suspended_at = utcnow()
+    target.suspended_reason = reason.strip()
+    sessions.revoke_all(db, target.id)
+    db.commit()
+    return _user_out(db, target)
+
+
+def unsuspend(db: Session, actor: User, user_id: int) -> s.AdminUserOut:
+    target = _target(db, actor, user_id)
+    target.suspended_at = None
+    target.suspended_reason = None
+    db.commit()
+    return _user_out(db, target)
+
+
+def set_role(db: Session, actor: User, user_id: int, is_admin: bool) -> s.AdminUserOut:
+    target = _target(db, actor, user_id)
+    if is_admin and target.suspended_at is not None:
+        raise BadRequest("No se puede hacer administrador a un usuario suspendido")
+    target.is_admin = is_admin
+    db.commit()
+    return _user_out(db, target)

@@ -31,6 +31,11 @@ export type AdminOverview = {
   comments_24h: number; open_reports: number; pending_campaigns: number;
   last_7_days: { day: string; users: number; posts: number; comments: number }[];
 };
+export type AdminUser = {
+  id: number; username: string; email: string; display_name: string | null; is_admin: boolean;
+  suspended_at: string | null; suspended_reason: string | null; created_at: string;
+  karma: number; post_count: number; comment_count: number; level: string;
+};
 export type TrendingTag = { name: string; posts: number };
 export type TrendingCommunity = { slug: string; name: string; posts_24h: number };
 

@@ -34,3 +34,56 @@ def test_overview_counts(client):
     assert o["users"] == 2 and o["posts"] == 1 and o["comments"] == 1 and o["open_reports"] == 1
     assert o["posts_24h"] == 1 and o["pending_campaigns"] == 0
     assert len(o["last_7_days"]) == 7 and o["last_7_days"][-1]["posts"] == 1
+
+
+def _id(client, headers):
+    return client.get(f"{API}/users/me", headers=headers).json()["id"]
+
+
+def test_user_search_is_admin_only_and_filters(client):
+    a = signup(client, "admin1")
+    u = signup(client, "maria")
+    signup(client, "pedro")
+    make_admin("admin1")
+    assert client.get(f"{API}/admin/users", headers=u).status_code == 403
+    found = client.get(f"{API}/admin/users?q=mar", headers=a).json()
+    assert [x["username"] for x in found] == ["maria"] and found[0]["email"] == "maria@example.com"
+    assert [x["username"] for x in client.get(f"{API}/admin/users?status=admins", headers=a).json()] == ["admin1"]
+
+
+def test_suspension_blocks_login_and_kills_sessions(client):
+    a = signup(client, "admin1")
+    u = signup(client, "maria")
+    make_admin("admin1")
+    uid = _id(client, u)
+    assert client.post(f"{API}/admin/users/{uid}/suspend", headers=u, json={"reason": "spam"}).status_code == 403
+    r = client.post(f"{API}/admin/users/{uid}/suspend", headers=a, json={"reason": "spam reiterado"})
+    assert r.status_code == 200 and r.json()["suspended_reason"] == "spam reiterado"
+    # su sesión anterior ya no sirve
+    assert client.get(f"{API}/users/me", headers=u).status_code == 401
+    # no puede volver a entrar, pero el error solo aparece con la contraseña correcta
+    bad = client.post(f"{API}/auth/token", data={"username": "maria", "password": "mala"})
+    assert bad.status_code == 401
+    good = client.post(f"{API}/auth/token", data={"username": "maria", "password": "clave-segura-1"})
+    assert good.status_code == 403 and "suspendida" in good.json()["detail"]
+    assert [x["username"] for x in client.get(f"{API}/admin/users?status=suspended", headers=a).json()] == ["maria"]
+    # al levantar la suspensión puede entrar otra vez
+    assert client.post(f"{API}/admin/users/{uid}/unsuspend", headers=a).json()["suspended_at"] is None
+    assert client.post(f"{API}/auth/token", data={"username": "maria", "password": "clave-segura-1"}).status_code == 200
+
+
+def test_admin_guards(client):
+    a = signup(client, "admin1")
+    b = signup(client, "admin2")
+    u = signup(client, "maria")
+    make_admin("admin1")
+    make_admin("admin2")
+    me, other, uid = _id(client, a), _id(client, b), _id(client, u)
+    assert client.post(f"{API}/admin/users/{me}/suspend", headers=a, json={"reason": "yo mismo"}).status_code == 400
+    assert client.post(f"{API}/admin/users/{me}/role", headers=a, json={"is_admin": False}).status_code == 400
+    assert client.post(f"{API}/admin/users/{other}/suspend", headers=a, json={"reason": "otro admin"}).status_code == 400
+    assert client.post(f"{API}/admin/users/9999/suspend", headers=a, json={"reason": "no existe"}).status_code == 404
+    promoted = client.post(f"{API}/admin/users/{uid}/role", headers=a, json={"is_admin": True})
+    assert promoted.json()["is_admin"] is True
+    assert client.get(f"{API}/admin/overview", headers=u).status_code == 200
+    assert client.post(f"{API}/admin/users/{uid}/role", headers=a, json={"is_admin": False}).json()["is_admin"] is False

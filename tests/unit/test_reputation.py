@@ -16,3 +16,8 @@ def test_badges():
     assert reputation(0, 0, 0, False)[1] == []
     assert reputation(0, 0, 0, True)[1] == ["Fundador"]
     assert set(reputation(100, 10, 50, True)[1]) == {"Fundador", "Publicador", "Conversador", "Querido"}
+
+
+def test_negative_karma_still_has_a_level():
+    level, badges = reputation(-5, 1, 0, False)
+    assert level == "Novato" and badges == []
