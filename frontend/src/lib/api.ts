@@ -26,6 +26,11 @@ export type ModReport = {
   created_at: string; community: string; post_id: number | null; excerpt: string; target_deleted: boolean; report_count: number;
 };
 export type ModStats = { open: number; removed: number; dismissed: number; communities: string[] };
+export type AdminOverview = {
+  users: number; users_7d: number; communities: number; posts: number; posts_24h: number; comments: number;
+  comments_24h: number; open_reports: number; pending_campaigns: number;
+  last_7_days: { day: string; users: number; posts: number; comments: number }[];
+};
 export type TrendingTag = { name: string; posts: number };
 export type TrendingCommunity = { slug: string; name: string; posts_24h: number };
 

@@ -31,6 +31,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isAds = path === "/ads" || path.startsWith("/ads/");
+  const wide = isAds || path === "/admin" || path.startsWith("/admin/");
   const { user, ready } = useAuth();
   const { theme, toggleTheme } = usePrefs();
   const communitySlug = /^\/c\/([^/]+)/.exec(path)?.[1];
@@ -64,8 +65,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <div className={`site-layout ${isAds ? "ads-layout" : ""}`}>
-        <nav aria-label="Navegación principal" className={isAds ? "hidden" : "desktop-nav"}>
+      <div className={`site-layout ${wide ? "ads-layout" : ""}`}>
+        <nav aria-label="Navegación principal" className={wide ? "hidden" : "desktop-nav"}>
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto"><ul className="space-y-2">
             {NAV.map((n) => (
               <li key={n.href}>
@@ -89,7 +90,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
         <main id="main-content" className="min-w-0">{children}</main>
-        <aside className={isAds ? "hidden" : "desktop-trends"}>
+        <aside className={wide ? "hidden" : "desktop-trends"}>
           <div className="sticky top-24 space-y-4">{communitySlug && <CommunityAbout slug={communitySlug} />}<Trends /></div>
         </aside>
       </div>

@@ -291,3 +291,23 @@ button:disabled { cursor: wait; }
 .mod-actions .btn-red { border-color: var(--color-red); }
 .mod-count { border-radius: 999px; background: var(--accent-soft); padding: 0 8px; font-weight: 700; color: var(--color-red); }
 .comment-sort-select { background: var(--surface); border: 1px solid var(--color-line); border-radius: 8px; padding: 6px 8px; color: var(--color-ink); font-size: 13px; }
+.admin-shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; }
+.admin-nav ul { display: flex; flex-direction: column; gap: 2px; }
+.admin-content { min-width: 0; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.stat-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; background: var(--surface); border: 1px solid var(--color-line); border-radius: 12px; }
+a.stat-card:hover { border-color: var(--color-red); }
+.stat-label { font-size: 13px; font-weight: 600; color: var(--color-muted); }
+.stat-value { font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-alert { color: var(--color-red); }
+.stat-hint { font-size: 12px; color: var(--color-muted); }
+.chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; height: 180px; }
+.chart-col { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; }
+.chart-bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; flex: 1; border-bottom: 1px solid var(--color-line); }
+.bar { display: block; flex: 1; max-width: 18px; min-height: 2px; border-radius: 3px 3px 0 0; }
+.bar-posts { background: var(--color-red); } .bar-comments { background: var(--color-blue); } .bar-users { background: var(--color-sun); }
+.chart-day { text-align: center; font-size: 11px; color: var(--color-muted); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; font-size: 12px; color: var(--color-muted); }
+.dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+.dot-posts { background: var(--color-red); } .dot-comments { background: var(--color-blue); } .dot-users { background: var(--color-sun); }
+@media (max-width: 800px) { .admin-shell { grid-template-columns: 1fr; gap: 12px; } .admin-nav ul { flex-direction: row; flex-wrap: wrap; } }
