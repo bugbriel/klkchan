@@ -118,7 +118,8 @@ Remove-Item Env:DATABASE_URL
 
 ## Límites
 
-- **Límites de tasa:** viven en memoria de cada instancia; se reinician y no se comparten, así que no frenan un abuso serio. Además, al pasar por el proxy de la web, la API podría ver la misma IP para varios usuarios: pruébalo antes de abrir al público.
+- En Vercel los límites de intentos se cuentan en la base de datos, compartidos entre instancias.
+  Falta un CAPTCHA en el registro.
 - **Correo:** sin un SMTP real no funciona la recuperación de contraseña.
 - **Imágenes:** máximo 4 MB.
 - **Plan Hobby:** es para uso no comercial. Revisa los términos vigentes de Vercel antes de publicar, sobre todo si habrá anuncios o ingresos.
