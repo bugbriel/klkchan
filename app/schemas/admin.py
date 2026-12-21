@@ -79,3 +79,21 @@ class AdminCommunityOut(BaseModel):
 
 class ModeratorIn(BaseModel):
     username: str = Field(min_length=1, max_length=25)
+
+
+class AdminContentOut(BaseModel):
+    kind: str  # post | comment
+    id: int
+    post_id: int
+    community: str
+    author: str | None = None  # None si es anónimo: el panel no revela autores anónimos
+    is_anonymous: bool = False
+    text: str
+    deleted: bool
+    restorable: bool = False  # solo si lo eliminó el personal; lo que borró su autor no se restaura
+    reports: int = 0
+    created_at: datetime
+
+
+class ContentActionIn(BaseModel):
+    reason: str = Field(default="", max_length=200)

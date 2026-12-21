@@ -40,6 +40,10 @@ export type AdminUser = {
   reports_against_confirmed: number; reports_against_dismissed: number; reports_against_open: number;
   reports_filed_resolved: number; reports_filed_dismissed: number;
 };
+export type AdminContent = {
+  kind: "post" | "comment"; id: number; post_id: number; community: string; author: string | null; is_anonymous: boolean;
+  text: string; deleted: boolean; restorable: boolean; reports: number; created_at: string;
+};
 export type AuditEntry = {
   id: number; actor: string | null; action: string; action_label: string; target_type: string;
   target_id: number | null; target_label: string; detail: string; created_at: string;

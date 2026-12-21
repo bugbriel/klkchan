@@ -225,3 +225,44 @@ def test_moderator_cannot_manage_but_founder_can(client):
     assert client.patch(f"{API}/communities/equipo", headers=a, json={"description": "Por admin"}).status_code == 200
     actions = [e["action"] for e in client.get(f"{API}/admin/audit", headers=a).json()]
     assert actions.count("community.edit") == 2 and "community.mod_add" in actions
+
+
+def test_admin_content_search_remove_restore(client):
+    a = signup(client, "admin1")
+    owner = signup(client, "fundador")
+    autor = signup(client, "vecino")
+    plain = signup(client, "otro")
+    make_admin("admin1")
+    client.post(f"{API}/communities", headers=owner, json={"slug": "contenido", "name": "Contenido"})
+    p1 = make_post(client, autor, "contenido", "Oferta de relojes")
+    p2 = make_post(client, autor, "contenido", "Fiesta del barrio")
+    anon = client.post(f"{API}/communities/contenido/posts", headers=autor, json={"title": "Secreto anónimo", "is_anonymous": True}).json()
+    c1 = client.post(f"{API}/posts/{p2['id']}/comments", headers=autor, json={"body": "Qué buena fiesta"}).json()
+
+    assert client.get(f"{API}/admin/content", headers=plain).status_code == 403
+    found = client.get(f"{API}/admin/content?q=relojes", headers=a).json()
+    assert [x["id"] for x in found] == [p1["id"]] and found[0]["author"] == "vecino" and found[0]["community"] == "contenido"
+    anons = client.get(f"{API}/admin/content?q=secreto", headers=a).json()
+    assert anons[0]["author"] is None and anons[0]["is_anonymous"] is True  # no se revela al autor anónimo
+    comments = client.get(f"{API}/admin/content?kind=comment", headers=a).json()
+    assert comments[0]["id"] == c1["id"] and comments[0]["post_id"] == p2["id"]
+
+    # eliminar y restaurar lo que eliminó el personal
+    r = client.post(f"{API}/admin/content/post/{p1['id']}/remove", headers=a, json={"reason": "spam comercial"})
+    assert r.status_code == 200 and r.json()["deleted"] and r.json()["restorable"]
+    assert client.post(f"{API}/admin/content/post/{p1['id']}/remove", headers=a, json={}).status_code == 400
+    assert [x["id"] for x in client.get(f"{API}/admin/content?status=deleted", headers=a).json()] == [p1["id"]]
+    assert client.post(f"{API}/admin/content/post/{p1['id']}/restore", headers=a, json={"reason": "fue un error"}).json()["deleted"] is False
+
+    # lo que borró su autor NO se restaura
+    client.delete(f"{API}/posts/{p2['id']}", headers=autor)
+    gone = client.get(f"{API}/admin/content?status=deleted", headers=a).json()
+    assert gone[0]["id"] == p2["id"] and gone[0]["restorable"] is False
+    assert client.post(f"{API}/admin/content/post/{p2['id']}/restore", headers=a, json={}).status_code == 400
+
+    # un moderador que borra contenido ajeno también queda en la auditoría y se puede restaurar
+    client.delete(f"{API}/posts/{anon['id']}", headers=owner)
+    assert client.get(f"{API}/admin/content?q=secreto", headers=a).json()[0]["restorable"] is True
+
+    actions = [e["action"] for e in client.get(f"{API}/admin/audit", headers=a).json()]
+    assert actions == ["content.remove", "content.restore", "content.remove"]

@@ -9,7 +9,7 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.services import audit, communities, moderation, sessions
 from app.services.reputation import user_stats
-from app.models import AdsCampaign, Comment, Community, Membership, Post, Report, User
+from app.models import AdsCampaign, AuditLog, Comment, Community, Membership, Post, Report, User
 
 
 def require_site_admin(user: User) -> None:
@@ -228,3 +228,85 @@ def remove_moderator(db: Session, actor: User, slug: str, username: str) -> s.Ad
     c = _community(db, slug)
     communities.remove_moderator(db, actor, c, username)
     return _community_out(db, c)
+
+
+STAFF_REMOVALS = ("content.remove", "report.remove")
+
+
+def _restorable(db: Session, kind: str, target_id: int, deleted: bool) -> bool:
+    if not deleted:
+        return False
+    last = db.scalar(
+        select(AuditLog.action)
+        .where(AuditLog.target_type == kind, AuditLog.target_id == target_id,
+               AuditLog.action.in_(STAFF_REMOVALS + ("content.restore",)))
+        .order_by(AuditLog.id.desc())
+        .limit(1)
+    )
+    return last in STAFF_REMOVALS
+
+
+def _report_count(db: Session, kind: str, target_id: int) -> int:
+    return db.scalar(select(func.count(Report.id)).where(Report.target_type == kind, Report.target_id == target_id)) or 0
+
+
+def _content_out(db: Session, kind: str, row, slug: str, author: str | None) -> s.AdminContentOut:
+    is_post = kind == "post"
+    return s.AdminContentOut(
+        kind=kind, id=row.id, post_id=row.id if is_post else row.post_id, community=slug,
+        author=None if row.is_anonymous else author, is_anonymous=row.is_anonymous,
+        text=(row.title if is_post else row.body)[:240], deleted=row.deleted,
+        restorable=_restorable(db, kind, row.id, row.deleted), reports=_report_count(db, kind, row.id),
+        created_at=row.created_at,
+    )
+
+
+def list_content(db: Session, kind: str, q: str | None, status: str, limit: int, offset: int):
+    is_post = kind == "post"
+    model = Post if is_post else Comment
+    stmt = select(model, Community.slug, User.username).join(User, User.id == model.author_id)
+    stmt = stmt.join(Community, Community.id == (Post.community_id if is_post else select(Post.community_id).where(Post.id == model.post_id).scalar_subquery()))
+    if q:
+        like = f"%{q.lower()}%"
+        stmt = stmt.where(func.lower(model.title if is_post else model.body).like(like))
+    if status == "deleted":
+        stmt = stmt.where(model.deleted.is_(True))
+    elif status == "visible":
+        stmt = stmt.where(model.deleted.is_(False))
+    rows = db.execute(stmt.order_by(model.id.desc()).limit(max(1, min(limit, 100))).offset(offset)).all()
+    return [_content_out(db, kind, row, slug, author) for row, slug, author in rows]
+
+
+def _content(db: Session, kind: str, target_id: int):
+    row = db.get(Post if kind == "post" else Comment, target_id)
+    if not row:
+        raise NotFound("Contenido no encontrado")
+    return row
+
+
+def _slug_author(db: Session, kind: str, row):
+    post_id = row.id if kind == "post" else row.post_id
+    slug = db.scalar(select(Community.slug).join(Post, Post.community_id == Community.id).where(Post.id == post_id))
+    return slug or "", db.scalar(select(User.username).where(User.id == row.author_id))
+
+
+def remove_content(db: Session, actor: User, kind: str, target_id: int, reason: str) -> s.AdminContentOut:
+    row = _content(db, kind, target_id)
+    if row.deleted:
+        raise BadRequest("Ese contenido ya está eliminado")
+    row.deleted = True
+    slug, author = _slug_author(db, kind, row)
+    audit.record(db, actor, "content.remove", kind, row.id, f"c/{slug} · {kind} #{row.id}", reason.strip() or "Sin motivo indicado")
+    db.commit()
+    return _content_out(db, kind, row, slug, author)
+
+
+def restore_content(db: Session, actor: User, kind: str, target_id: int, reason: str) -> s.AdminContentOut:
+    row = _content(db, kind, target_id)
+    if not _restorable(db, kind, row.id, row.deleted):
+        raise BadRequest("Solo se puede restaurar contenido eliminado por el personal, no el que borró su autor")
+    row.deleted = False
+    slug, author = _slug_author(db, kind, row)
+    audit.record(db, actor, "content.restore", kind, row.id, f"c/{slug} · {kind} #{row.id}", reason.strip() or "Sin motivo indicado")
+    db.commit()
+    return _content_out(db, kind, row, slug, author)

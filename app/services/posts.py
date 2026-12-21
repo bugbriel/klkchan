@@ -4,6 +4,7 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Community, Post, User
 from app.schemas.post import PostCreate, PostUpdate
+from app.services import audit
 from app.services.communities import can_moderate
 from app.services.tags import sync_tags
 from app.services.votes import apply_vote
@@ -62,6 +63,8 @@ def delete_post(db: Session, user: User, post_id: int) -> None:
     if p.author_id != user.id and not can_moderate(db, user, p.community_id):
         raise Forbidden("No puedes eliminar esta publicación")
     p.deleted = True
+    if p.author_id != user.id:
+        audit.record(db, user, "content.remove", "post", p.id, f"Publicación #{p.id}", p.title[:100])
     db.commit()
 
 

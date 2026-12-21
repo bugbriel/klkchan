@@ -6,6 +6,7 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Comment, User
 from app.schemas.comment import CommentCreate, CommentUpdate
+from app.services import audit
 from app.services.communities import can_moderate
 from app.services.notifications import notify
 from app.services.posts import get_post
@@ -85,6 +86,8 @@ def delete_comment(db: Session, user: User, comment_id: int) -> None:
     if c.author_id != user.id and not can_moderate(db, user, post.community_id):
         raise Forbidden("No puedes eliminar este comentario")
     c.deleted = True
+    if c.author_id != user.id:
+        audit.record(db, user, "content.remove", "comment", c.id, f"Comentario #{c.id}", c.body[:100])
     db.commit()
 
 

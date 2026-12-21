@@ -9,6 +9,8 @@ const ACTIONS: { id: string; label: string }[] = [
   { id: "user.role", label: "Cambios de rol" },
   { id: "report.remove", label: "Contenido eliminado" },
   { id: "report.dismiss", label: "Denuncias descartadas" },
+  { id: "content.remove", label: "Contenido eliminado por el personal" },
+  { id: "content.restore", label: "Contenido restaurado" },
   { id: "community.edit", label: "Comunidades editadas" },
   { id: "community.archive", label: "Comunidades archivadas" },
   { id: "community.unarchive", label: "Comunidades reactivadas" },

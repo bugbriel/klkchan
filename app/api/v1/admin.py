@@ -96,3 +96,29 @@ def add_moderator(slug: str, data: s.ModeratorIn, user: User = Depends(get_curre
 def remove_moderator(slug: str, username: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     admin.require_site_admin(user)
     return admin.remove_moderator(db, user, slug, username)
+
+
+@router.get("/content", response_model=list[s.AdminContentOut], summary="Buscar publicaciones y comentarios (solo administradores)")
+def content(
+    kind: Literal["post", "comment"] = "post",
+    q: str | None = None,
+    status: Literal["all", "visible", "deleted"] = "all",
+    limit: int = 30,
+    offset: int = 0,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    admin.require_site_admin(user)
+    return admin.list_content(db, kind, q, status, limit, offset)
+
+
+@router.post("/content/{kind}/{target_id}/remove", response_model=s.AdminContentOut)
+def remove_content(kind: Literal["post", "comment"], target_id: int, data: s.ContentActionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.remove_content(db, user, kind, target_id, data.reason)
+
+
+@router.post("/content/{kind}/{target_id}/restore", response_model=s.AdminContentOut)
+def restore_content(kind: Literal["post", "comment"], target_id: int, data: s.ContentActionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.restore_content(db, user, kind, target_id, data.reason)
