@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authDestination } from "@/lib/auth-return";
 import { useAuth } from "@/lib/auth";
+import PasswordInput from "@/components/PasswordInput";
 
 export default function Login() {
   const { login } = useAuth();
@@ -27,9 +28,9 @@ export default function Login() {
       <label className="block font-bold">Usuario o correo
         <input className="field mt-1 font-normal" required autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} />
       </label>
-      <label className="block font-bold">Contraseña
-        <input className="field mt-1 font-normal" type="password" required autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} />
-      </label>
+      <div><label className="block font-bold" htmlFor="login-password">Contraseña</label>
+        <PasswordInput id="login-password" className="field mt-1 font-normal" required autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} />
+      </div>
       {err && <p className="font-bold text-red" role="alert">{err}</p>}
       <button className="btn btn-red w-full" disabled={busy}>Entrar</button>
       <Link href="/forgot-password" className="block text-sm font-bold underline">Olvidé mi contraseña</Link>
