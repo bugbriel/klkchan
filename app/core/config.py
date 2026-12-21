@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     blob_store_id: str = ""  # alternativa con la autenticación OIDC de Vercel
     # Detrás del proxy de Vercel la IP real llega en X-Forwarded-For.
     trust_proxy: bool = False
+    # Límites de tasa en la base (compartidos entre instancias). En Vercel se activa solo.
+    rate_limit_shared: bool = False
 
     @field_validator("database_url")
     @classmethod
@@ -78,6 +80,7 @@ class Settings(BaseSettings):
         elif len(self.secret_key) < 32:
             raise ValueError("SECRET_KEY debe tener al menos 32 caracteres")
         defaults = {"auth_cookie_secure": True, "trust_proxy": True, "migrate_on_startup": False,
+                    "rate_limit_shared": True,
                     "max_upload_bytes": 4 * 1024 * 1024}  # Vercel limita cada petición a 4.5 MB
         for name, value in defaults.items():
             if name not in self.model_fields_set:

@@ -4,7 +4,7 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Community, Post, User
 from app.schemas.post import PostCreate, PostUpdate
-from app.services import audit, site_settings
+from app.services import audit, image_cleanup, site_settings, uploads
 from app.services.report_state import close_open_reports
 from app.services.communities import can_moderate
 from app.services.tags import sync_tags
@@ -52,11 +52,15 @@ def edit_post(db: Session, user: User, post_id: int, data: PostUpdate) -> Post:
     changes = data.model_dump(exclude_unset=True, exclude_none=True)
     if not changes:
         raise BadRequest("Nada que cambiar")
+    old_image = p.image_url
     for field, value in changes.items():
         setattr(p, field, value)
     p.edited_at = utcnow()
     sync_tags(db, p)
+    release = old_image != p.image_url and image_cleanup.releasable(db, p.id, old_image)
     db.commit()
+    if release:
+        uploads.delete_image(old_image)
     return p
 
 
@@ -70,7 +74,14 @@ def delete_post(db: Session, user: User, post_id: int) -> None:
     if p.author_id != user.id:
         audit.record(db, user, "content.remove", "post", p.id, f"Publicación #{p.id}", p.title[:100])
         close_open_reports(db, "post", p.id, "removed")
+    # Lo que quita un moderador se puede restaurar; lo que borra su autor, no.
+    image = p.image_url if p.author_id == user.id else None
+    release = image_cleanup.releasable(db, p.id, image)
+    if image and not image_cleanup.reported(db, p.id):
+        p.image_url = None  # una publicación borrada por su autor deja de retener la imagen
     db.commit()
+    if release:
+        uploads.delete_image(image)
 
 
 def vote_post(db: Session, user: User, post_id: int, value: int) -> tuple[int, int]:

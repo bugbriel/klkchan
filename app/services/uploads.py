@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import uuid
 from pathlib import Path
 
@@ -26,15 +27,24 @@ def detect_ext(head: bytes) -> str | None:
     return None
 
 
-def _save_to_blob(name: str, data: bytes, ext: str) -> str:
-    """Vercel Blob (el disco de Vercel no guarda archivos entre ejecuciones)."""
-    from vercel.blob.sync import BlobError, put_blob
+_NAME = r"[0-9a-f]{32}\.(?:png|jpg|gif|webp)"
+_OWN_LOCAL = re.compile(rf"/media/{_NAME}")
+_OWN_BLOB = re.compile(rf"https://[a-z0-9]+\.public\.blob\.vercel-storage\.com/uploads/{_NAME}")
 
-    # El SDK solo lee variables del sistema; Settings también puede haberlas leído de .env.
+
+def _export_blob_env() -> None:
+    """El SDK solo lee variables del sistema; Settings puede haberlas leído de .env."""
     if settings.blob_read_write_token:
         os.environ.setdefault("BLOB_READ_WRITE_TOKEN", settings.blob_read_write_token)
     if settings.blob_store_id:
         os.environ.setdefault("BLOB_STORE_ID", settings.blob_store_id)
+
+
+def _save_to_blob(name: str, data: bytes, ext: str) -> str:
+    """Vercel Blob (el disco de Vercel no guarda archivos entre ejecuciones)."""
+    from vercel.blob.sync import BlobError, put_blob
+
+    _export_blob_env()
 
     content_type = "image/jpeg" if ext == "jpg" else f"image/{ext}"
     try:
@@ -60,3 +70,24 @@ def save_image(data: bytes) -> str:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / name).write_bytes(data)
     return f"/media/{name}"
+
+
+def is_own_upload(url: str) -> bool:
+    """Solo imágenes que guardó esta app: nunca se borra nada externo."""
+    return bool(_OWN_LOCAL.fullmatch(url) or _OWN_BLOB.fullmatch(url))
+
+
+def delete_image(url: str) -> None:
+    """Borra el archivo. Un fallo se registra y no interrumpe lo que hacía el usuario."""
+    if not is_own_upload(url):
+        return
+    try:
+        if url.startswith("/media/"):
+            (Path(settings.upload_dir) / url.removeprefix("/media/")).unlink(missing_ok=True)
+        elif settings.use_blob:
+            from vercel.blob.sync import delete
+
+            _export_blob_env()
+            delete([url])
+    except Exception:
+        log.exception("No se pudo borrar una imagen")

@@ -38,6 +38,9 @@ def run_migrations_online() -> None:
             render_as_batch=connection.dialect.name == "sqlite",
         )
         with context.begin_transaction():
+            if connection.dialect.name == "postgresql":
+                # Varias instancias pueden arrancar a la vez: que migren de una en una.
+                connection.exec_driver_sql("SELECT pg_advisory_xact_lock(727274)")
             context.run_migrations()
 
 
