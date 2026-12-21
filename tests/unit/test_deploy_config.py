@@ -53,3 +53,13 @@ def test_vercel_safe_defaults(monkeypatch):
     assert s.trust_proxy is True
     assert s.migrate_on_startup is False
     assert s.max_upload_bytes == 4 * 1024 * 1024
+
+
+def test_vercel_domain_is_the_default_origin(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_PROJECT_PRODUCTION_URL", "klk.vercel.app")
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    monkeypatch.delenv("FRONTEND_URL", raising=False)
+    monkeypatch.delenv("VERCEL_URL", raising=False)
+    s = Settings(secret_key=KEY, database_url=NEON, _env_file=None)
+    assert s.frontend_url == "https://klk.vercel.app" and s.cors_origins == ["https://klk.vercel.app"]

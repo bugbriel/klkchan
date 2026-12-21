@@ -71,6 +71,14 @@ class Settings(BaseSettings):
         for name, value in defaults.items():
             if name not in self.model_fields_set:
                 setattr(self, name, value)
+        # Vercel informa el dominio del proyecto: web y API lo comparten.
+        hosts = [os.environ.get(n) for n in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL")]
+        urls = [f"https://{h}" for h in hosts if h]
+        if urls:
+            if "frontend_url" not in self.model_fields_set:
+                self.frontend_url = urls[0]
+            if "cors_origins" not in self.model_fields_set:
+                self.cors_origins = urls
         return self
 
 

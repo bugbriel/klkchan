@@ -1,4 +1,6 @@
-export const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ??
+  // En producción la web y el API comparten dominio (vercel.json).
+  (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
 const API = `${API_ORIGIN}/api/v1`;
 
 export type Author = { username: string; display_name?: string | null; avatar_url?: string | null; anonymous: boolean };
