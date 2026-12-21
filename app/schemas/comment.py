@@ -9,7 +9,7 @@ from app.schemas.common import AuthorOut
 
 class CommentCreate(BaseModel):
     body: str = Field(min_length=1, max_length=10000)
-    parent_id: int | None = None
+    parent_id: int | None = Field(default=None, ge=1)
     is_anonymous: bool = False
 
 

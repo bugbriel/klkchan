@@ -36,3 +36,7 @@ class PayloadTooLarge(AppError):
 
 class UnsupportedMedia(AppError):
     status_code = 415
+
+
+class StorageUnavailable(AppError):
+    status_code = 503

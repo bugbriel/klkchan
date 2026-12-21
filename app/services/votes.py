@@ -21,6 +21,9 @@ def apply_vote(
     db: Session, user: User, target_type: str, target: Post | Comment, value: int
 ) -> tuple[int, int]:
     """Aplica/cambia/quita el voto de `user` y recalcula la puntuación. Devuelve (score, my_vote)."""
+    # Bloquea la fila votada: dos votos a la vez no dejan la puntuación desfasada (Postgres).
+    model = type(target)
+    db.execute(select(model.id).where(model.id == target.id).with_for_update())
     vote = db.scalar(
         select(Vote).where(
             Vote.user_id == user.id,

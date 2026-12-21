@@ -58,6 +58,8 @@ def update_community(db: Session, user: User, c: Community, data: CommunityUpdat
         if any(len(r) > 200 for r in clean):
             raise BadRequest("Cada regla puede tener hasta 200 caracteres")
         text = "\n".join(clean)
+        if len(text) > 2000:
+            raise BadRequest("Las reglas suman más de 2000 caracteres; acórtalas")
         if text != (c.rules or ""):
             c.rules = text
             changed.append("reglas")

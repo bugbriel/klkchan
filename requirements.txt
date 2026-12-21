@@ -7,7 +7,9 @@ pyjwt
 argon2-cffi
 email-validator
 python-multipart
-# producción (PostgreSQL): psycopg[binary]
+# producción: PostgreSQL (Neon) y Vercel Blob
+psycopg[binary]
+vercel
 # desarrollo/tests
 pytest
 httpx

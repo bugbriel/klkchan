@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app import schemas as s
 from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
-from app.models import Comment, User
+from app.models import Comment, User, Post
 from app.schemas.comment import CommentCreate, CommentUpdate
 from app.services import audit, site_settings
 from app.services.report_state import close_open_reports
@@ -61,7 +61,7 @@ def create_comment(db: Session, user: User, post_id: int, data: CommentCreate) -
     )
     db.add(c)
     db.flush()
-    post.comment_count += 1
+    post.comment_count = Post.comment_count + 1  # suma en la base: sin perder comentarios simultáneos
     if parent:
         notify(db, parent.author_id, user.id, "reply", post_id, c.id)
     else:

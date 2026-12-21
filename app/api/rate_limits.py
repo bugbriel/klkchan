@@ -3,6 +3,7 @@ from fastapi import Depends, HTTPException, Request
 
 from app.api.deps import get_current_user
 from app.core import ratelimit
+from app.core.config import settings
 from app.models import User
 
 
@@ -21,6 +22,8 @@ def by_ip(name: str, limit: int, seconds: int):
 
     def dep(request: Request) -> None:
         ip = request.client.host if request.client else "?"
+        if settings.trust_proxy:  # solo detrás del proxy de Vercel, que escribe esta cabecera
+            ip = request.headers.get("x-forwarded-for", ip).split(",")[0].strip() or ip
         _enforce((name, ip), limit, seconds)
 
     return dep

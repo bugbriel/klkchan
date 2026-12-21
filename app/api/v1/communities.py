@@ -28,7 +28,7 @@ def list_communities(
     return [presenters.community_out(db, c, viewer) for c in rows]
 
 
-@router.post("", response_model=s.CommunityOut, status_code=201)
+@router.post("", response_model=s.CommunityOut, status_code=201, dependencies=[Depends(by_user("community", 5, 3600))])
 def create_community(
     data: s.CommunityCreate,
     user: User = Depends(get_current_user),

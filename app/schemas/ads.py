@@ -35,6 +35,8 @@ class CampaignInput(Input):
         url = HttpUrl(value)
         if url.username or url.password:
             raise ValueError("No se permiten credenciales en enlaces")
+        if len(str(url)) > 1000:  # los acentos se codifican y alargan la URL
+            raise ValueError("La URL es demasiado larga")
         return str(url)
 
     @field_validator("community_ids")

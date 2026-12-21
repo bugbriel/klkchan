@@ -1,8 +1,12 @@
+import logging
+import os
 import uuid
 from pathlib import Path
 
 from app.core.config import settings
-from app.core.errors import PayloadTooLarge, UnsupportedMedia
+from app.core.errors import PayloadTooLarge, StorageUnavailable, UnsupportedMedia
+
+log = logging.getLogger(__name__)
 
 # Se valida por firma de bytes (no por la extensión ni el Content-Type que manda el cliente).
 SIGNATURES = [
@@ -22,15 +26,37 @@ def detect_ext(head: bytes) -> str | None:
     return None
 
 
+def _save_to_blob(name: str, data: bytes, ext: str) -> str:
+    """Vercel Blob (el disco de Vercel no guarda archivos entre ejecuciones)."""
+    from vercel.blob.sync import BlobError, put_blob
+
+    # El SDK solo lee variables del sistema; Settings también puede haberlas leído de .env.
+    if settings.blob_read_write_token:
+        os.environ.setdefault("BLOB_READ_WRITE_TOKEN", settings.blob_read_write_token)
+    if settings.blob_store_id:
+        os.environ.setdefault("BLOB_STORE_ID", settings.blob_store_id)
+
+    content_type = "image/jpeg" if ext == "jpg" else f"image/{ext}"
+    try:
+        return put_blob(f"uploads/{name}", data, access="public", content_type=content_type).url
+    except BlobError:
+        log.exception("Vercel Blob rechazó la subida")
+        raise StorageUnavailable("No pudimos guardar la imagen; inténtalo de nuevo") from None
+
+
 def save_image(data: bytes) -> str:
-    """Valida y guarda la imagen con un nombre aleatorio. Devuelve su URL pública (`/media/...`)."""
+    """Valida y guarda la imagen con un nombre aleatorio. Devuelve su URL pública."""
     if len(data) > settings.max_upload_bytes:
         raise PayloadTooLarge("La imagen supera el tamaño máximo")
     ext = detect_ext(data[:16])
     if ext is None:
         raise UnsupportedMedia("Formato no permitido (usa PNG, JPG, GIF o WEBP)")
+    name = f"{uuid.uuid4().hex}.{ext}"
+    if settings.use_blob:
+        return _save_to_blob(name, data, ext)
+    if settings.serverless:
+        raise UnsupportedMedia("Las imágenes no están configuradas todavía (falta Vercel Blob)")
     folder = Path(settings.upload_dir)
     folder.mkdir(parents=True, exist_ok=True)
-    name = f"{uuid.uuid4().hex}.{ext}"
     (folder / name).write_bytes(data)
     return f"/media/{name}"

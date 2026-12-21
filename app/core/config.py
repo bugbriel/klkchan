@@ -1,5 +1,7 @@
+import os
 import secrets
 
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -32,6 +34,44 @@ class Settings(BaseSettings):
     app_env: str = "development"
     ads_qa_enabled: bool = False
     ads_qa_user_ids: list[int] = []
+    # Almacenamiento de imágenes: con este token se usa Vercel Blob; sin él, la carpeta local.
+    blob_read_write_token: str = ""
+    blob_store_id: str = ""  # alternativa con la autenticación OIDC de Vercel
+    # Detrás del proxy de Vercel la IP real llega en X-Forwarded-For.
+    trust_proxy: bool = False
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg(cls, v: str) -> str:
+        # Neon entrega postgresql://…; SQLAlchemy necesita indicar el conector psycopg (v3).
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
+
+    @property
+    def use_blob(self) -> bool:
+        return bool(self.blob_read_write_token or self.blob_store_id)
+
+    @property
+    def serverless(self) -> bool:
+        return bool(os.environ.get("VERCEL"))
+
+    @model_validator(mode="after")
+    def _deployment_defaults(self):
+        if not self.serverless:
+            return self
+        # En Vercel cada instancia nueva tendría otra clave y otra base: mejor no arrancar.
+        if "secret_key" not in self.model_fields_set or len(self.secret_key) < 32:
+            raise ValueError("Define SECRET_KEY (al menos 32 caracteres) en las variables de Vercel")
+        if self.database_url.startswith("sqlite"):
+            raise ValueError("Define DATABASE_URL con la base de Neon en las variables de Vercel")
+        defaults = {"auth_cookie_secure": True, "trust_proxy": True, "migrate_on_startup": False,
+                    "max_upload_bytes": 4 * 1024 * 1024}  # Vercel limita cada petición a 4.5 MB
+        for name, value in defaults.items():
+            if name not in self.model_fields_set:
+                setattr(self, name, value)
+        return self
 
 
 settings = Settings()

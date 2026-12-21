@@ -9,7 +9,7 @@ HASHTAG_RE = re.compile(r"(?<!\w)#([\wáéíóúñÁÉÍÓÚÑ]{2,50})")
 
 
 def extract_tags(text: str) -> set[str]:
-    return {t.lower() for t in HASHTAG_RE.findall(text)}
+    return {t.lower()[:50] for t in HASHTAG_RE.findall(text)}
 
 
 def sync_tags(db: Session, post: Post) -> None:

@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -5,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import DataError
 
 from app.api.v1 import api_router
 from app.core.config import settings
@@ -16,10 +18,14 @@ from app.services.seed import seed_communities
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.serverless and "localhost" in f"{settings.frontend_url} {settings.cors_origins}":
+        logging.getLogger("klkchan").warning("CORS_ORIGINS/FRONTEND_URL siguen en localhost: nadie podrá iniciar sesión")
     if settings.migrate_on_startup:
         upgrade_to_head()
-    with SessionLocal() as db:
-        seed_communities(db)
+    # En Vercel las comunidades se cargan una vez con scripts/release.py, no en cada arranque.
+    if not settings.serverless:
+        with SessionLocal() as db:
+            seed_communities(db)
     yield
 
 
@@ -29,7 +35,19 @@ def create_app() -> FastAPI:
         description=settings.tagline,
         version="0.3.0",
         lifespan=lifespan,
+        # La documentación interactiva no se publica en el despliegue.
+        docs_url=None if settings.serverless else "/docs",
+        redoc_url=None if settings.serverless else "/redoc",
+        openapi_url=None if settings.serverless else "/openapi.json",
     )
+
+    @app.middleware("http")
+    async def reject_negative_paging(request: Request, call_next):
+        # PostgreSQL responde 500 ante un offset/limit negativo (SQLite lo tolera).
+        for name in ("offset", "limit"):
+            if request.query_params.get(name, "").startswith("-"):
+                return JSONResponse({"detail": f"{name} no puede ser negativo"}, status_code=422)
+        return await call_next(request)
 
     app.add_middleware(
         CORSMiddleware,
@@ -59,6 +77,11 @@ def create_app() -> FastAPI:
             {key: error[key] for key in ("loc", "msg", "type")}
             for error in exc.errors()
         ]}, status_code=422)
+
+    @app.exception_handler(DataError)
+    async def database_data_error(request: Request, exc: DataError):
+        # Texto con caracteres que PostgreSQL no admite (p. ej. NUL) o demasiado largo.
+        return JSONResponse({"detail": "Datos no válidos"}, status_code=400)
 
     app.include_router(api_router)
     # Imágenes subidas (nombres aleatorios, solo formatos de imagen validados al subir).

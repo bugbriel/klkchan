@@ -74,3 +74,23 @@ def test_archived_community_is_not_trending(client):
     make_post(client, author, "revision", "Actividad")
     client.post(f"{API}/admin/communities/revision/archive", headers=admin)
     assert "revision" not in [c["slug"] for c in client.get(f"{API}/trends/communities").json()]
+
+
+def test_inputs_that_would_break_postgres(client):
+    _, founder, author, _ = _setup(client)
+    post = make_post(client, author, "revision", "Publicación")
+    long_rules = [f"{i} " + "x" * 195 for i in range(15)]
+    assert client.patch(f"{API}/communities/revision", headers=founder, json={"rules": long_rules}).status_code == 400
+    assert client.post(f"{API}/posts/{post['id']}/comments", headers=author, json={"body": "hola", "parent_id": 0}).status_code == 422
+    assert client.get(f"{API}/communities?offset=-1").status_code == 422
+    assert client.get(f"{API}/communities?limit=-5").status_code == 422
+
+
+def test_comment_count_and_score_stay_correct(client):
+    _, _, author, reporter = _setup(client)
+    post = make_post(client, author, "revision", "Contador")
+    for body in ("uno", "dos"):
+        client.post(f"{API}/posts/{post['id']}/comments", headers=author, json={"body": body})
+    client.put(f"{API}/posts/{post['id']}/vote", headers=reporter, json={"value": 1})
+    out = client.get(f"{API}/posts/{post['id']}").json()
+    assert out["comment_count"] == 2 and out["score"] >= 1
