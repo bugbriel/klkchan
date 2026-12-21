@@ -55,6 +55,15 @@ function Form() {
 
   return (
     <form onSubmit={submit} className="panel space-y-3">
+      {(() => {
+        const rules = comms.find(c => c.slug === slug)?.rules ?? [];
+        return rules.length > 0 && (
+          <details className="submit-rules" open>
+            <summary>Reglas de c/{slug}</summary>
+            <ol className="rules-list">{rules.map((r, i) => <li key={i}>{r}</li>)}</ol>
+          </details>
+        );
+      })()}
       <h1 className="text-2xl font-extrabold">Crear publicación</h1>
       <label className="block font-bold">Comunidad
         <select className="field mt-1 font-normal" value={slug} onChange={(e) => setSlug(e.target.value)} required>

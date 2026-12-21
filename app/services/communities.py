@@ -164,6 +164,8 @@ def join(db: Session, user: User, community: Community) -> None:
 
 def leave(db: Session, user: User, community: Community) -> None:
     mem = get_membership(db, user, community.id)
+    if mem and mem.role == "admin":
+        raise BadRequest("Eres el fundador: no puedes salir de tu comunidad")
     if mem:
         db.delete(mem)
         db.commit()

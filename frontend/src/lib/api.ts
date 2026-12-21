@@ -25,7 +25,7 @@ export type User = {
 export type Notification = { id: number; kind: "comment" | "reply"; post_id: number; comment_id: number | null; read: boolean; created_at: string };
 export type ModReport = {
   id: number; target_type: "post" | "comment"; target_id: number; reason: string; status: "open" | "removed" | "dismissed";
-  created_at: string; community: string; post_id: number | null; excerpt: string; target_deleted: boolean; report_count: number; reporters: number; unreliable_reporters: number;
+  created_at: string; community: string; post_id: number | null; excerpt: string; target_deleted: boolean; report_count: number; reasons: string[]; reporters: number; unreliable_reporters: number;
 };
 export type ModStats = { open: number; removed: number; dismissed: number; communities: string[] };
 export type AdminOverview = {
@@ -43,6 +43,10 @@ export type AdminUser = {
 export type AdminContent = {
   kind: "post" | "comment"; id: number; post_id: number; community: string; author: string | null; is_anonymous: boolean;
   text: string; deleted: boolean; restorable: boolean; reports: number; created_at: string;
+};
+export type SiteSettings = {
+  announcement: string; registrations_open: boolean; read_only: boolean; report_daily_limit: number;
+  report_flag_min: number; report_flag_percent: number; report_block_min: number; report_block_percent: number;
 };
 export type AuditEntry = {
   id: number; actor: string | null; action: string; action_label: string; target_type: string;

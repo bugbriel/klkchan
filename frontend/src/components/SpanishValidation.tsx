@@ -37,7 +37,8 @@ export default function SpanishValidation() {
     const onInvalid = (e: Event) => {
       if (!isField(e.target)) return;
       e.target.setCustomValidity("");
-      e.target.setCustomValidity(message(e.target));
+      // Si el valor se corrigió por código, ya es válido: no volver a marcarlo.
+      if (!e.target.validity.valid) e.target.setCustomValidity(message(e.target));
     };
     const clear = (e: Event) => { if (isField(e.target)) e.target.setCustomValidity(""); };
     document.addEventListener("invalid", onInvalid, true);

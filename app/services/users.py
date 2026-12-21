@@ -15,6 +15,10 @@ def get_by_username(db: Session, username: str) -> User:
 
 
 def register(db: Session, data: UserCreate) -> User:
+    from app.services import site_settings
+
+    if not site_settings.get(db).registrations_open:
+        raise Forbidden("El registro está cerrado por ahora")
     exists = db.scalar(
         select(User).where(
             or_(

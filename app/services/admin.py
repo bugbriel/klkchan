@@ -8,6 +8,7 @@ from app import schemas as s
 from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.services import audit, communities, moderation, sessions
+from app.services.report_state import close_open_reports
 from app.services.reputation import user_stats
 from app.models import AdsCampaign, AuditLog, Comment, Community, Membership, Post, Report, User
 
@@ -58,7 +59,8 @@ def _report_history(db: Session, u: User) -> dict[str, int]:
         rows = db.execute(
             select(Report.status, func.count(func.distinct(Report.target_id)))
             .join(model, model.id == Report.target_id)
-            .where(Report.target_type == kind, model.author_id == u.id)
+            # sin contenido anónimo: el contador delataría quién lo escribió
+            .where(Report.target_type == kind, model.author_id == u.id, model.is_anonymous.is_(False))
             .group_by(Report.status)
         ).all()
         for status, n in rows:
@@ -295,6 +297,7 @@ def remove_content(db: Session, actor: User, kind: str, target_id: int, reason: 
     if row.deleted:
         raise BadRequest("Ese contenido ya está eliminado")
     row.deleted = True
+    close_open_reports(db, kind, row.id, "removed")
     slug, author = _slug_author(db, kind, row)
     audit.record(db, actor, "content.remove", kind, row.id, f"c/{slug} · {kind} #{row.id}", reason.strip() or "Sin motivo indicado")
     db.commit()

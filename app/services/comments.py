@@ -6,7 +6,8 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Comment, User
 from app.schemas.comment import CommentCreate, CommentUpdate
-from app.services import audit
+from app.services import audit, site_settings
+from app.services.report_state import close_open_reports
 from app.services.communities import can_moderate
 from app.services.notifications import notify
 from app.services.posts import get_post
@@ -38,6 +39,7 @@ def comment_tree(db: Session, post_id: int, viewer: User | None) -> list[s.Comme
 
 
 def create_comment(db: Session, user: User, post_id: int, data: CommentCreate) -> Comment:
+    site_settings.ensure_can_write(db, user)
     post = get_post(db, post_id)
     if post.deleted:
         raise BadRequest("La publicación fue eliminada")
@@ -85,9 +87,12 @@ def delete_comment(db: Session, user: User, comment_id: int) -> None:
     post = get_post(db, c.post_id)
     if c.author_id != user.id and not can_moderate(db, user, post.community_id):
         raise Forbidden("No puedes eliminar este comentario")
+    if c.deleted:
+        return  # ya estaba borrado: no registrar de nuevo ni volverlo restaurable
     c.deleted = True
     if c.author_id != user.id:
         audit.record(db, user, "content.remove", "comment", c.id, f"Comentario #{c.id}", c.body[:100])
+        close_open_reports(db, "comment", c.id, "removed")
     db.commit()
 
 

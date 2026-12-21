@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app import schemas as s
 from app.api.deps import get_current_user, get_db
 from app.models import User
-from app.services import admin
+from app.services import admin, site_settings
 
 router = APIRouter(prefix="/admin", tags=["administración"])
 
@@ -122,3 +122,15 @@ def remove_content(kind: Literal["post", "comment"], target_id: int, data: s.Con
 def restore_content(kind: Literal["post", "comment"], target_id: int, data: s.ContentActionIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     admin.require_site_admin(user)
     return admin.restore_content(db, user, kind, target_id, data.reason)
+
+
+@router.get("/settings", response_model=s.SiteSettings, summary="Ajustes del sitio (solo administradores)")
+def get_settings(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return site_settings.get(db)
+
+
+@router.put("/settings", response_model=s.SiteSettings)
+def put_settings(data: s.SiteSettings, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return site_settings.update(db, user, data)

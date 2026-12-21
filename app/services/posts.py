@@ -4,7 +4,8 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Community, Post, User
 from app.schemas.post import PostCreate, PostUpdate
-from app.services import audit
+from app.services import audit, site_settings
+from app.services.report_state import close_open_reports
 from app.services.communities import can_moderate
 from app.services.tags import sync_tags
 from app.services.votes import apply_vote
@@ -18,6 +19,7 @@ def get_post(db: Session, post_id: int) -> Post:
 
 
 def create_post(db: Session, user: User, community: Community, data: PostCreate) -> Post:
+    site_settings.ensure_can_write(db, user)
     if community.archived_at is not None:
         raise BadRequest("Esta comunidad está archivada y ya no admite publicaciones")
     if data.is_anonymous and not community.allow_anonymous:
@@ -62,9 +64,12 @@ def delete_post(db: Session, user: User, post_id: int) -> None:
     p = get_post(db, post_id)
     if p.author_id != user.id and not can_moderate(db, user, p.community_id):
         raise Forbidden("No puedes eliminar esta publicación")
+    if p.deleted:
+        return  # ya estaba borrado: no registrar de nuevo ni volverlo restaurable
     p.deleted = True
     if p.author_id != user.id:
         audit.record(db, user, "content.remove", "post", p.id, f"Publicación #{p.id}", p.title[:100])
+        close_open_reports(db, "post", p.id, "removed")
     db.commit()
 
 

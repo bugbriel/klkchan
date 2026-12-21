@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { api, type AdminOverview } from "@/lib/api";
+import { api, timeAgo, type AdminOverview, type AuditEntry } from "@/lib/api";
 
 function Stat({ label, value, hint, href, alert = false }: { label: string; value: number; hint?: string; href?: string; alert?: boolean }) {
   const body = (<>
@@ -15,7 +15,11 @@ function Stat({ label, value, hint, href, alert = false }: { label: string; valu
 export default function AdminHome() {
   const [o, setO] = useState<AdminOverview | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => { api<AdminOverview>("/admin/overview").then(setO).catch(e => setError(e.message)); }, []);
+  const [recent, setRecent] = useState<AuditEntry[]>([]);
+  useEffect(() => {
+    api<AdminOverview>("/admin/overview").then(setO).catch(e => setError(e.message));
+    api<AuditEntry[]>("/admin/audit?limit=6").then(setRecent).catch(() => {});
+  }, []);
   if (error) return <div className="feed-state" role="alert"><p>{error}</p></div>;
   if (!o) return <div className="h-40 animate-pulse rounded-2xl border border-line bg-white" role="status" aria-label="Cargando resumen" />;
   const max = Math.max(1, ...o.last_7_days.flatMap(d => [d.users, d.posts, d.comments]));
@@ -46,6 +50,18 @@ export default function AdminHome() {
             </div>
           ))}
         </div>
+      </section>
+      <section className="panel mt-5" aria-label="Actividad reciente del equipo">
+        <div className="mb-2 flex items-center justify-between"><h2 className="text-base font-bold">Actividad reciente del equipo</h2><Link href="/admin/audit" className="text-sm font-bold text-red">Ver todo</Link></div>
+        {recent.length === 0 && <p className="text-sm text-muted">Todavía no hay acciones registradas.</p>}
+        <ul className="grid gap-2">
+          {recent.map(e => (
+            <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+              <span><strong>@{e.actor ?? "desconocido"}</strong> · {e.action_label} <span className="text-muted">{e.target_label}</span></span>
+              <span className="text-xs text-muted">{timeAgo(e.created_at)}</span>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

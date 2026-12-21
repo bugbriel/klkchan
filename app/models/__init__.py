@@ -6,6 +6,7 @@ from app.models.community import Community, Membership
 from app.models.notification import Notification
 from app.models.post import Post, PostTag, Tag
 from app.models.report import Report
+from app.models.setting import SiteSetting
 from app.models.saved import SavedPost
 from app.models.user import User
 from app.models.vote import Vote
@@ -24,6 +25,7 @@ __all__ = [
     "Post",
     "PostTag",
     "Report",
+    "SiteSetting",
     "SavedPost",
     "Tag",
     "User",

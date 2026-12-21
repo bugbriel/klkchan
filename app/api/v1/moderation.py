@@ -36,10 +36,11 @@ def mod_queue(
     status: Literal["open", "removed", "dismissed"] = "open",
     limit: int = 50,
     offset: int = 0,
+    community: str | None = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return moderation.queue(db, user, status, limit, offset)
+    return moderation.queue(db, user, status, limit, offset, community)
 
 
 @router.get("/moderation/stats", response_model=s.ModStats)

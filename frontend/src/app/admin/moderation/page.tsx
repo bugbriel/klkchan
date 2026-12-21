@@ -27,7 +27,7 @@ export default function ModerationPage() {
     try {
       const [s, q] = await Promise.all([
         api<ModStats>("/moderation/stats"),
-        api<ModReport[]>(`/moderation/queue?status=${status}&limit=100`),
+        api<ModReport[]>(`/moderation/queue?status=${status}&limit=100${community ? `&community=${community}` : ""}`),
       ]);
       setStats(s); setRows(q);
     } catch (e) {
@@ -35,7 +35,7 @@ export default function ModerationPage() {
       else setError(e instanceof Error ? e.message : "No pudimos cargar la cola");
       setRows([]);
     }
-  }, [status]);
+  }, [status, community]);
   useEffect(() => { if (ready && user) { setRows(null); load(); } }, [ready, user, load]);
 
   async function resolve(r: ModReport, action: "remove" | "dismiss") {
@@ -53,8 +53,9 @@ export default function ModerationPage() {
   if (ready && !user) return <p className="font-bold"><Link href="/login" className="text-red underline">Inicia sesión</Link> para entrar a moderación.</p>;
   if (forbidden) return <p className="font-bold" role="alert">Esta sección es solo para moderadores. Modera una comunidad para ver sus denuncias.</p>;
 
-  const communityOptions = Array.from(new Set((rows ?? []).map(r => r.community))).sort();
-  const shown = (rows ?? []).filter(r => !community || r.community === community);
+  // La lista viene de las estadísticas (todas las comunidades que moderas), no de las filas cargadas.
+  const communityOptions = stats?.communities ?? [];
+  const shown = rows ?? [];
   return (
     <div>
       <h1 className="mb-1 text-3xl font-bold tracking-tight">Moderación</h1>
@@ -93,7 +94,7 @@ export default function ModerationPage() {
               )}
             </div>
             <p className="mod-excerpt">{r.excerpt || "Contenido no disponible"}</p>
-            <p className="text-sm"><strong>Motivo:</strong> {r.reason}</p>
+            <p className="text-sm"><strong>{r.reasons.length > 1 ? "Motivos:" : "Motivo:"}</strong> {r.reasons.join(" · ") || r.reason}</p>
             <div className="mod-actions">
               {r.post_id && <Link href={`/post/${r.post_id}${r.target_type === "comment" ? `#comment-${r.target_id}` : ""}`} className="post-action">Ver en contexto</Link>}
               {r.status === "open" && (<>

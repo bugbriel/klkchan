@@ -11,6 +11,7 @@ from app.api.v1 import (
     notifications,
     posts,
     search,
+    site,
     uploads,
     users,
 )
@@ -26,6 +27,7 @@ for module in (
     comments,
     explore,
     search,
+    site,
     notifications,
     moderation,
     uploads,

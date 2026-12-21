@@ -8,6 +8,7 @@ from app.schemas.common import (
     VoteIn,
     VoteOut,
 )
+from app.schemas.settings import SitePublic, SiteSettings
 from app.schemas.community import CommunityCreate, CommunityOut, CommunityTeam, CommunityUpdate, TeamMember
 from app.schemas.admin import AdminOverview, AdminCommunityOut, AdminContentOut, ContentActionIn, AdminUserOut, AuditEntryOut, ModeratorIn, DayCount, RoleIn, SuspendIn
 from app.schemas.moderation import ModReportOut, ModStats, ReportCreate, ReportOut, ReportResolve
@@ -27,6 +28,8 @@ __all__ = [
     "CommentCreate",
     "CommentOut",
     "CommentUpdate",
+    "SitePublic",
+    "SiteSettings",
     "CommunityCreate",
     "CommunityTeam",
     "CommunityUpdate",

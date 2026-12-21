@@ -10,6 +10,7 @@ import CommunityAbout from "./CommunityAbout";
 import MyCommunities from "./MyCommunities";
 import { usePrefs } from "@/lib/prefs";
 import ProfileMenu from "./ProfileMenu";
+import SiteBanner from "./SiteBanner";
 import { useEffect, useState } from "react";
 
 export function Logo() {
@@ -89,7 +90,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {ready && user && <MyCommunities />}
           </div>
         </nav>
-        <main id="main-content" className="min-w-0">{children}</main>
+        <main id="main-content" className="min-w-0"><SiteBanner />{children}</main>
         <aside className={wide ? "hidden" : "desktop-trends"}>
           <div className="sticky top-24 space-y-4">{communitySlug && <CommunityAbout slug={communitySlug} />}<Trends /></div>
         </aside>

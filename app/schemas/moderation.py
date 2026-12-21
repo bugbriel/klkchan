@@ -27,6 +27,7 @@ class ModReportOut(ReportOut):
     excerpt: str = ""
     target_deleted: bool = False
     report_count: int = 1
+    reasons: list[str] = []  # motivos distintos (hasta 5)
     reporters: int = 1  # personas distintas que denunciaron (nunca se dice quiénes)
     unreliable_reporters: int = 0  # de ellas, cuántas suelen denunciar en falso
 

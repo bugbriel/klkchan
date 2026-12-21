@@ -27,7 +27,7 @@ export default function CommunityAbout({ slug }: { slug: string }) {
           <div><dt>Tipo</dt><dd className="capitalize">{c.kind}</dd></div>
           <div><dt>Anónimos</dt><dd>{c.allow_anonymous ? "Sí" : "No"}</dd></div>
         </dl>
-        <Link href={`/submit?c=${c.slug}`} className="btn btn-red mt-3 w-full">Crear publicación</Link>
+        {!c.archived && <Link href={`/submit?c=${c.slug}`} className="btn btn-red mt-3 w-full">Crear publicación</Link>}
       </section>
       <section className="trend-panel" aria-label="Reglas">
         <h2>Reglas de la comunidad</h2>

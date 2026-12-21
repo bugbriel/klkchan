@@ -22,7 +22,7 @@ export default function ManageCommunity() {
     try {
       const comm = await api<Community>(`/communities/${slug}`);
       setC(comm); setDescription(comm.description); setRules((comm.rules ?? []).join("\n")); setAnon(comm.allow_anonymous);
-      setTeam(await api<CommunityTeam>(`/communities/${slug}/team`));
+      if (comm.can_manage) setTeam(await api<CommunityTeam>(`/communities/${slug}/team`));
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo cargar"); }
   }, [slug]);
   useEffect(() => { if (ready) void load(); }, [ready, load]);
@@ -34,8 +34,8 @@ export default function ManageCommunity() {
   }
 
   if (error && !c) return <p role="alert" className="panel font-bold text-red">{error}</p>;
-  if (!c || !team) return <div role="status" className="h-28 animate-pulse rounded-2xl border border-line bg-white"><span className="sr-only">Cargando</span></div>;
-  if (!c.can_manage) return (
+  if (!c || (c.can_manage && !team && !error)) return <div role="status" className="h-28 animate-pulse rounded-2xl border border-line bg-white"><span className="sr-only">Cargando</span></div>;
+  if (!c.can_manage || !team) return (
     <div className="panel">
       <h1 className="text-xl font-bold">Gestionar c/{c.slug}</h1>
       <p className="mt-2 text-sm">Solo el fundador de la comunidad puede cambiar las reglas y nombrar moderadores. Como moderador puedes revisar denuncias y eliminar contenido desde <Link href="/admin/moderation" className="font-bold text-red">Moderación</Link>.</p>
@@ -53,7 +53,7 @@ export default function ManageCommunity() {
       {error && <p role="alert" className="text-sm font-bold text-red">{error}</p>}
 
       <form className="panel grid gap-3" onSubmit={e => { e.preventDefault(); void run(async () => {
-        const out = await api<Community>(`/communities/${slug}`, { method: "PATCH", json: { description, rules: rules.split("\n"), allow_anonymous: anon } });
+        const out = await api<Community>(`/communities/${slug}`, { method: "PATCH", json: { description, rules: rules.split("\n").map(r => r.trim()).filter(Boolean), allow_anonymous: anon } });
         setC(out); setRules((out.rules ?? []).join("\n"));
       }, "Cambios guardados."); }}>
         <h2 className="text-lg font-bold">Descripción y reglas</h2>

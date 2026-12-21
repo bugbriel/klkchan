@@ -8,17 +8,15 @@ from app.core.errors import BadRequest, Conflict, Forbidden, NotFound
 from app import schemas as sch
 from app.models import Comment, Community, Membership, Post, Report, User
 from app.services.comments import get_comment
-from app.services import audit
+from app.services import audit, site_settings
 from app.services.communities import can_moderate, get_by_slug
 from app.services.posts import get_post
 
 
 # Freno a las denuncias falsas. Los moderadores nunca ven quién denuncia, así que la
 # confianza se calcula aquí y solo se muestra de forma agregada.
-DAILY_LIMIT = 10  # denuncias por usuario cada 24 h
+# Los umbrales se cambian desde el panel (Ajustes); ver app/schemas/settings.py.
 WINDOW = timedelta(days=30)
-FLAG_MIN, FLAG_RATIO = 3, 0.7  # se marca como "poco fiable" en la cola
-BLOCK_MIN, BLOCK_RATIO = 8, 0.9  # se le impide denunciar por ahora
 
 
 def reporter_record(db: Session, user_id: int) -> tuple[int, int]:
@@ -34,12 +32,13 @@ def reporter_record(db: Session, user_id: int) -> tuple[int, int]:
     return dismissed + rows.get("removed", 0), dismissed
 
 
-def _ratio_at_least(resolved: int, dismissed: int, minimum: int, ratio: float) -> bool:
-    return resolved >= minimum and dismissed / resolved >= ratio
+def _percent_at_least(resolved: int, dismissed: int, minimum: int, percent: int) -> bool:
+    return resolved >= minimum and dismissed * 100 >= percent * resolved
 
 
 def is_unreliable(db: Session, user_id: int) -> bool:
-    return _ratio_at_least(*reporter_record(db, user_id), FLAG_MIN, FLAG_RATIO)
+    cfg = site_settings.get(db)
+    return _percent_at_least(*reporter_record(db, user_id), cfg.report_flag_min, cfg.report_flag_percent)
 
 
 def _create_report(
@@ -51,12 +50,13 @@ def _create_report(
     if target.author_id == user.id:
         raise BadRequest("No puedes denunciar tu propio contenido")
     resolved, dismissed = reporter_record(db, user.id)
-    if _ratio_at_least(resolved, dismissed, BLOCK_MIN, BLOCK_RATIO):
+    cfg = site_settings.get(db)
+    if _percent_at_least(resolved, dismissed, cfg.report_block_min, cfg.report_block_percent):
         raise Forbidden("Tus denuncias recientes fueron descartadas casi todas; por ahora no puedes denunciar")
     today = db.scalar(
         select(func.count(Report.id)).where(Report.reporter_id == user.id, Report.created_at >= utcnow() - timedelta(days=1))
     )
-    if (today or 0) >= DAILY_LIMIT:
+    if (today or 0) >= cfg.report_daily_limit:
         raise Conflict("Llegaste al límite de denuncias de hoy; inténtalo mañana")
     dup = db.scalar(
         select(Report.id).where(
@@ -110,10 +110,14 @@ def resolve_report(db: Session, user: User, report_id: int, action: str) -> Repo
         raise NotFound("Denuncia no encontrada")
     if not can_moderate(db, user, r.community_id):
         raise Forbidden("Solo moderadores")
+    if r.status != "open":
+        raise Conflict("Esta denuncia ya fue resuelta")
+    removed_now = False
     if action == "remove":
         target = db.get(Post if r.target_type == "post" else Comment, r.target_id)
-        if target:
+        if target and not target.deleted:
             target.deleted = True
+            removed_now = True
         r.status = "removed"
     else:
         r.status = "dismissed"
@@ -128,10 +132,11 @@ def resolve_report(db: Session, user: User, report_id: int, action: str) -> Repo
     ):
         other.status = r.status
     slug = db.scalar(select(Community.slug).where(Community.id == r.community_id)) or ""
-    audit.record(
-        db, user, "report.remove" if action == "remove" else "report.dismiss", r.target_type,
-        r.target_id, f"c/{slug} · {r.target_type} #{r.target_id}", r.reason,
-    )
+    if action != "remove":
+        entry = "report.dismiss"
+    else:
+        entry = "report.remove" if removed_now else "report.close"
+    audit.record(db, user, entry, r.target_type, r.target_id, f"c/{slug} · {r.target_type} #{r.target_id}", r.reason)
     db.commit()
     return r
 
@@ -165,15 +170,25 @@ def _context(db: Session, r: Report, slug: str) -> sch.ModReportOut:
             excerpt = t.body[:200] if not t.deleted else "[eliminado]"
     count = db.scalar(
         select(func.count(Report.id)).where(
-            Report.target_type == r.target_type, Report.target_id == r.target_id
+            Report.target_type == r.target_type, Report.target_id == r.target_id, Report.status == r.status
         )
     ) or 1
     reporter_ids = list(
         db.scalars(
-            select(Report.reporter_id).where(Report.target_type == r.target_type, Report.target_id == r.target_id).distinct()
+            select(Report.reporter_id)
+            .where(Report.target_type == r.target_type, Report.target_id == r.target_id, Report.status == r.status)
+            .distinct()
+        )
+    )
+    reasons = list(
+        db.scalars(
+            select(Report.reason)
+            .where(Report.target_type == r.target_type, Report.target_id == r.target_id, Report.status == r.status)
+            .order_by(Report.id.desc())
         )
     )
     return sch.ModReportOut(
+        reasons=list(dict.fromkeys(reasons))[:5],
         reporters=len(reporter_ids),
         unreliable_reporters=sum(1 for uid in reporter_ids if is_unreliable(db, uid)),
         id=r.id,
@@ -190,13 +205,18 @@ def _context(db: Session, r: Report, slug: str) -> sch.ModReportOut:
     )
 
 
-def queue(db: Session, user: User, status: str = "open", limit: int = 50, offset: int = 0):
+def queue(db: Session, user: User, status: str = "open", limit: int = 50, offset: int = 0, community: str | None = None):
     """Cola de moderación: denuncias de todas las comunidades que modera `user`."""
     ids = moderated_community_ids(db, user)
     if not ids:
         if user.is_admin:
             return []
         raise Forbidden("Solo moderadores")
+    if community:
+        cid = get_by_slug(db, community).id
+        if cid not in ids:
+            raise Forbidden("No moderas esa comunidad")
+        ids = [cid]
     # Una fila por contenido denunciado (la denuncia más reciente), con el conteo total.
     latest = (
         select(func.max(Report.id))

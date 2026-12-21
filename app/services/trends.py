@@ -31,6 +31,7 @@ def trending_communities(
     rows = db.execute(
         select(Community.slug, Community.name, func.count(Post.id).label("n"))
         .join(Post, Post.community_id == Community.id)
+        .where(Community.archived_at.is_(None))
         .where(Post.created_at >= since, Post.deleted.is_(False))
         .group_by(Community.id)
         .order_by(func.count(Post.id).desc())

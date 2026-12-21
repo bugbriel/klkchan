@@ -1,0 +1,25 @@
+"use client";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+
+type Site = { announcement: string; registrations_open: boolean; read_only: boolean };
+
+export default function SiteBanner() {
+  const path = usePathname();
+  const [site, setSite] = useState<Site | null>(null);
+  useEffect(() => {
+    const load = () => { api<Site>("/site").then(setSite).catch(() => {}); };
+    load();
+    window.addEventListener("klk:site-changed", load); // Ajustes avisa al guardar
+    return () => window.removeEventListener("klk:site-changed", load);
+  }, [path]);
+  if (!site) return null;
+  const notes = [
+    site.announcement,
+    site.read_only ? "El sitio está en modo solo lectura: por ahora no se puede publicar ni comentar." : "",
+    !site.registrations_open && path === "/register" ? "El registro de cuentas nuevas está cerrado por ahora." : "",
+  ].filter(Boolean);
+  if (!notes.length) return null;
+  return <div role="status" className="site-banner">{notes.map(n => <p key={n}>{n}</p>)}</div>;
+}

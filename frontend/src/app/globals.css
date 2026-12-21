@@ -317,3 +317,12 @@ a.stat-card:hover { border-color: var(--color-red); }
 .role-suspended { background: var(--color-red); color: #fff; }
 .audit-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; padding: 12px 16px; }
 .audit-target { font-weight: 700; }
+.settings-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.roles-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.roles-table th, .roles-table td { padding: 8px 10px; border-bottom: 1px solid var(--color-line); text-align: center; }
+.roles-table th[scope="row"], .roles-table th:first-child { text-align: left; }
+.roles-table td.yes { font-weight: 700; }
+.roles-table td.no { color: var(--color-muted); }
+.site-banner { margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--color-red); border-radius: 14px; background: var(--accent-soft); font-size: 14px; font-weight: 700; }
+.submit-rules { border: 1px solid var(--color-line); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+.submit-rules summary { cursor: pointer; font-weight: 700; }
