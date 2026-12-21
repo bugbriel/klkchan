@@ -16,7 +16,7 @@ export type Community = {
   allow_anonymous: boolean; member_count: number; is_member: boolean;
 };
 export type User = {
-  id: number; username: string; display_name?: string | null; bio?: string | null;
+  id: number; username: string; display_name?: string | null; bio?: string | null; avatar_url?: string | null;
   karma: number; post_count: number; comment_count: number; level: string; badges: string[];
   created_at: string; email?: string; is_admin?: boolean;
 };

@@ -9,6 +9,8 @@ import SearchBox from "./SearchBox";
 import CommunityAbout from "./CommunityAbout";
 import MyCommunities from "./MyCommunities";
 import { usePrefs } from "@/lib/prefs";
+import ProfileMenu from "./ProfileMenu";
+import { useEffect, useState } from "react";
 
 export function Logo() {
   return (
@@ -29,9 +31,11 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const isAds = path === "/ads" || path.startsWith("/ads/");
-  const { user, ready, logout } = useAuth();
+  const { user, ready } = useAuth();
   const { theme, toggleTheme } = usePrefs();
   const communitySlug = /^\/c\/([^/]+)/.exec(path)?.[1];
+  const [panel, setPanel] = useState<"profile" | "notifications" | null>(null);
+  useEffect(() => { setPanel(null); }, [path, user?.id]);
 
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -48,10 +52,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {ready && user ? (
             <>
               <Link href="/submit" className="btn btn-red" aria-label="Publicar"><Icon name="plus" /><span className="hidden sm:inline">Publicar</span></Link>
-              <NotificationBell />
-              <Link href={`/u/${user.username}`} className="btn btn-sun">@{user.username}</Link>
-              <Link href="/change-password" className="text-sm font-bold underline">Contraseña</Link>
-              <button onClick={logout} className="text-sm font-bold text-muted underline">Salir</button>
+              <NotificationBell open={panel === "notifications"} setOpen={value => setPanel(value ? "notifications" : null)} />
+              <ProfileMenu user={user} open={panel === "profile"} setOpen={value => setPanel(value ? "profile" : null)} />
             </>
           ) : ready ? (
             <>

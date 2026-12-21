@@ -27,6 +27,9 @@ const paths = {
   text: "M4 6h16 M4 10h16 M4 14h10 M4 18h7",
   flag: "M5 21V4 M5 4h12l-2 4 2 4H5",
   minus: "M5 12h14",
+  user: "M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2 M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8",
+  logout: "M10 17l5-5-5-5 M15 12H3 M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6",
+  key: "M14 8a5 5 0 1 1 1 4l-8 8H4v-3l8-8a5 5 0 0 1 2-1",
 } as const;
 export type IconName = keyof typeof paths;
 export default function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconName }) {

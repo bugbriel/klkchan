@@ -5,9 +5,8 @@ import { useNotifications } from "@/lib/notifications";
 import Icon from "./Icon";
 import { NotificationControls, NotificationList } from "./NotificationList";
 
-export default function NotificationBell() {
+export default function NotificationBell({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
   const { feeds, count, loading, error, refresh, ensure } = useNotifications();
-  const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
