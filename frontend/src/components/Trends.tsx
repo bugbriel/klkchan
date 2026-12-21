@@ -21,6 +21,5 @@ export default function Trends() {
       <h2>Comunidades activas</h2><p className="trend-period">Actividad en las últimas 24 h</p>
       <ul>{comms.map(c => <li key={c.slug}><Link href={`/c/${c.slug}`}><strong>{c.name}</strong><span>{c.posts_24h} publicaciones · c/{c.slug}</span></Link></li>)}</ul>
     </section>}
-    <p className="px-1 text-xs text-muted">KLKchan · Aquí se habla de todo</p>
   </div>;
 }

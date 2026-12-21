@@ -33,7 +33,7 @@ export function CommentForm({
   return (
     <form onSubmit={submit} className="space-y-2">
       <textarea className="field" rows={parentId ? 2 : 3} required maxLength={10000} autoFocus={autoFocus}
-        placeholder={parentId ? "Escribe tu respuesta…" : "¿Qué opinas? Aquí se habla de todo."} value={body} onChange={(e) => setBody(e.target.value)} />
+        placeholder={parentId ? "Escribe tu respuesta…" : "¿Qué opinas?"} value={body} onChange={(e) => setBody(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
         <button className="btn btn-red" disabled={busy || !body.trim()}>{parentId ? "Responder" : "Comentar"}</button>
         {allowAnon && (
