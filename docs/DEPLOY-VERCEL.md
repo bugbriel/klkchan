@@ -1,5 +1,10 @@
 # Desplegar KLKChan en Vercel con Neon
 
+> **Forma actual (un solo proyecto):** `vercel.json` publica la web y el API juntos (Vercel Services).
+> Importa el repo una vez y define `DATABASE_URL` (Neon, con pooler), `MIGRATE_ON_STARTUP=true` y
+> `APP_ENV=production`. Para imágenes, crea un Blob Store público con token de lectura y escritura.
+> Las secciones de dos proyectos de abajo quedan como alternativa.
+
 Dos proyectos de Vercel sobre el mismo repositorio:
 
 | Proyecto | Root Directory | Contenido |

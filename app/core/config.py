@@ -1,5 +1,9 @@
+import hashlib
+import hmac
 import os
 import secrets
+
+from urllib.parse import urlsplit
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -62,10 +66,17 @@ class Settings(BaseSettings):
         if not self.serverless:
             return self
         # En Vercel cada instancia nueva tendría otra clave y otra base: mejor no arrancar.
-        if "secret_key" not in self.model_fields_set or len(self.secret_key) < 32:
-            raise ValueError("Define SECRET_KEY (al menos 32 caracteres) en las variables de Vercel")
-        if self.database_url.startswith("sqlite"):
+        if not self.database_url.startswith("postgresql"):
             raise ValueError("Define DATABASE_URL con la base de Neon en las variables de Vercel")
+        if "secret_key" not in self.model_fields_set or not self.secret_key.strip():
+            # Sin SECRET_KEY: se deriva de la contraseña de la base, estable entre instancias.
+            # Quien conozca esa cadena ya controla todos los datos.
+            password = urlsplit(self.database_url).password or ""
+            if len(password) < 12:
+                raise ValueError("Define SECRET_KEY (al menos 32 caracteres) en las variables de Vercel")
+            self.secret_key = hmac.new(password.encode(), b"klkchan-jwt", hashlib.sha256).hexdigest()
+        elif len(self.secret_key) < 32:
+            raise ValueError("SECRET_KEY debe tener al menos 32 caracteres")
         defaults = {"auth_cookie_secure": True, "trust_proxy": True, "migrate_on_startup": False,
                     "max_upload_bytes": 4 * 1024 * 1024}  # Vercel limita cada petición a 4.5 MB
         for name, value in defaults.items():

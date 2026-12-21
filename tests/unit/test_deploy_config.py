@@ -63,3 +63,17 @@ def test_vercel_domain_is_the_default_origin(monkeypatch):
     monkeypatch.delenv("VERCEL_URL", raising=False)
     s = Settings(secret_key=KEY, database_url=NEON, _env_file=None)
     assert s.frontend_url == "https://klk.vercel.app" and s.cors_origins == ["https://klk.vercel.app"]
+
+
+@pytest.mark.parametrize("empty", [None, ""])
+def test_session_key_is_derived_from_database_password(monkeypatch, empty):
+    env = {"DATABASE_URL": "postgresql://u:clave-larga-de-neon@host/db"}
+    if empty is not None:
+        env["SECRET_KEY"] = empty
+    a, b = _vercel(monkeypatch, **env), _vercel(monkeypatch, **env)
+    assert len(a.secret_key) == 64 and a.secret_key == b.secret_key
+
+
+def test_empty_database_url_is_refused(monkeypatch):
+    with pytest.raises(ValidationError, match="DATABASE_URL"):
+        _vercel(monkeypatch, DATABASE_URL="", SECRET_KEY=KEY)
