@@ -1,3 +1,4 @@
+import SpanishValidation from "@/components/SpanishValidation";
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="es" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body>
+        <SpanishValidation />
         <PrefsProvider>
           <AuthProvider>
             <NotificationsProvider><Shell>{children}</Shell></NotificationsProvider>

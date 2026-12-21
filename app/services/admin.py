@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app import schemas as s
 from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
-from app.services import audit, sessions
+from app.services import audit, moderation, sessions
 from app.services.reputation import user_stats
 from app.models import AdsCampaign, Comment, Community, Membership, Post, Report, User
 
@@ -50,9 +50,33 @@ def overview(db: Session) -> s.AdminOverview:
     )
 
 
+def _report_history(db: Session, u: User) -> dict[str, int]:
+    """Antecedentes que un admin debe mirar antes de sancionar: lo denunciado contra el usuario,
+    qué se confirmó y qué se descartó, y cómo se portan sus propias denuncias."""
+    against = {"removed": 0, "dismissed": 0, "open": 0}
+    for model, kind in ((Post, "post"), (Comment, "comment")):
+        rows = db.execute(
+            select(Report.status, func.count(func.distinct(Report.target_id)))
+            .join(model, model.id == Report.target_id)
+            .where(Report.target_type == kind, model.author_id == u.id)
+            .group_by(Report.status)
+        ).all()
+        for status, n in rows:
+            against[status] = against.get(status, 0) + n
+    resolved, dismissed = moderation.reporter_record(db, u.id)
+    return {
+        "reports_against_confirmed": against["removed"],
+        "reports_against_dismissed": against["dismissed"],
+        "reports_against_open": against["open"],
+        "reports_filed_resolved": resolved,
+        "reports_filed_dismissed": dismissed,
+    }
+
+
 def _user_out(db: Session, u: User) -> s.AdminUserOut:
     st = user_stats(db, u)
     return s.AdminUserOut(
+        **_report_history(db, u),
         id=u.id,
         username=u.username,
         email=u.email,

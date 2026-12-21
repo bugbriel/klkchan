@@ -1,7 +1,10 @@
+from datetime import timedelta
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import Conflict, Forbidden, NotFound
+from app.core.clock import utcnow
+from app.core.errors import BadRequest, Conflict, Forbidden, NotFound
 from app import schemas as sch
 from app.models import Comment, Community, Membership, Post, Report, User
 from app.services.comments import get_comment
@@ -10,9 +13,51 @@ from app.services.communities import can_moderate, get_by_slug
 from app.services.posts import get_post
 
 
+# Freno a las denuncias falsas. Los moderadores nunca ven quién denuncia, así que la
+# confianza se calcula aquí y solo se muestra de forma agregada.
+DAILY_LIMIT = 10  # denuncias por usuario cada 24 h
+WINDOW = timedelta(days=30)
+FLAG_MIN, FLAG_RATIO = 3, 0.7  # se marca como "poco fiable" en la cola
+BLOCK_MIN, BLOCK_RATIO = 8, 0.9  # se le impide denunciar por ahora
+
+
+def reporter_record(db: Session, user_id: int) -> tuple[int, int]:
+    """(denuncias ya resueltas, de ellas descartadas) del usuario en los últimos 30 días."""
+    rows = dict(
+        db.execute(
+            select(Report.status, func.count(Report.id))
+            .where(Report.reporter_id == user_id, Report.status != "open", Report.created_at >= utcnow() - WINDOW)
+            .group_by(Report.status)
+        ).all()
+    )
+    dismissed = rows.get("dismissed", 0)
+    return dismissed + rows.get("removed", 0), dismissed
+
+
+def _ratio_at_least(resolved: int, dismissed: int, minimum: int, ratio: float) -> bool:
+    return resolved >= minimum and dismissed / resolved >= ratio
+
+
+def is_unreliable(db: Session, user_id: int) -> bool:
+    return _ratio_at_least(*reporter_record(db, user_id), FLAG_MIN, FLAG_RATIO)
+
+
 def _create_report(
     db: Session, user: User, target_type: str, target_id: int, community_id: int, reason: str
 ) -> Report:
+    target = db.get(Post if target_type == "post" else Comment, target_id)
+    if target is None or target.deleted:
+        raise BadRequest("Ese contenido ya no existe")
+    if target.author_id == user.id:
+        raise BadRequest("No puedes denunciar tu propio contenido")
+    resolved, dismissed = reporter_record(db, user.id)
+    if _ratio_at_least(resolved, dismissed, BLOCK_MIN, BLOCK_RATIO):
+        raise Forbidden("Tus denuncias recientes fueron descartadas casi todas; por ahora no puedes denunciar")
+    today = db.scalar(
+        select(func.count(Report.id)).where(Report.reporter_id == user.id, Report.created_at >= utcnow() - timedelta(days=1))
+    )
+    if (today or 0) >= DAILY_LIMIT:
+        raise Conflict("Llegaste al límite de denuncias de hoy; inténtalo mañana")
     dup = db.scalar(
         select(Report.id).where(
             Report.reporter_id == user.id,
@@ -123,7 +168,14 @@ def _context(db: Session, r: Report, slug: str) -> sch.ModReportOut:
             Report.target_type == r.target_type, Report.target_id == r.target_id
         )
     ) or 1
+    reporter_ids = list(
+        db.scalars(
+            select(Report.reporter_id).where(Report.target_type == r.target_type, Report.target_id == r.target_id).distinct()
+        )
+    )
     return sch.ModReportOut(
+        reporters=len(reporter_ids),
+        unreliable_reporters=sum(1 for uid in reporter_ids if is_unreliable(db, uid)),
         id=r.id,
         target_type=r.target_type,
         target_id=r.target_id,

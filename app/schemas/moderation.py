@@ -27,6 +27,8 @@ class ModReportOut(ReportOut):
     excerpt: str = ""
     target_deleted: bool = False
     report_count: int = 1
+    reporters: int = 1  # personas distintas que denunciaron (nunca se dice quiénes)
+    unreliable_reporters: int = 0  # de ellas, cuántas suelen denunciar en falso
 
 
 class ModStats(BaseModel):

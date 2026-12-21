@@ -167,3 +167,21 @@ def test_community_admin_moderators_and_archive(client):
 
     actions = [e["action"] for e in client.get(f"{API}/admin/audit", headers=a).json()]
     assert actions == ["community.unarchive", "community.archive", "community.mod_remove", "community.mod_add"]
+
+
+def test_admin_sees_report_history_before_sanctioning(client):
+    a = signup(client, "admin1")
+    owner = signup(client, "fundador")
+    victima = signup(client, "victima")
+    r1 = signup(client, "rep1")
+    make_admin("admin1")
+    client.post(f"{API}/communities", headers=owner, json={"slug": "historial", "name": "Historial"})
+    good = make_post(client, victima, "historial", "Publicación normal")
+    bad = make_post(client, victima, "historial", "Publicación mala")
+    for post, action in ((good, "dismiss"), (bad, "remove")):
+        rep = client.post(f"{API}/posts/{post['id']}/report", headers=r1, json={"reason": "revisen"}).json()
+        client.post(f"{API}/reports/{rep['id']}/resolve", headers=owner, json={"action": action})
+    users = {u["username"]: u for u in client.get(f"{API}/admin/users?q=", headers=a).json()}
+    v, d = users["victima"], users["rep1"]
+    assert v["reports_against_confirmed"] == 1 and v["reports_against_dismissed"] == 1
+    assert d["reports_filed_resolved"] == 2 and d["reports_filed_dismissed"] == 1

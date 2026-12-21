@@ -36,6 +36,12 @@ class AdminUserOut(BaseModel):
     post_count: int = 0
     comment_count: int = 0
     level: str = "Novato"
+    # Antecedentes de denuncias (solo los ve un administrador del sitio)
+    reports_against_confirmed: int = 0
+    reports_against_dismissed: int = 0
+    reports_against_open: int = 0
+    reports_filed_resolved: int = 0
+    reports_filed_dismissed: int = 0
 
 
 class SuspendIn(BaseModel):
