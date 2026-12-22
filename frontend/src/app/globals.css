@@ -330,3 +330,12 @@ a.stat-card:hover { border-color: var(--color-red); }
 .site-banner { margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--color-red); border-radius: 14px; background: var(--accent-soft); font-size: 14px; font-weight: 700; }
 .submit-rules { border: 1px solid var(--color-line); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
 .submit-rules summary { cursor: pointer; font-weight: 700; }
+
+/* Teléfonos: la barra de orden no debe ensanchar la página. */
+@media (max-width: 480px) {
+  .feed-bar { gap: 4px; padding: 4px; }
+  .feed-bar .feed-tabs { flex: 1; min-width: 0; gap: 0; }
+  .feed-bar .feed-tabs button { flex: 1 1 auto; justify-content: center; gap: 4px; padding: 8px 4px; font-size: 13px; white-space: nowrap; }
+  .feed-bar .feed-tabs button svg { display: none; }
+  .view-toggle button { padding: 6px; }
+}

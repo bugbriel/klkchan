@@ -1,5 +1,6 @@
 """Migration coverage uses a fresh disposable SQLite database, never the QA accounts."""
 from alembic import command
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
@@ -25,10 +26,11 @@ def test_upgrade_from_auth_revision_preserves_related_data(tmp_path, monkeypatch
         queries = ['SELECT id,username,email,password_hash,is_admin FROM users', 'SELECT id,slug,name,created_by FROM communities', 'SELECT id,user_id,community_id,role FROM memberships', 'SELECT id,community_id,author_id,title,body FROM posts', 'SELECT id,user_id,token_hash,expires_at FROM auth_sessions']
         before = [conn.execute(text(q)).all() for q in queries]
     upgrade_to_head()
+    head = ScriptDirectory.from_config(alembic_config()).get_current_head()
     with engine.connect() as conn:
         assert [conn.execute(text(q)).all() for q in queries] == before
         assert conn.execute(text('PRAGMA foreign_key_check')).all() == []
-        assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == '0007'
+        assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == head
     factory = sessionmaker(engine, expire_on_commit=False)
     def db_override():
         with factory() as db:

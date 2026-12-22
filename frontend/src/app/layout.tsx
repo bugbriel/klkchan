@@ -1,12 +1,15 @@
 import SpanishValidation from "@/components/SpanishValidation";
 import type { Metadata } from "next";
 import "./globals.css";
+import { SITE_URL } from "@/lib/site";
 import { AuthProvider } from "@/lib/auth";
 import Shell from "@/components/Shell";
 import { NotificationsProvider } from "@/lib/notifications";
 import { PrefsProvider, THEME_SCRIPT } from "@/lib/prefs";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  openGraph: { type: "website", siteName: "KLKChan", locale: "es_DO" },
   title: "KLKChan — Aquí se habla de todo",
   description: "Comunidades dominicanas: discusión, noticias, denuncias y cultura. Dentro y fuera de la isla.",
 };
