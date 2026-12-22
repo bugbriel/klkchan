@@ -44,7 +44,7 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
   function warm(delay: number) {
     if (full) return;
     window.clearTimeout(hover.current);
-    hover.current = window.setTimeout(() => prefetchPost(post.id), delay);
+    hover.current = window.setTimeout(() => { prefetchPost(post.id); router.prefetch(`/post/${post.id}`); }, delay);
   }
   // Votar o guardar deja vieja la copia precargada.
   function remember(e: MouseEvent<HTMLElement>) {
