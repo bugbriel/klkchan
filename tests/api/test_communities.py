@@ -70,3 +70,10 @@ def test_join_and_leave_are_idempotent_and_update_list_counts(client, monkeypatc
     assert client.delete(f"{url}/join", headers=h).status_code == 204
     assert client.delete(f"{url}/join", headers=h).status_code == 204
     assert listed()["member_count"] == 0 and listed("&mine=true") is None
+
+
+def test_active_communities_are_listed_first(client):
+    ana = signup(client, "ana_activa")
+    make_post(client, ana, "rd-madrid", "Hola desde Madrid")
+    listed = client.get(f"{API}/communities?limit=100").json()
+    assert listed[0]["slug"] == "rd-madrid"

@@ -34,47 +34,36 @@ body {
   min-height: 100vh;
 }
 
-/* Sombra "sticker": bloque sólido desplazado, sin difuminado */
-.sticker {
-  box-shadow: 4px 4px 0 var(--color-ink);
-  border: 2px solid var(--color-ink);
-}
-.sticker-sm {
-  box-shadow: 2px 2px 0 var(--color-ink);
-  border: 2px solid var(--color-ink);
-}
+/* Tarjetas y controles: borde fino, el mismo lenguaje que el feed */
+.sticker, .sticker-sm { border: 1px solid var(--color-line); }
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  font-weight: 800;
+  font-weight: 700;
   padding: 0.5rem 1rem;
-  border-radius: 0.75rem;
-  border: 2px solid var(--color-ink);
-  box-shadow: 2px 2px 0 var(--color-ink);
-  transition: transform 0.08s, box-shadow 0.08s;
+  border-radius: 8px;
+  border: 1px solid var(--color-line);
+  transition: filter 0.1s, border-color 0.1s;
   cursor: pointer;
 }
-.btn:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--color-ink);
-}
-.btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 0 0 0 var(--color-ink);
-}
+.btn:hover { border-color: var(--color-muted); filter: brightness(0.96); }
+.btn:active { filter: brightness(0.9); }
 .btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 .btn-red {
   background: var(--color-red);
+  border-color: var(--color-red);
   color: #fff;
 }
+.btn-red:hover { border-color: var(--color-red); }
 .btn-sun {
   background: var(--color-sun);
+  border-color: var(--color-sun);
 }
 .btn-white {
   background: var(--surface);
@@ -83,13 +72,14 @@ body {
 .field {
   width: 100%;
   background: var(--surface);
-  border: 2px solid var(--color-ink);
-  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
   padding: 0.6rem 0.8rem;
   outline: none;
 }
 .field:focus {
-  box-shadow: 3px 3px 0 var(--color-blue);
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 1px var(--color-blue);
 }
 
 /* Ads uses the existing palette; make keyboard focus explicit on its controls. */
@@ -358,3 +348,8 @@ html[data-theme="dark"] .policy-eyebrow, html[data-theme="dark"] .policy-links .
 .policy-section { margin-top: 2rem; scroll-margin-top: 1rem; }
 .policy-section p { margin-top: .6rem; line-height: 1.7; }
 @media (max-width: 1023px) { .mobile-policy-links { display: block; margin-top: 2rem; border-top: 1px solid var(--color-line); } .mobile-policy-links .policy-links ul { display: flex; flex-wrap: wrap; } }
+
+/* Teléfonos: marca y acciones en una fila; el buscador debajo. */
+@media (max-width: 640px) {
+  .site-header .site-search { order: 3; flex-basis: 100%; max-width: none; }
+}

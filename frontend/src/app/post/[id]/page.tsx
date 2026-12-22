@@ -1,4 +1,5 @@
 "use client";
+import { plural } from "@/lib/plural";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -59,7 +60,7 @@ export default function PostPage() {
       <PostCard key={`${post.id}-${post.score}-${post.my_vote}-${post.saved}`} post={post} full />
       {user && !post.deleted && !post.is_mine && <button onClick={report} className="post-action">⚑ Denunciar publicación</button>}
       <section className="panel">
-        <h2 className="mb-3 text-base font-bold">{post.comment_count} comentarios</h2>
+        <h2 className="mb-3 text-base font-bold">{plural(post.comment_count, "comentario")}</h2>
         {post.deleted ? <p className="text-sm text-muted">Esta publicación fue eliminada y ya no admite comentarios.</p>
           : <CommentForm postId={post.id} allowAnon={allowAnon} onDone={load} />}
       </section>

@@ -1,4 +1,5 @@
 "use client";
+import { plural } from "@/lib/plural";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Feed from "@/components/Feed";
@@ -28,7 +29,7 @@ export default function Profile() {
           <span className="sticker-sm ml-auto rounded-full bg-sun px-3 py-1 font-black">{u.level}</span>
         </div>
         {u.bio && <p className="mt-3">{u.bio}</p>}
-        <p className="mt-3 text-sm font-bold">{u.karma} karma · {u.post_count} publicaciones · {u.comment_count} comentarios</p>
+        <p className="mt-3 text-sm font-bold">{u.karma} karma · {plural(u.post_count, "publicación", "publicaciones")} · {plural(u.comment_count, "comentario")}</p>
         {u.badges.length > 0 && (
           <p id="insignias" className="mt-2 flex flex-wrap gap-2">
             {u.badges.map((b) => <span key={b} className="rounded-full border-2 border-ink bg-paper px-2 py-0.5 text-xs font-black">🏅 {b}</span>)}

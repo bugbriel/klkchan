@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import BadRequest, Conflict, Forbidden, NotFound
 from app.services import audit
-from app.models import Community, Membership, User
+from app.models import Community, Membership, Post, User
 from app.schemas.community import CommunityCreate, CommunityUpdate
 
 
@@ -135,7 +135,15 @@ def list_communities(
     offset: int = 0,
     member: User | None = None,
 ) -> list[Community]:
-    stmt = select(Community).where(Community.archived_at.is_(None)).order_by(Community.name)
+    posts = (
+        select(func.count(Post.id))
+        .where(Post.community_id == Community.id, Post.deleted.is_(False))
+        .correlate(Community)
+        .scalar_subquery()
+    )
+    members = select(func.count(Membership.id)).where(Membership.community_id == Community.id).correlate(Community).scalar_subquery()
+    # Primero las que tienen actividad; entre las vacías, por nombre.
+    stmt = select(Community).where(Community.archived_at.is_(None)).order_by((posts + members).desc(), Community.name)
     if member is not None:
         stmt = stmt.join(Membership, Membership.community_id == Community.id).where(
             Membership.user_id == member.id

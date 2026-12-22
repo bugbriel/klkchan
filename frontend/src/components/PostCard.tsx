@@ -1,4 +1,5 @@
 "use client";
+import { plural } from "@/lib/plural";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatTitle, plainTitle } from "@/lib/title";
@@ -157,7 +158,7 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
           </Link>
         ))}
         <div className="post-actions">
-          <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{post.comment_count} comentarios</span></Link>
+          <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{plural(post.comment_count, "comentario")}</span></Link>
           <button onClick={share} className="post-action"><Icon name="share" />Compartir</button>
           <button onClick={toggleSave} className="post-action" aria-pressed={saved}><Icon name="bookmark" fill={saved ? "currentColor" : "none"} />{saved ? "Guardado" : "Guardar"}</button>
           {user && post.is_mine && !editing && <button onClick={() => setEditing(true)} className="post-action">✎ Editar</button>}
