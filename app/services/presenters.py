@@ -22,8 +22,15 @@ def author_out(user: User, is_anonymous: bool, post_id: int) -> s.AuthorOut:
     )
 
 
+def _permissions(db: Session, viewer: User | None, author_id: int, community_id: int, deleted: bool) -> dict:
+    mine = bool(viewer and viewer.id == author_id) and not deleted
+    moderates = bool(viewer and not deleted and community_service.can_moderate(db, viewer, community_id))
+    return {"deleted": deleted, "is_mine": mine, "can_delete": mine or moderates}
+
+
 def post_out(db: Session, post: Post, viewer: User | None) -> s.PostOut:
     return s.PostOut(
+        **_permissions(db, viewer, post.author_id, post.community_id, post.deleted),
         id=post.id,
         community=post.community.slug,
         title="[eliminado]" if post.deleted else post.title,
@@ -47,7 +54,9 @@ def posts_out(db: Session, posts: list[Post], viewer: User | None) -> list[s.Pos
 
 
 def comment_out(db: Session, c: Comment, viewer: User | None) -> s.CommentOut:
+    community_id = db.get(Post, c.post_id).community_id
     return s.CommentOut(
+        **_permissions(db, viewer, c.author_id, community_id, c.deleted),
         id=c.id,
         post_id=c.post_id,
         parent_id=c.parent_id,

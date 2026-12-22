@@ -55,6 +55,9 @@ class PostOut(BaseModel):
     saved: bool = False
     tags: list[str] = []
     created_at: UtcDatetime
+    deleted: bool = False
+    is_mine: bool = False  # solo lo ve el propio autor: no revela quién publicó en anónimo
+    can_delete: bool = False
     edited: bool = False
 
 

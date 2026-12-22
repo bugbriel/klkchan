@@ -50,6 +50,9 @@ def edit_post(db: Session, user: User, post_id: int, data: PostUpdate) -> Post:
         raise BadRequest("La publicación fue eliminada")
     if p.author_id != user.id:
         raise Forbidden("Solo el autor puede editar")
+    site_settings.ensure_can_write(db, user)
+    if p.community.archived_at is not None:
+        raise BadRequest("Esta comunidad está archivada y ya no admite cambios")
     changes = data.model_dump(exclude_unset=True, exclude_none=True)
     if not changes:
         raise BadRequest("Nada que cambiar")

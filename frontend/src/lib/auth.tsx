@@ -16,11 +16,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const revision = useRef(0);
+  const current = useRef<User | null>(null);
+  current.current = user;
 
   const refresh = useCallback(async () => {
     if (!getToken()) { setUser(null); setReady(true); return; }
     const started = revision.current;
-    try { const current = await api<User>("/users/me"); if (started === revision.current) setUser(current); }
+    try { const me = await api<User>("/users/me"); if (started === revision.current) setUser(me); }
     catch (e) { if (started === revision.current && e instanceof ApiError && e.status === 401) { setToken(null); setUser(null); } }
     if (started === revision.current) setReady(true);
   }, []);
@@ -30,12 +32,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const clear = () => { revision.current++; setUser(null); setReady(true); };
     const onStorage = (event: StorageEvent) => {
       if (event.key === LOGOUT_SIGNAL_KEY) handleLogoutSignal(event.newValue);
-      if (event.key === "klk_token" && event.newValue === null && !getToken()) clearSession();
+      if (event.key !== "klk_token") return;
+      if (event.newValue === null && !getToken()) clearSession();
+      else if (event.newValue && !current.current) refresh(); // se inició sesión en otra ventana
+    };
+    // Al volver a una ventana se comprueba la sesión: pudo cerrarse aquí o en otro equipo.
+    let checked = 0;
+    const onReturn = () => {
+      if (document.visibilityState !== "visible") return;
+      if (current.current && !getToken()) clearSession();
+      else if (getToken() && Date.now() - checked > 10_000) { checked = Date.now(); refresh(); }
     };
     window.addEventListener("klk:logout", clear);
     window.addEventListener("storage", onStorage);
-    return () => { window.removeEventListener("klk:logout", clear); window.removeEventListener("storage", onStorage); };
-  }, []);
+    const returns = ["focus", "pageshow"];
+    returns.forEach(name => window.addEventListener(name, onReturn));
+    document.addEventListener("visibilitychange", onReturn);
+    return () => {
+      window.removeEventListener("klk:logout", clear); window.removeEventListener("storage", onStorage);
+      returns.forEach(name => window.removeEventListener(name, onReturn));
+      document.removeEventListener("visibilitychange", onReturn);
+    };
+  }, [refresh]);
 
   const login = async (username: string, password: string) => {
     const t = await api<{ access_token: string }>("/auth/token", { method: "POST", form: { username, password } });

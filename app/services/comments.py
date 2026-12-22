@@ -76,6 +76,9 @@ def edit_comment(db: Session, user: User, comment_id: int, data: CommentUpdate) 
         raise BadRequest("El comentario fue eliminado")
     if c.author_id != user.id:
         raise Forbidden("Solo el autor puede editar")
+    site_settings.ensure_can_write(db, user)
+    if get_post(db, c.post_id).community.archived_at is not None:
+        raise BadRequest("Esta comunidad está archivada y ya no admite cambios")
     c.body = data.body
     c.edited_at = utcnow()
     db.commit()

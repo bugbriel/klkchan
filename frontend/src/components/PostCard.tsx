@@ -11,6 +11,7 @@ import { usePrefs } from "@/lib/prefs";
 import Markdown from "@/lib/markdown";
 import VoteButtons from "./VoteButtons";
 import Icon from "./Icon";
+import EditForm from "./EditForm";
 
 export function AuthorName({ a }: { a: Post["author"] }) {
   if (a.anonymous) return <span className="anonymous-author">{a.username} · Anónimo</span>;
@@ -22,7 +23,11 @@ function domain(url: string | null) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return null; }
 }
 
-export default function PostCard({ post, full = false }: { post: Post; full?: boolean }) {
+export default function PostCard({ post: initial, full = false }: { post: Post; full?: boolean }) {
+  const [post, setPost] = useState(initial);
+  useEffect(() => setPost(initial), [initial]);
+  const [editing, setEditing] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const { user } = useAuth();
   const { view } = usePrefs();
   const compact = view === "compact" && !full;
@@ -54,10 +59,26 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
 
   // En las listas, tocar cualquier parte libre de la tarjeta abre la publicación.
   function openPost(e: MouseEvent<HTMLElement>) {
-    if (full || e.defaultPrevented || (e.target as HTMLElement).closest("a, button, input, label, .post-rail")) return;
+    if (full || e.defaultPrevented || (e.target as HTMLElement).closest("a, button, input, textarea, label, form, .post-rail")) return;
     if (window.getSelection()?.toString()) return; // está seleccionando texto
     if (e.ctrlKey || e.metaKey) window.open(`/post/${post.id}`, "_blank", "noopener");
     else router.push(`/post/${post.id}`);
+  }
+
+  async function saveEdit(values: { title?: string; body: string }) {
+    setPost(await api<Post>(`/posts/${post.id}`, { method: "PATCH", json: values }));
+    forgetPost(post.id); setEditing(false);
+  }
+
+  async function remove() {
+    const mine = post.is_mine;
+    if (!window.confirm(mine ? "¿Eliminar tu publicación? No se puede deshacer." : "¿Quitar esta publicación como moderador?")) return;
+    try {
+      await api(`/posts/${post.id}`, { method: "DELETE" });
+      forgetPost(post.id);
+      if (full) router.push(`/c/${post.community}`);
+      else setRemoved(true);
+    } catch (e) { setShareStatus((e as Error).message); }
   }
 
   async function share() {
@@ -79,6 +100,8 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
     catch { setSaved(!next); setShareStatus("No se pudo guardar la publicación"); }
   }
 
+  if (removed) return <p className="panel text-sm text-muted" role="status">Publicación eliminada.</p>;
+
   return (
     <article className={`post-card ${full ? "post-full" : ""} ${compact ? "post-compact" : ""}`} data-post-id={post.id} tabIndex={-1} onClick={openPost}
       ref={card} onClickCapture={remember} onPointerEnter={() => warm(80)} onPointerLeave={() => window.clearTimeout(hover.current)} onTouchStart={() => warm(0)}>
@@ -99,6 +122,7 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
           <span aria-hidden="true">•</span>
           <span>Publicado por <AuthorName a={post.author} /></span>
           <time dateTime={post.created_at}>· {timeAgo(post.created_at)}</time>
+          {post.edited && !post.deleted && <span>· editado</span>}
         </div>
         <h2 className="post-title">
           {full ? formatTitle(post.title) : <Link href={`/post/${post.id}`} className="hover:text-red">{formatTitle(post.title)}</Link>}
@@ -115,7 +139,8 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
             {!compact && <span className="link-full truncate">{post.url}</span>}
           </a>
         )}
-        {!compact && post.body && (
+        {editing && <EditForm title={post.title} body={post.body} onSave={saveEdit} onCancel={() => setEditing(false)} />}
+        {!editing && !compact && post.body && (
           full
             ? <Markdown text={post.body} className="post-body" />
             : <div className="post-body post-preview"><Markdown text={post.body} /></div>
@@ -135,6 +160,8 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
           <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{post.comment_count} comentarios</span></Link>
           <button onClick={share} className="post-action"><Icon name="share" />Compartir</button>
           <button onClick={toggleSave} className="post-action" aria-pressed={saved}><Icon name="bookmark" fill={saved ? "currentColor" : "none"} />{saved ? "Guardado" : "Guardar"}</button>
+          {user && post.is_mine && !editing && <button onClick={() => setEditing(true)} className="post-action">✎ Editar</button>}
+          {user && post.can_delete && <button onClick={remove} className="post-action">🗑 {post.is_mine ? "Eliminar" : "Quitar"}</button>}
         </div>
         {shareStatus && <p role="status" className="mt-2 text-sm text-muted">{shareStatus}</p>}
         {shareUrl && <label className="mt-2 block text-sm">Enlace de la publicación<input className="field mt-1" readOnly value={shareUrl} onFocus={e => e.target.select()} /></label>}

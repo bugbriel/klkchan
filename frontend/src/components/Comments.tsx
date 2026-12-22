@@ -7,6 +7,7 @@ import { AuthorName } from "./PostCard";
 import VoteButtons from "./VoteButtons";
 import Markdown from "@/lib/markdown";
 import Icon from "./Icon";
+import EditForm from "./EditForm";
 
 export function CommentForm({
   postId, parentId, allowAnon, onDone, autoFocus,
@@ -56,7 +57,21 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
   const [collapsed, setCollapsed] = useState(false);
   const [replying, setReplying] = useState(false);
   const [reported, setReported] = useState(false);
-  const deleted = c.body === "[eliminado]";
+  const deleted = c.deleted ?? c.body === "[eliminado]";
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState("");
+
+  async function saveEdit({ body }: { body: string }) {
+    await api(`/comments/${c.id}`, { method: "PATCH", json: { body } });
+    setEditing(false); reload();
+  }
+
+  async function remove() {
+    if (!window.confirm(c.is_mine ? "¿Eliminar tu comentario? No se puede deshacer." : "¿Quitar este comentario como moderador?")) return;
+    setError("");
+    try { await api(`/comments/${c.id}`, { method: "DELETE" }); reload(); }
+    catch (e) { setError((e as Error).message); }
+  }
 
   async function report() {
     const reason = window.prompt("¿Por qué denuncias este comentario?");
@@ -76,18 +91,24 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            <AuthorName a={c.author} />
-            {op && c.author.username === op && <span className="op-badge" title="Autor de la publicación">OP</span>}
+            {deleted ? <span>[eliminado]</span> : <AuthorName a={c.author} />}
+            {!deleted && op && c.author.username === op && <span className="op-badge" title="Autor de la publicación">OP</span>}
             <span>· {timeAgo(c.created_at)}</span>
+            {c.edited && !deleted && <span>· editado</span>}
             {collapsed && <span>· {countReplies(c) > 0 ? `${countReplies(c)} respuestas ocultas` : "contraído"}</span>}
           </div>
           {!collapsed && (<>
-          {deleted ? <p className="mt-0.5 italic text-muted">{c.body}</p> : <Markdown text={c.body} className="mt-0.5" />}
+          {deleted ? <p className="mt-0.5 italic text-muted">{c.body}</p>
+            : editing ? <EditForm body={c.body} bodyRequired onSave={saveEdit} onCancel={() => setEditing(false)} />
+            : <Markdown text={c.body} className="mt-0.5" />}
           {!deleted && (
             <div className="comment-actions">
               <VoteButtons horizontal kind="comments" id={c.id} score={c.score} myVote={c.my_vote} />
               <button onClick={() => setReplying(!replying)} className="hover:text-red">↩ Responder</button>
-              {user && (reported ? <span>✔ Denunciado</span> : <button onClick={report} className="hover:text-red">⚑ Denunciar</button>)}
+              {user && !c.is_mine && (reported ? <span>✔ Denunciado</span> : <button onClick={report} className="hover:text-red">⚑ Denunciar</button>)}
+              {user && c.is_mine && !editing && <button onClick={() => setEditing(true)} className="hover:text-red">✎ Editar</button>}
+              {user && c.can_delete && <button onClick={remove} className="hover:text-red">🗑 {c.is_mine ? "Eliminar" : "Quitar"}</button>}
+              {error && <span role="alert" className="font-bold text-red">{error}</span>}
             </div>
           )}
           {replying && (
