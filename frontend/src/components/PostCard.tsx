@@ -14,10 +14,11 @@ import Markdown from "@/lib/markdown";
 import VoteButtons from "./VoteButtons";
 import Icon from "./Icon";
 import EditForm from "./EditForm";
+import AuthorAvatar from "./AuthorAvatar";
 
 export function AuthorName({ a }: { a: Post["author"] }) {
   if (a.anonymous) return <span className="anonymous-author">{a.username} · Anónimo</span>;
-  return <Link href={`/u/${a.username}`} className="font-bold hover:text-red">@{a.username}</Link>;
+  return <Link href={`/u/${a.username}`} className="author-link font-bold hover:text-red"><AuthorAvatar name={a.username} url={a.avatar_url} />@{a.username}</Link>;
 }
 
 function domain(url: string | null) {

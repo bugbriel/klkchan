@@ -356,3 +356,7 @@ html[data-theme="dark"] .policy-eyebrow, html[data-theme="dark"] .policy-links .
   .header-actions { gap: 2px; }
   .header-actions .btn { padding: 8px; }
 }
+
+.author-link { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
+.author-avatar { width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+.author-initial { display: inline-flex; align-items: center; justify-content: center; background: var(--color-blue); color: #fff; font-size: 11px; font-weight: 800; }
