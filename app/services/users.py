@@ -1,10 +1,11 @@
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import Conflict, Forbidden, NotFound, Unauthorized
+from app.core.errors import BadRequest, Conflict, Forbidden, NotFound, Unauthorized
 from app.core.security import hash_password, verify_password
 from app.models import User
 from app.schemas.user import UserCreate, UserUpdate
+from app.services import image_cleanup, site_settings, uploads
 
 
 def get_by_username(db: Session, username: str) -> User:
@@ -15,8 +16,6 @@ def get_by_username(db: Session, username: str) -> User:
 
 
 def register(db: Session, data: UserCreate) -> User:
-    from app.services import site_settings
-
     if not site_settings.get(db).registrations_open:
         raise Forbidden("El registro está cerrado por ahora")
     exists = db.scalar(
@@ -54,7 +53,16 @@ def authenticate(db: Session, identifier: str, password: str) -> User:
 
 
 def update_profile(db: Session, user: User, data: UserUpdate) -> User:
-    for field, value in data.model_dump(exclude_unset=True).items():
+    site_settings.ensure_can_write(db, user)
+    changes = {k: (v.strip() or None) if v else None for k, v in data.model_dump(exclude_unset=True).items()}
+    avatar = changes.get("avatar_url")
+    # Solo imágenes subidas aquí: una dirección externa permitiría rastrear a quien mira el perfil.
+    if avatar and avatar != user.avatar_url and not uploads.is_own_upload(avatar):
+        raise BadRequest("La foto debe subirse desde KLKChan")
+    old = user.avatar_url
+    for field, value in changes.items():
         setattr(user, field, value)
     db.commit()
+    if old and old != user.avatar_url and image_cleanup.unused(db, old):
+        uploads.delete_image(old)
     return user

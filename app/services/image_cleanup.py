@@ -23,3 +23,13 @@ def releasable(db: Session, post_id: int, url: str | None) -> bool:
         select(func.count(AdsCampaign.id)).where(AdsCampaign.image_url == url),
     )
     return not any(db.scalar(query) for query in others)
+
+
+def unused(db: Session, url: str) -> bool:
+    """Una foto de perfil reemplazada se borra solo si nada más la muestra."""
+    queries = (
+        select(func.count(Post.id)).where(Post.image_url == url),
+        select(func.count(User.id)).where(User.avatar_url == url),
+        select(func.count(AdsCampaign.id)).where(AdsCampaign.image_url == url),
+    )
+    return uploads.is_own_upload(url) and not any(db.scalar(query) for query in queries)

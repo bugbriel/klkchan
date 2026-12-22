@@ -1,4 +1,5 @@
 "use client";
+import { stripTrailingTags } from "@/lib/hashtags";
 import { plural } from "@/lib/plural";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -143,8 +144,8 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
         {editing && <EditForm title={post.title} body={post.body} onSave={saveEdit} onCancel={() => setEditing(false)} />}
         {!editing && !compact && post.body && (
           full
-            ? <Markdown text={post.body} className="post-body" />
-            : <div className="post-body post-preview"><Markdown text={post.body} /></div>
+            ? <Markdown text={stripTrailingTags(post.body)} className="post-body" />
+            : <div className="post-body post-preview"><Markdown text={stripTrailingTags(post.body)} /></div>
         )}
         {!compact && img && (full ? (
           <a href={img} target="_blank" rel="noopener noreferrer" aria-label="Ver la imagen completa">

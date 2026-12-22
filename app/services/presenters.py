@@ -61,7 +61,7 @@ def comment_out(db: Session, c: Comment, viewer: User | None) -> s.CommentOut:
         post_id=c.post_id,
         parent_id=c.parent_id,
         body="[eliminado]" if c.deleted else c.body,
-        author=author_out(c.author, c.is_anonymous, c.post_id),
+        author=s.AuthorOut(username="[eliminado]", anonymous=True) if c.deleted else author_out(c.author, c.is_anonymous, c.post_id),
         score=c.score,
         my_vote=my_vote(db, viewer, "comment", c.id),
         created_at=c.created_at,

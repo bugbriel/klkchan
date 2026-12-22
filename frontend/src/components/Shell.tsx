@@ -106,6 +106,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             {n.label}
           </Link>
         ))}
+        {ready && user && <Link href="/saved" aria-current={active("/saved") ? "page" : undefined} className="nav-item"><Icon name="bookmark" />Guardados</Link>}
       </nav>
     </div>
   );
