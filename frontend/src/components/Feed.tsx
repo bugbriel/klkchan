@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -46,7 +46,8 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
     try {
       const r = await api<Post[]>(url(posts.length), { signal: controller.signal });
       if (current === generation.current && !controller.signal.aborted) {
-        setPosts(previous => [...(previous ?? []), ...r]); setMore(r.length === PAGE);
+        // Un ranking que cambia entre páginas puede repetir publicaciones.
+        setPosts(previous => [...(previous ?? []), ...r.filter(p => !previous?.some(q => q.id === p.id))]); setMore(r.length === PAGE);
       }
     } catch { if (current === generation.current && !controller.signal.aborted) setPageError(true); }
     finally { if (current === generation.current) setLoadingMore(false); }

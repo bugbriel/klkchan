@@ -4,6 +4,7 @@ from app.models.audit import AuditLog
 from app.models.comment import Comment
 from app.models.community import Community, Membership
 from app.models.notification import Notification
+from app.models.post_read import PostRead
 from app.models.rate_hit import RateHit
 from app.models.post import Post, PostTag, Tag
 from app.models.report import Report
@@ -23,6 +24,7 @@ __all__ = [
     "Community",
     "Membership",
     "Notification",
+    "PostRead",
     "RateHit",
     "Post",
     "PostTag",

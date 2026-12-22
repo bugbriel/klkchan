@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatTitle, plainTitle } from "@/lib/title";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { api, mediaUrl, timeAgo, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { forgetPost, keepPreview, prefetchPost } from "@/lib/prefetch";
+import { readingEnabled, watchPost } from "@/lib/reading";
 import { usePrefs } from "@/lib/prefs";
 import Markdown from "@/lib/markdown";
 import VoteButtons from "./VoteButtons";
@@ -30,6 +32,25 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
   const [shareStatus, setShareStatus] = useState("");
   const [shareUrl, setShareUrl] = useState("");
   const router = useRouter();
+
+  const card = useRef<HTMLElement>(null);
+  const hover = useRef<number | undefined>(undefined);
+  const username = user?.username;
+  useEffect(() => {
+    if (username && card.current && readingEnabled(username)) return watchPost(card.current, post.id);
+  }, [username, post.id]);
+  useEffect(() => () => window.clearTimeout(hover.current), []);
+
+  function warm(delay: number) {
+    if (full) return;
+    window.clearTimeout(hover.current);
+    hover.current = window.setTimeout(() => prefetchPost(post.id), delay);
+  }
+  // Votar o guardar deja vieja la copia precargada.
+  function remember(e: MouseEvent<HTMLElement>) {
+    if ((e.target as HTMLElement).closest("button")) forgetPost(post.id);
+    else if (!full) keepPreview(post);
+  }
 
   // En las listas, tocar cualquier parte libre de la tarjeta abre la publicación.
   function openPost(e: MouseEvent<HTMLElement>) {
@@ -59,7 +80,8 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
   }
 
   return (
-    <article className={`post-card ${full ? "post-full" : ""} ${compact ? "post-compact" : ""}`} data-post-id={post.id} tabIndex={-1} onClick={openPost}>
+    <article className={`post-card ${full ? "post-full" : ""} ${compact ? "post-compact" : ""}`} data-post-id={post.id} tabIndex={-1} onClick={openPost}
+      ref={card} onClickCapture={remember} onPointerEnter={() => warm(80)} onPointerLeave={() => window.clearTimeout(hover.current)} onTouchStart={() => warm(0)}>
       <div className="post-rail">
         <VoteButtons kind="posts" id={post.id} score={post.score} myVote={post.my_vote} />
       </div>

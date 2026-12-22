@@ -6,11 +6,12 @@ import Comments, { CommentForm } from "@/components/Comments";
 import PostCard from "@/components/PostCard";
 import { api, type Comment, type Community, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { getPreview, takePost } from "@/lib/prefetch";
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
   const { ready, user } = useAuth();
-  const [post, setPost] = useState<Post | null>(null);
+  const [post, setPost] = useState<Post | null>(() => getPreview(Number(id)));
   const [comments, setComments] = useState<Comment[]>([]);
   const [allowAnon, setAllowAnon] = useState(false);
   const [missing, setMissing] = useState(false);
@@ -19,9 +20,10 @@ export default function PostPage() {
 
   const load = useCallback(async () => {
     try {
-      const p = await api<Post>(`/posts/${id}`);
+      const early = await takePost(Number(id));
+      const p = early?.[0] ?? await api<Post>(`/posts/${id}`);
       setPost(p);
-      setComments(await api<Comment[]>(`/posts/${id}/comments`));
+      setComments(early?.[1] ?? await api<Comment[]>(`/posts/${id}/comments`));
       setCommentsLoaded(true);
       const c = await api<Community>(`/communities/${p.community}`);
       setAllowAnon(c.allow_anonymous);
@@ -54,7 +56,7 @@ export default function PostPage() {
   return (
     <div className="space-y-6">
       {commentNotice && <p role="status" className="font-bold">{commentNotice}</p>}
-      <PostCard post={post} full />
+      <PostCard key={`${post.id}-${post.score}-${post.my_vote}-${post.saved}`} post={post} full />
       {user && <button onClick={report} className="post-action">⚑ Denunciar publicación</button>}
       <section className="panel">
         <h2 className="mb-3 text-base font-bold">{post.comment_count} comentarios</h2>
