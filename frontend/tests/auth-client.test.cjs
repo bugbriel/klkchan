@@ -6,7 +6,7 @@ const ts = require('typescript');
 function setup(fetch) {
   const storage = new Map([['klk_token', 'old']]);
   const redirects = [];
-  const sandbox = { exports: {}, process: {env:{}}, Headers, URLSearchParams, Event, DOMException,
+  const sandbox = { exports: {}, process: {env:{}}, Headers, URLSearchParams, Event, DOMException, AbortController, setTimeout, clearTimeout,
     localStorage: {getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     window: {dispatchEvent(){},location:{assign:p=>redirects.push(p)}}, fetch };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync('src/lib/api.ts','utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText, sandbox);
@@ -62,4 +62,40 @@ test('aborted stale 401 cannot clear the next account', async()=>{
   await assert.rejects(request, {name:'AbortError'});
   assert.equal(api.getToken(),'other-account');
   assert.deepEqual(api.redirects,[]);
+});
+test('concurrent logout calls share one revocation', async()=>{
+  let release, calls=0;
+  const api=setup(()=>{calls++;return new Promise(resolve=>{release=resolve})});
+  const one=api.endSession(), two=api.endSession();
+  await Promise.resolve();
+  assert.equal(calls,1);
+  release(response(204));
+  assert.equal(await one,true); assert.equal(await two,true);
+  assert.equal(api.getToken(),null);
+});
+test('a delayed logout does not clear a newer account token', async()=>{
+  let release;
+  const api=setup(()=>new Promise(resolve=>{release=resolve}));
+  const oldLogout=api.endSession();
+  await Promise.resolve();
+  api.setToken('new-account');
+  release(response(204));
+  assert.equal(await oldLogout,true);
+  assert.equal(api.getToken(),'new-account');
+});
+test('an old logout signal cannot clear a newer session', async()=>{
+  const api=setup(async()=>response(204));
+  const previous=api.sessionEpoch();
+  api.setToken('new-account');
+  api.handleLogoutSignal(JSON.stringify({epoch:previous,nonce:'synthetic'}));
+  assert.equal(api.getToken(),'new-account');
+});
+test('a late refresh cannot overwrite a newer session', async()=>{
+  let release;
+  const api=setup(()=>new Promise(resolve=>{release=resolve}));
+  const renewal=api.renewSession();
+  api.setToken('new-account');
+  release(response(200,{access_token:'old-session-rotation'}));
+  await renewal;
+  assert.equal(api.getToken(),'new-account');
 });
