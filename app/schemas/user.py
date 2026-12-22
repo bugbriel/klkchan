@@ -1,8 +1,6 @@
-from datetime import datetime
-
 from pydantic import BaseModel, EmailStr, Field
 
-from app.schemas.common import ORM
+from app.schemas.common import ORM, UtcDatetime
 
 USERNAME_RE = r"^[a-zA-Z0-9_]{3,24}$"
 
@@ -25,7 +23,7 @@ class UserOut(ORM):
     display_name: str | None = None
     bio: str | None = None
     avatar_url: str | None = None
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class UserProfile(UserOut):

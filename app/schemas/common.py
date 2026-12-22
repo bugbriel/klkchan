@@ -1,6 +1,18 @@
-from typing import Literal
+from datetime import datetime, timezone
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict
+
+
+def _as_utc(value: datetime) -> datetime:
+    # SQLite devuelve fechas sin zona (guardadas en UTC); Postgres, en la zona de la sesión.
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+# Toda fecha que devuelve la API debe usar este tipo: siempre sale con su desfase UTC.
+UtcDatetime = Annotated[datetime, AfterValidator(_as_utc)]
 
 
 class ORM(BaseModel):

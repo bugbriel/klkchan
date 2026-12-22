@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, type AdminCommunity } from "@/lib/api";
+import { notifyCommunitiesChanged } from "@/lib/communities";
 
 type Filter = "all" | "active" | "archived";
 const FILTERS: { id: Filter; label: string }[] = [
@@ -49,6 +50,7 @@ export default function AdminCommunities() {
         return filter === "archived" ? next.filter(x => x.archived_at) : filter === "active" ? next.filter(x => !x.archived_at) : next;
       });
       setNotice(done); setAdding(null); setUsername("");
+      notifyCommunitiesChanged();
     } catch (e) { setError(e instanceof Error ? e.message : "No se pudo completar la acción"); }
     setBusy(null);
   }

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app import schemas as s
 from app.core.clock import utcnow
+from app.core.text import plain_title
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.services import audit, communities, moderation, sessions
 from app.services.report_state import close_open_reports
@@ -160,7 +161,7 @@ def audit_entries(db: Session, action: str | None, q: str | None, limit: int, of
             target_type=e.target_type,
             target_id=e.target_id,
             target_label=e.target_label,
-            detail=e.detail,
+            detail=plain_title(e.detail) if e.target_type == "post" else e.detail,
             created_at=e.created_at,
         )
         for e, actor in audit.list_entries(db, action, q, limit, offset)
@@ -257,7 +258,7 @@ def _content_out(db: Session, kind: str, row, slug: str, author: str | None) -> 
     return s.AdminContentOut(
         kind=kind, id=row.id, post_id=row.id if is_post else row.post_id, community=slug,
         author=None if row.is_anonymous else author, is_anonymous=row.is_anonymous,
-        text=(row.title if is_post else row.body)[:240], deleted=row.deleted,
+        text=(plain_title(row.title) if is_post else row.body)[:240], deleted=row.deleted,
         restorable=_restorable(db, kind, row.id, row.deleted), reports=_report_count(db, kind, row.id),
         created_at=row.created_at,
     )

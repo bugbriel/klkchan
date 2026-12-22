@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import BaseModel, Field
 
-from app.schemas.common import AuthorOut
+from app.schemas.common import AuthorOut, UtcDatetime
 
 
 class CommentCreate(BaseModel):
@@ -25,6 +23,6 @@ class CommentOut(BaseModel):
     author: AuthorOut
     score: int
     my_vote: int = 0
-    created_at: datetime
+    created_at: UtcDatetime
     edited: bool = False
     replies: list[CommentOut] = []

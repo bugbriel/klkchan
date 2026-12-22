@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, type Community } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useCommunitiesVersion } from "@/lib/communities";
 
 export function communityColor(slug: string) {
   let h = 0;
@@ -17,12 +18,13 @@ export function CommunityAvatar({ slug, size = 24 }: { slug: string; size?: numb
 export default function MyCommunities() {
   const { user } = useAuth();
   const [list, setList] = useState<Community[]>([]);
+  const version = useCommunitiesVersion();
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setList([]); return; }
     const controller = new AbortController();
-    api<Community[]>("/communities?mine=true&limit=30", { signal: controller.signal }).then(setList).catch(() => {});
+    api<Community[]>("/communities?mine=true&limit=30", { signal: controller.signal }).then((r) => { if (!controller.signal.aborted) setList(r); }).catch(() => {});
     return () => controller.abort();
-  }, [user]);
+  }, [user, version]);
   return (
     <section className="mt-5" aria-label="Mis comunidades">
       <h2 className="side-heading">Mis comunidades</h2>

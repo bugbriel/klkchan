@@ -1,4 +1,5 @@
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import BadRequest, Conflict, Forbidden, NotFound
@@ -161,7 +162,10 @@ def create_community(db: Session, user: User, data: CommunityCreate) -> Communit
 def join(db: Session, user: User, community: Community) -> None:
     if not get_membership(db, user, community.id):
         db.add(Membership(user_id=user.id, community_id=community.id))
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:  # doble clic: otra petición ya creó la membresía
+            db.rollback()
 
 
 def leave(db: Session, user: User, community: Community) -> None:

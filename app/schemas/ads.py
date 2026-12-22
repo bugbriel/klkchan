@@ -1,8 +1,9 @@
-from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, HttpUrl, field_validator, model_validator
+
+from app.schemas.common import UtcDatetime
 
 
 class Input(BaseModel):
@@ -65,8 +66,8 @@ class CampaignOut(BaseModel):
     image_url: str
     destination_url: str
     community_ids: list[int]
-    starts_at: datetime
-    ends_at: datetime
+    starts_at: UtcDatetime
+    ends_at: UtcDatetime
     budget_credits: int
     spent_credits: int
     status: Literal["draft", "pending", "approved", "paused", "rejected"]
@@ -98,7 +99,7 @@ class DeliveryOut(BaseModel):
     title: str
     image_url: str
     destination_url: str
-    expires_at: datetime
+    expires_at: UtcDatetime
 
 
 class ViewAttempt(Input):

@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+from app.core.text import plain_title
 from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Community, Post, User
@@ -72,7 +73,7 @@ def delete_post(db: Session, user: User, post_id: int) -> None:
         return  # ya estaba borrado: no registrar de nuevo ni volverlo restaurable
     p.deleted = True
     if p.author_id != user.id:
-        audit.record(db, user, "content.remove", "post", p.id, f"Publicación #{p.id}", p.title[:100])
+        audit.record(db, user, "content.remove", "post", p.id, f"Publicación #{p.id}", plain_title(p.title)[:100])
         close_open_reports(db, "post", p.id, "removed")
     # Lo que quita un moderador se puede restaurar; lo que borra su autor, no.
     image = p.image_url if p.author_id == user.id else None

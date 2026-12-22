@@ -1,6 +1,6 @@
-from datetime import datetime
-
 from pydantic import BaseModel, Field
+
+from app.schemas.common import UtcDatetime
 
 
 class DayCount(BaseModel):
@@ -29,9 +29,9 @@ class AdminUserOut(BaseModel):
     email: str
     display_name: str | None = None
     is_admin: bool
-    suspended_at: datetime | None = None
+    suspended_at: UtcDatetime | None = None
     suspended_reason: str | None = None
-    created_at: datetime
+    created_at: UtcDatetime
     karma: int = 0
     post_count: int = 0
     comment_count: int = 0
@@ -61,7 +61,7 @@ class AuditEntryOut(BaseModel):
     target_id: int | None = None
     target_label: str = ""
     detail: str = ""
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class AdminCommunityOut(BaseModel):
@@ -73,8 +73,8 @@ class AdminCommunityOut(BaseModel):
     post_count: int = 0
     moderators: list[str] = []
     founder: str | None = None
-    archived_at: datetime | None = None
-    created_at: datetime
+    archived_at: UtcDatetime | None = None
+    created_at: UtcDatetime
 
 
 class ModeratorIn(BaseModel):
@@ -92,7 +92,7 @@ class AdminContentOut(BaseModel):
     deleted: bool
     restorable: bool = False  # solo si lo eliminó el personal; lo que borró su autor no se restaura
     reports: int = 0
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class ContentActionIn(BaseModel):

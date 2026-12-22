@@ -3,6 +3,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.text import plain_title
 from app.core.clock import utcnow
 from app.core.errors import BadRequest, Conflict, Forbidden, NotFound
 from app import schemas as sch
@@ -162,7 +163,7 @@ def _context(db: Session, r: Report, slug: str) -> sch.ModReportOut:
         t = db.get(Post, r.target_id)
         if t:
             post_id, deleted = t.id, t.deleted
-            excerpt = t.title if not t.deleted else "[eliminado]"
+            excerpt = plain_title(t.title) if not t.deleted else "[eliminado]"
     else:
         t = db.get(Comment, r.target_id)
         if t:

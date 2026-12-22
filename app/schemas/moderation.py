@@ -1,9 +1,8 @@
-from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.common import ORM
+from app.schemas.common import ORM, UtcDatetime
 
 
 class ReportCreate(BaseModel):
@@ -16,7 +15,7 @@ class ReportOut(ORM):
     target_id: int
     reason: str
     status: str
-    created_at: datetime
+    created_at: UtcDatetime
 
 
 class ModReportOut(ReportOut):

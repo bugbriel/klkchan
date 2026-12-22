@@ -106,6 +106,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
   if (init.form) body = new URLSearchParams(init.form);
   const res = await fetch(`${API}${path}`, { ...init, headers, body, credentials: "include" });
   if (init.signal?.aborted) throw new DOMException("Cancelada", "AbortError");
+  syncClock(res.headers?.get("Date"));
   if (res.status === 401 && token && !publicAuth) {
     if (!retried) {
       try {
@@ -133,10 +134,18 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
 
 export const mediaUrl = (u: string | null) => (u && u.startsWith("/media/") ? `${API_ORIGIN}${u}` : u);
 
+// Si el reloj del equipo va mal, "hace…" se calcula con la hora del servidor (cabecera Date).
+let clockSkew = 0;
+export function syncClock(serverDate: string | null | undefined) {
+  const skew = Date.parse(serverDate ?? "") - Date.now();
+  // Diferencias de menos de 30 s son latencia o redondeo de la cabecera.
+  if (Number.isFinite(skew)) clockSkew = Math.abs(skew) > 30000 ? skew : 0;
+}
+
 export function timeAgo(iso: string): string {
   const parsed = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : iso + "Z").getTime();
   if (!Number.isFinite(parsed)) return "fecha desconocida";
-  const s = Math.max(1, (Date.now() - parsed) / 1000);
+  const s = Math.max(1, (Date.now() + clockSkew - parsed) / 1000);
   const t: [number, string][] = [[60, "s"], [3600, "min"], [86400, "h"], [2592000, "d"], [31536000, "mes"], [Infinity, "a"]];
   const div = [1, 60, 3600, 86400, 2592000, 31536000];
   const i = t.findIndex(([lim]) => s < lim);

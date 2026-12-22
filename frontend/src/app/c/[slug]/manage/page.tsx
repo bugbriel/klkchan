@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, type Community, type CommunityTeam } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { notifyCommunitiesChanged } from "@/lib/communities";
 
 export default function ManageCommunity() {
   const { slug } = useParams<{ slug: string }>();
@@ -29,7 +30,7 @@ export default function ManageCommunity() {
 
   async function run(fn: () => Promise<void>, ok: string) {
     setBusy(true); setError(""); setNotice("");
-    try { await fn(); setNotice(ok); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo completar la acción"); }
+    try { await fn(); setNotice(ok); notifyCommunitiesChanged(); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo completar la acción"); }
     setBusy(false);
   }
 

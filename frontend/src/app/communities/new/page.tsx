@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, type Community } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { notifyCommunitiesChanged } from "@/lib/communities";
 
 export default function NewCommunity() {
   const { user, ready } = useAuth();
@@ -16,6 +17,7 @@ export default function NewCommunity() {
     e.preventDefault(); setErr("");
     try {
       const c = await api<Community>("/communities", { method: "POST", json: f });
+      notifyCommunitiesChanged();
       router.push(`/c/${c.slug}`);
     } catch (e) { setErr((e as Error).message); }
   }

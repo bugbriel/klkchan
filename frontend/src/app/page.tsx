@@ -3,11 +3,13 @@ import Link from "next/link";
 import { useState } from "react";
 import Feed from "@/components/Feed";
 import { useAuth } from "@/lib/auth";
+import { useCommunitiesVersion } from "@/lib/communities";
 import Icon from "@/components/Icon";
 
 export default function Home() {
   const { user } = useAuth();
   const [mine, setMine] = useState(false);
+  const version = useCommunitiesVersion();
 
   return (
     <div>
@@ -26,7 +28,7 @@ export default function Home() {
         </div>
       )}
       <Feed
-        key={user && mine ? "home" : "public"}
+        key={user && mine ? `home-${version}` : "public"}
         path={user && mine ? "/timelines/home" : "/timelines/public"}
         defaultSort={user && mine ? "hot" : "new"}
         empty={

@@ -1,3 +1,4 @@
+from app.services import communities
 from tests.helpers import API, make_post, signup
 
 
@@ -47,3 +48,25 @@ def test_anonymity_can_be_disabled_per_community(client):
         f"{API}/communities/sin-anonimos/posts", headers=h, json={"title": "Prueba", "is_anonymous": True}
     )
     assert r.status_code == 400
+
+
+def test_join_and_leave_are_idempotent_and_update_list_counts(client, monkeypatch):
+    h = signup(client, "repetido")
+    url = f"{API}/communities/el-coro"
+
+    def listed(query=""):
+        rows = client.get(f"{API}/communities?limit=100{query}", headers=h).json()
+        return next((c for c in rows if c["slug"] == "el-coro"), None)
+
+    assert client.post(f"{url}/join", headers=h).status_code == 204
+    assert client.post(f"{url}/join", headers=h).status_code == 204
+    assert listed()["member_count"] == 1 and listed("&mine=true")["is_member"] is True
+
+    # Carrera de doble clic: la segunda petición aún no ve la membresía.
+    with monkeypatch.context() as m:
+        m.setattr(communities, "get_membership", lambda *a: None)
+        assert client.post(f"{url}/join", headers=h).status_code == 204
+
+    assert client.delete(f"{url}/join", headers=h).status_code == 204
+    assert client.delete(f"{url}/join", headers=h).status_code == 204
+    assert listed()["member_count"] == 0 and listed("&mine=true") is None

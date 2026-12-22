@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, type Community } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useCommunitiesVersion } from "@/lib/communities";
 
 const RULES = [
   "Respeto ante todo: sin insultos ni acoso.",
@@ -14,9 +15,16 @@ const RULES = [
 export default function CommunityAbout({ slug }: { slug: string }) {
   const { user, ready } = useAuth();
   const [c, setC] = useState<Community | null>(null);
-  const load = useCallback(() => { api<Community>(`/communities/${slug}`).then(setC).catch(() => setC(null)); }, [slug]);
-  useEffect(() => { if (ready) load(); }, [ready, load, user]);
-  if (!c) return null;
+  const version = useCommunitiesVersion();
+  useEffect(() => {
+    if (!ready) return;
+    const controller = new AbortController();
+    api<Community>(`/communities/${slug}`, { signal: controller.signal })
+      .then((r) => { if (!controller.signal.aborted) setC(r); })
+      .catch(() => { if (!controller.signal.aborted) setC(null); });
+    return () => controller.abort();
+  }, [slug, ready, user, version]);
+  if (!c || c.slug !== slug.toLowerCase()) return null;
   return (
     <>
       <section className="trend-panel" aria-label={`Acerca de c/${c.slug}`}>

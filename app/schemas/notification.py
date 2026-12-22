@@ -1,6 +1,4 @@
-from datetime import datetime
-
-from app.schemas.common import ORM
+from app.schemas.common import ORM, UtcDatetime
 
 
 class NotificationOut(ORM):
@@ -9,4 +7,4 @@ class NotificationOut(ORM):
     post_id: int
     comment_id: int | None
     read: bool
-    created_at: datetime
+    created_at: UtcDatetime

@@ -255,6 +255,8 @@ button:disabled { cursor: wait; }
 .md-pre { overflow-x: auto; border-radius: 8px; background: var(--hover); padding: 10px 12px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
 .md-quote { border-left: 3px solid var(--color-line); padding-left: 12px; color: var(--color-muted); white-space: pre-wrap; }
 .md-list { padding-left: 22px; list-style: disc; }
+.md-ordered { list-style: decimal; }
+.md-heading { font-weight: 800; font-size: 1.1em; }
 .md-link { color: var(--color-blue); text-decoration: underline; }
 .md p { white-space: pre-wrap; }
 @media (max-width: 1023px) { .post-card { grid-template-columns: 40px minmax(0, 1fr); padding-right: 12px; } .post-compact { grid-template-columns: 40px 60px minmax(0, 1fr); } .post-thumb { width: 60px; height: 52px; } }
