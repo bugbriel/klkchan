@@ -4,6 +4,7 @@ import "./globals.css";
 import { SITE_URL } from "@/lib/site";
 import { AuthProvider } from "@/lib/auth";
 import Shell from "@/components/Shell";
+import UpdateNotice from "@/components/UpdateNotice";
 import { NotificationsProvider } from "@/lib/notifications";
 import { PrefsProvider, THEME_SCRIPT } from "@/lib/prefs";
 
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PrefsProvider>
           <AuthProvider>
             <NotificationsProvider><Shell>{children}</Shell></NotificationsProvider>
+            <UpdateNotice />
           </AuthProvider>
         </PrefsProvider>
       </body>
