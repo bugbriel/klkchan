@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { formatTitle, plainTitle } from "@/lib/title";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { api, mediaUrl, timeAgo, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { usePrefs } from "@/lib/prefs";
@@ -28,6 +29,15 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
   const [saved, setSaved] = useState(!!post.saved);
   const [shareStatus, setShareStatus] = useState("");
   const [shareUrl, setShareUrl] = useState("");
+  const router = useRouter();
+
+  // En las listas, tocar cualquier parte libre de la tarjeta abre la publicación.
+  function openPost(e: MouseEvent<HTMLElement>) {
+    if (full || e.defaultPrevented || (e.target as HTMLElement).closest("a, button, input, label, .post-rail")) return;
+    if (window.getSelection()?.toString()) return; // está seleccionando texto
+    if (e.ctrlKey || e.metaKey) window.open(`/post/${post.id}`, "_blank", "noopener");
+    else router.push(`/post/${post.id}`);
+  }
 
   async function share() {
     const url = new URL(`/post/${post.id}`, window.location.origin).href;
@@ -49,7 +59,7 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
   }
 
   return (
-    <article className={`post-card ${full ? "post-full" : ""} ${compact ? "post-compact" : ""}`} data-post-id={post.id} tabIndex={-1}>
+    <article className={`post-card ${full ? "post-full" : ""} ${compact ? "post-compact" : ""}`} data-post-id={post.id} tabIndex={-1} onClick={openPost}>
       <div className="post-rail">
         <VoteButtons kind="posts" id={post.id} score={post.score} myVote={post.my_vote} />
       </div>
@@ -88,10 +98,17 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
             ? <Markdown text={post.body} className="post-body" />
             : <div className="post-body post-preview"><Markdown text={post.body} /></div>
         )}
-        {!compact && img && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt="Imagen de la publicación" className="post-image" loading="lazy" />
-        )}
+        {!compact && img && (full ? (
+          <a href={img} target="_blank" rel="noopener noreferrer" aria-label="Ver la imagen completa">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={img} alt="Imagen de la publicación" className="post-image" />
+          </a>
+        ) : (
+          <Link href={`/post/${post.id}`} className="block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={img} alt={`Abrir publicación: ${plainTitle(post.title)}`} className="post-image" loading="lazy" />
+          </Link>
+        ))}
         <div className="post-actions">
           <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{post.comment_count} comentarios</span></Link>
           <button onClick={share} className="post-action"><Icon name="share" />Compartir</button>
