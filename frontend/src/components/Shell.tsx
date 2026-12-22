@@ -8,6 +8,7 @@ import Icon, { type IconName } from "./Icon";
 import SearchBox from "./SearchBox";
 import CommunityAbout from "./CommunityAbout";
 import MyCommunities from "./MyCommunities";
+import PolicyLinks from "./PolicyLinks";
 import { usePrefs } from "@/lib/prefs";
 import ProfileMenu from "./ProfileMenu";
 import SiteBanner from "./SiteBanner";
@@ -88,6 +89,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             )}
           </ul>
           {ready && user && <MyCommunities />}
+          <PolicyLinks path={path} />
           </div>
         </nav>
         <main id="main-content" className="min-w-0"><SiteBanner />{children}</main>
@@ -96,6 +98,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </aside>
       </div>
 
+      <div className="mobile-policy-links"><PolicyLinks path={path} /></div>
       <nav aria-label="Navegación móvil" className="mobile-nav">
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className="nav-item">

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -25,6 +26,7 @@ export default function ForYou() {
   return (
     <div>
       <div className="panel mb-4 text-sm">
+        <p className="mb-2"><Link href="/privacy#lectura" className="underline">Qué guardamos y para qué</Link></p>
         {on ? (
           <p>Esta pestaña se ordena según cuánto tiempo miras cada publicación.{" "}
             <button onClick={() => toggle(false)} className="font-bold underline">Desactivar</button>{" · "}

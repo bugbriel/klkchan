@@ -339,3 +339,22 @@ a.stat-card:hover { border-color: var(--color-red); }
   .feed-bar .feed-tabs button svg { display: none; }
   .view-toggle button { padding: 6px; }
 }
+
+/* Documentos públicos y navegación de políticas */
+.policy-links { margin-top: 1.25rem; }
+.policy-links .nav-item { padding-block: .6rem; }
+.mobile-policy-links { display: none; }
+.policy-page { padding: clamp(20px, 4vw, 36px); overflow-wrap: anywhere; }
+.policy-eyebrow { color: var(--color-red); font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+html[data-theme="dark"] .policy-eyebrow, html[data-theme="dark"] .policy-links .nav-item[aria-current="page"] { color: #ff8d9c; }
+.policy-page h1 { margin-top: .4rem; font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.15; font-weight: 800; }
+.policy-meta { margin-top: .75rem; color: var(--color-muted); font-size: .875rem; }
+.policy-draft { margin-top: 1.5rem; border-left: 4px solid var(--color-red); border-radius: 4px; background: var(--accent-soft); padding: 1rem; }
+.policy-index { margin-top: 1.75rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: 10px; }
+.policy-index h2, .policy-section h2 { font-size: 1.15rem; font-weight: 800; }
+.policy-index ol { list-style: decimal; padding-left: 1.4rem; margin-top: .5rem; }
+.policy-index li { padding: .25rem 0; }
+.policy-index a { color: var(--color-blue); text-decoration: underline; }
+.policy-section { margin-top: 2rem; scroll-margin-top: 1rem; }
+.policy-section p { margin-top: .6rem; line-height: 1.7; }
+@media (max-width: 1023px) { .mobile-policy-links { display: block; margin-top: 2rem; border-top: 1px solid var(--color-line); } .mobile-policy-links .policy-links ul { display: flex; flex-wrap: wrap; } }

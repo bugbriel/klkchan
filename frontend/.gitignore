@@ -6,6 +6,7 @@ next-env.d.ts
 .next-ads-test/
 .next-auth-test/
 .next-qa-local/
+.next-policies-test/
 test-results/
 playwright-report/
 qa-artifacts/
