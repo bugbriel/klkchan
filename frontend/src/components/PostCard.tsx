@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { formatTitle, plainTitle } from "@/lib/title";
 import { useState } from "react";
 import { api, mediaUrl, timeAgo, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -32,7 +33,7 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
     const url = new URL(`/post/${post.id}`, window.location.origin).href;
     setShareStatus(""); setShareUrl("");
     if (navigator.share) {
-      try { await navigator.share({ title: post.title, url }); return; }
+      try { await navigator.share({ title: plainTitle(post.title), url }); return; }
       catch (error) { if (error instanceof Error && error.name === "AbortError") return; }
     }
     try { await navigator.clipboard.writeText(url); setShareStatus("Enlace copiado"); }
@@ -68,7 +69,7 @@ export default function PostCard({ post, full = false }: { post: Post; full?: bo
           <time dateTime={post.created_at}>· {timeAgo(post.created_at)}</time>
         </div>
         <h2 className="post-title">
-          {full ? post.title : <Link href={`/post/${post.id}`} className="hover:text-red">{post.title}</Link>}
+          {full ? formatTitle(post.title) : <Link href={`/post/${post.id}`} className="hover:text-red">{formatTitle(post.title)}</Link>}
         </h2>
         {post.tags.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1.5">

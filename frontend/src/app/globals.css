@@ -190,6 +190,7 @@ button:disabled { cursor: wait; }
 .post-card:hover { border-color: var(--color-muted); }
 .post-card:focus-visible, .post-card:focus { outline: 2px solid var(--color-red); outline-offset: 2px; }
 .post-card h2.post-title { font-size: 19px; font-weight: 700; line-height: 1.3; margin-top: 4px; }
+.post-title strong { font-weight: 900; }
 .post-rail { display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
 .post-full { cursor: auto; }
 .community-chip { font-weight: 700; color: var(--color-ink); }

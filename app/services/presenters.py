@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from app import schemas as s
 from app.core.security import pseudonym
-from app.core.text import plain_title
 from app.models import Comment, Community, Post, User
 from app.services import communities as community_service
 from app.services.reputation import user_stats
@@ -27,7 +26,7 @@ def post_out(db: Session, post: Post, viewer: User | None) -> s.PostOut:
     return s.PostOut(
         id=post.id,
         community=post.community.slug,
-        title="[eliminado]" if post.deleted else plain_title(post.title),
+        title="[eliminado]" if post.deleted else post.title,
         body="" if post.deleted else post.body,
         kind=post.kind,
         url=None if post.deleted else post.url,

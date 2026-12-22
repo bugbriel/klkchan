@@ -23,12 +23,9 @@ def test_plain_title(raw, expected):
     assert plain_title(raw) == expected
 
 
-def test_title_is_cleaned_on_create_and_edit():
-    assert s.PostCreate(title="**Hola mundo**").title == "Hola mundo"
-    assert s.PostUpdate(title="# Otro titulo").title == "Otro titulo"
-    assert s.PostUpdate().title is None
-    with pytest.raises(ValueError):
-        s.PostCreate(title="**ab**")
+def test_post_title_keeps_its_format():
+    """La web aplica el formato: el API guarda lo que escribió el autor."""
+    assert s.PostCreate(title="**Hola mundo**").title == "**Hola mundo**"
 
 
 @pytest.mark.parametrize("value", [
