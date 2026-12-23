@@ -10,8 +10,16 @@ _EMPHASIS = [
     re.compile(r"(?<![\w*.])\*(?![\s*./])([^*\n]+?)(?<![\s*./])\*(?![\w*])"),
 ]
 _HEADING = re.compile(r"^\s*#{1,6}\s+")
-# Mismas reglas que frontend/src/lib/spoiler.ts: ||texto|| o >!texto!<
+# Mismas reglas que frontend/src/lib/markdown-parse.ts: ||texto|| o >!texto!<
 _SPOILER = re.compile(r"\|\|(?!\s)[\s\S]+?(?<!\s)\|\||>!(?!\s)[\s\S]+?(?<!\s)!<")
+
+
+_ESCAPE = re.compile(r"\\([\\`*_~|#>\-.)\[<!])")
+
+
+def unescape(text: str) -> str:
+    """Quita las barras con las que el editor marca un símbolo como texto normal."""
+    return _ESCAPE.sub(r"\1", text)
 
 
 def hide_spoilers(text: str) -> str:

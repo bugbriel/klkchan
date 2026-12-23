@@ -1,4 +1,4 @@
-import { hideSpoilers } from "./spoiler";
+import { plainText } from "./markdown-parse";
 
 // Direcciones para el código que corre en el servidor (metadatos y sitemap).
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -17,12 +17,6 @@ export async function publicApi<T>(path: string): Promise<T | null> {
 
 /** Resumen de una línea, sin símbolos de Markdown. */
 export function excerpt(body: string, max = 160): string {
-  const text = hideSpoilers(body)
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/https?:\/\/\S+/g, "")
-    .replace(/^\s*(#{1,6}|>|[-*]|\d+[.)])\s+/gm, "")
-    .replace(/\*\*|__|~~|`|\*/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  const text = plainText(body).replace(/\s+/g, " ").trim();
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }

@@ -16,6 +16,6 @@ def test_hidden_text_does_not_leak_into_tags_or_notifications(client):
     beto = signup(client, "beto_oculta")
     post = make_post(client, ana, body="Vean #cine ||muere #thanos|| >!y #loki!<")
     assert post["tags"] == ["cine"]
-    client.post(f"{API}/posts/{post['id']}/comments", headers=beto, json={"body": "al final ||gana el villano||"})
+    client.post(f"{API}/posts/{post['id']}/comments", headers=beto, json={"body": "al final (2\\*3) ||gana el villano||"})
     notice = client.get(f"{API}/notifications", headers=ana).json()[0]
-    assert notice["excerpt"] == "al final [spoiler]"
+    assert notice["excerpt"] == "al final (2*3) [spoiler]"

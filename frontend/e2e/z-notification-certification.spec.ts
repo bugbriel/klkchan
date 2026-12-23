@@ -33,12 +33,12 @@ test("anonymous notifications expose no actor in API, page, panel or accessible 
   await start(page, owner);
   const main = page.locator("main");
   await main.getByRole("button", { name: "No leídas" }).click();
-  await expect(main.getByRole("button", { name: /Comentaron tu publicación/ })).toBeVisible();
+  await expect(main.getByRole("button", { name: /Comentaron tu publicación/ })).toHaveCount(1); // espera a que cargue el filtro
   expect((await main.innerText()).toLowerCase()).not.toContain("viewer_qa");
   await page.getByRole("button", { name: /Notificaciones, 1 sin leer/ }).click();
   const panel = page.locator("#notification-panel");
   await panel.getByRole("button", { name: "No leídas" }).click();
-  await expect(panel.getByRole("button", { name: /Comentaron tu publicación/ })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Comentaron tu publicación/ })).toHaveCount(1); // espera a que cargue el filtro
   expect((await panel.innerText()).toLowerCase()).not.toContain("viewer_qa");
   expect((await panel.evaluate(el => el.outerHTML)).toLowerCase()).not.toContain("viewer_qa");
 });

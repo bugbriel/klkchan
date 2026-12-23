@@ -34,7 +34,7 @@ export function CommentForm({
 
   return (
     <form onSubmit={submit} className="space-y-2">
-      <TextEditor label={parentId ? "Respuesta" : "Comentario"} hideLabel rows={parentId ? 2 : 3} required maxLength={10000} autoFocus={autoFocus}
+      <TextEditor label={parentId ? "Respuesta" : "Comentario"} hideLabel rows={parentId ? 2 : 3} maxLength={10000} autoFocus={autoFocus}
         placeholder={parentId ? "Escribe tu respuesta…" : "¿Qué opinas?"} value={body} onChange={setBody} />
       <div className="flex flex-wrap items-center gap-3">
         <button className="btn btn-red" disabled={busy || !body.trim()}>{parentId ? "Responder" : "Comentar"}</button>

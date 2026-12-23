@@ -7,10 +7,21 @@ async function signIn(page: Page) {
   const { access_token } = await response.json() as { access_token: string };
   await page.addInitScript(token => localStorage.setItem("klk_token", token), access_token);
 }
-const select = (area: Locator, word: string) => area.evaluate((el: HTMLTextAreaElement, text) => {
-  const start = el.value.indexOf(text);
-  el.focus(); el.setSelectionRange(start, start + text.length);
-}, word);
+// Selecciona una palabra dentro del editor visual, como lo haría el usuario arrastrando.
+const select = async (area: Locator, word: string) => {
+  await area.evaluate((el, text) => {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const start = node.textContent!.indexOf(text);
+      if (start < 0) continue;
+      (el as HTMLElement).focus();
+      getSelection()!.setBaseAndExtent(node, start, node, start + text.length);
+      return;
+    }
+    throw new Error(`No está: ${text}`);
+  }, word);
+  await area.page().waitForTimeout(100); // el editor recoge la selección en el siguiente ciclo
+};
 
 test("toolbar formats text and spoilers stay hidden until asked", async ({ page }, info) => {
   await signIn(page);
@@ -26,13 +37,11 @@ test("toolbar formats text and spoilers stay hidden until asked", async ({ page 
   await page.getByRole("button", { name: "Negrita" }).click();
   await select(body, "gana al final");
   await page.getByRole("button", { name: "Ocultar como spoiler" }).click();
-  await expect(body).toHaveValue("El **villano** ||gana al final||");
-
-  await page.getByRole("button", { name: "Vista previa" }).click();
-  await expect(main.locator("strong", { hasText: "villano" })).toBeVisible();
-  await expect(main.getByRole("button", { name: /Spoiler: pulsa/ })).toBeVisible();
+  // Se ve el resultado mientras se escribe, sin símbolos.
+  await expect(body.locator("strong", { hasText: "villano" })).toBeVisible();
+  await expect(body.locator("[data-spoiler]", { hasText: "gana al final" })).toBeVisible();
+  await expect(body).toHaveText("El villano gana al final");
   await page.screenshot({ path: info.outputPath("editor.png") });
-  await page.getByRole("button", { name: "Seguir editando" }).click();
 
   await page.getByLabel("Marcar como spoiler").check();
   await page.getByRole("button", { name: "Publicar", exact: true }).last().click();
@@ -59,6 +68,7 @@ test("toolbar formats text and spoilers stay hidden until asked", async ({ page 
   await select(comment, "muere el héroe");
   await page.getByRole("button", { name: "Ocultar como spoiler" }).click();
   await page.getByRole("button", { name: "Comentar", exact: true }).click();
+  await expect(comment).toHaveText(""); // el cuadro se vacía al publicar
   await expect(main.locator("li").getByRole("button", { name: /Spoiler: pulsa/ })).toBeVisible();
   await expect(main.getByText("muere el héroe")).toBeHidden();
   await page.setViewportSize({ width: 375, height: 812 });
@@ -87,4 +97,33 @@ test("a spoiler image stays blurred and cannot be opened until revealed", async 
   await cover.click();
   await expect(page.locator(".spoiler-blur")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ver la imagen completa" })).toBeVisible();
+});
+
+test("typing shortcuts apply the format and editing keeps it", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/submit?c=noticias");
+  const body = page.getByRole("textbox", { name: "Texto" });
+  await expect(body).toBeVisible(); // el editor aparece cuando la página ya responde
+  await page.getByLabel("Título").fill("Atajos del editor");
+  await body.click();
+  await page.keyboard.type("Muy **fuerte** y ||secreto|| con 2 * 3");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("- uno");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("dos");
+  await expect(body.locator("strong")).toHaveText("fuerte");
+  await expect(body.locator("li")).toHaveCount(2);
+  await expect(body).not.toContainText("**");
+  await page.getByRole("button", { name: "Publicar", exact: true }).last().click();
+  await expect(page).toHaveURL(/\/post\/\d+$/);
+  const published = page.locator("main .post-body").first();
+  await expect(published.locator("strong")).toHaveText("fuerte");
+  await expect(published.locator("li")).toHaveCount(2);
+  await expect(published).toContainText("2 * 3");
+
+  await page.getByRole("button", { name: /Editar/ }).click();
+  const editing = page.getByRole("textbox", { name: "Texto" });
+  await expect(editing.locator("strong")).toHaveText("fuerte");
+  await expect(editing.locator("[data-spoiler]")).toHaveText("secreto");
+  await expect(editing.locator("li")).toHaveCount(2);
 });

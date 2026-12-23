@@ -2,7 +2,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFound
-from app.core.text import hide_spoilers, plain_title
+from app.core.text import hide_spoilers, plain_title, unescape
 from app.models import Comment, Notification, Post, User
 from app.schemas.notification import NotificationOut
 
@@ -73,7 +73,7 @@ def with_context(db: Session, rows: list[Notification]) -> list[NotificationOut]
     for n in rows:
         item = NotificationOut.model_validate(n)
         item.post_title = plain_title(titles.get(n.post_id, ""))
-        text = " ".join(hide_spoilers(bodies.get(n.comment_id, "")).split())
+        text = " ".join(unescape(hide_spoilers(bodies.get(n.comment_id, ""))).split())
         item.excerpt = text if len(text) <= 100 else text[:99].rstrip() + "…"
         result.append(item)
     return result

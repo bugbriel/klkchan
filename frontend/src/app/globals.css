@@ -368,6 +368,13 @@ html[data-theme="dark"] .policy-eyebrow, html[data-theme="dark"] .policy-links .
 .editor-tool { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 700; color: var(--color-muted); }
 .editor-tool:hover { background: var(--hover); color: var(--color-ink); }
 .editor-tool:disabled { opacity: .4; cursor: default; }
+.editor-tool[aria-pressed="true"] { background: var(--accent-soft); color: var(--color-red); }
+.editor-box { position: relative; }
+.editor-box:focus-within { border-color: var(--color-blue); box-shadow: 0 0 0 1px var(--color-blue); }
+.editor-input { max-height: 60vh; overflow-y: auto; outline: none; font-weight: 400; }
+.editor-input .spoiler { background: color-mix(in srgb, var(--color-muted) 30%, transparent); }
+.editor-placeholder { position: absolute; color: var(--color-muted); pointer-events: none; }
+.md-quote > * + * { margin-top: .6em; }
 .spoiler { border-radius: 4px; padding: 0 2px; background: var(--hover); }
 .spoiler-hidden { background: var(--color-muted); cursor: pointer; user-select: none; }
 .spoiler-hidden > span { visibility: hidden; }
