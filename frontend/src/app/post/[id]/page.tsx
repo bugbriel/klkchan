@@ -30,7 +30,7 @@ export default function PostPage() {
       setAllowAnon(c.allow_anonymous);
     } catch { setMissing(true); }
   }, [id]);
-  useEffect(() => { if (ready) load(); }, [ready, load, user]);
+  useEffect(() => { if (ready) load(); }, [ready, load, user?.id]);
   useEffect(() => {
     if (!commentsLoaded) return;
     const hash = window.location.hash;

@@ -68,11 +68,12 @@ test("all displayed routes work, and admin review is shown only to admin", async
   const trigger = page.getByRole("button", { name: "Menú de perfil de admin_qa" });
   const actions = [
     ["Mi perfil", "/u/admin_qa"],
+    ["Editar perfil", "/u/admin_qa?editar=1"],
     ["Mis publicaciones", "/u/admin_qa#publicaciones"],
     ["Notificaciones", "/notifications"],
     ["KLKCHAN Ads", "/ads"],
     ["Cambiar contraseña", "/change-password"],
-    ["Revisar campañas", "/ads/review"],
+    ["Panel de administración", "/admin"],
   ];
   for (const [label, path] of actions) {
     const response = await request.get(`http://localhost:3100${path.split("#")[0]}`);
@@ -103,7 +104,7 @@ test("keyboard and accessible semantics cover open, traversal, close and focus",
   const outline = await close.evaluate(el => ({ style: getComputedStyle(el).outlineStyle, width: parseFloat(getComputedStyle(el).outlineWidth) }));
   expect(outline.style).not.toBe("none"); expect(outline.width).toBeGreaterThan(0);
   await page.screenshot({ path: info.outputPath("keyboard-focus.png") });
-  const ordered = [page.locator(".profile-summary"), page.getByRole("link", { name: "Mi perfil", exact: true }), page.getByRole("link", { name: "Mis publicaciones" }), page.locator("#profile-panel").getByRole("link", { name: "Notificaciones" }), page.getByRole("link", { name: "KLKCHAN Ads" }), page.getByRole("link", { name: "Cambiar contraseña" }), page.getByRole("button", { name: "Cerrar sesión" })];
+  const ordered = [page.locator(".profile-summary"), page.getByRole("link", { name: "Mi perfil", exact: true }), page.getByRole("link", { name: "Editar perfil" }), page.getByRole("link", { name: "Mis publicaciones" }), page.locator("#profile-panel").getByRole("link", { name: "Guardados" }), page.locator("#profile-panel").getByRole("link", { name: "Notificaciones" }), page.getByRole("link", { name: "KLKCHAN Ads" }), page.getByRole("link", { name: "Cambiar contraseña" }), page.getByRole("button", { name: "Cerrar sesión" })];
   for (const item of ordered) { await page.keyboard.press("Tab"); await expect(item).toBeFocused(); }
   for (const item of [...ordered.slice(0, -1)].reverse()) { await page.keyboard.press("Shift+Tab"); await expect(item).toBeFocused(); }
   await page.keyboard.press("Shift+Tab"); await expect(close).toBeFocused();

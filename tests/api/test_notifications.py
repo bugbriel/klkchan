@@ -188,3 +188,13 @@ def test_concurrent_reads_are_idempotent(tmp_path):
     with Session() as db:
         assert notifications.unread_count(db, db.get(User, user_id)) == 1
     engine.dispose()
+
+
+def test_notifications_show_title_and_excerpt(client):
+    ana = signup(client, "ana")
+    beto = signup(client, "beto")
+    post = make_post(client, ana)
+    client.post(f"{API}/posts/{post['id']}/comments", headers=beto, json={"body": "me   gusta\nmucho " + "a" * 200})
+    n = client.get(f"{API}/notifications", headers=ana).json()[0]
+    assert n["post_title"] == post["title"]
+    assert n["excerpt"].startswith("me gusta mucho") and len(n["excerpt"]) <= 100

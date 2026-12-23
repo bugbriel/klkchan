@@ -8,3 +8,5 @@ class NotificationOut(ORM):
     comment_id: int | None
     read: bool
     created_at: UtcDatetime
+    post_title: str = ""
+    excerpt: str = ""

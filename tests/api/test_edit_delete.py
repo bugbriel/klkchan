@@ -29,3 +29,9 @@ def test_only_the_author_gets_edit_and_delete(client):
     assert client.delete(f"{API}/posts/{post['id']}", headers=ana).status_code == 204
     after = _get(client, f"/posts/{post['id']}", ana)
     assert (after["deleted"], after["is_mine"], after["can_delete"]) == (True, False, False)
+
+
+def test_titles_are_stored_without_extra_spaces(client):
+    ana = signup(client, "ana_titulo")
+    post = make_post(client, ana, title="  Elecciones   Argentina  2027 ")
+    assert post["title"] == "Elecciones Argentina 2027"

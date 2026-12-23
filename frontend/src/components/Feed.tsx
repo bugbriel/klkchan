@@ -36,7 +36,7 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
       setPosts(r); setMore(r.length === PAGE);
     }).catch(() => { if (!controller.signal.aborted && current === generation.current) setError(true); });
     return () => { controller.abort(); pageController.current?.abort(); generation.current++; };
-  }, [url, ready, user, retry]);
+  }, [url, ready, user?.id, retry]);
   async function loadMore() {
     if (!posts || loadingMore) return;
     const current = generation.current;

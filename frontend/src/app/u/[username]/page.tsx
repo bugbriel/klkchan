@@ -1,6 +1,6 @@
 "use client";
 import { plural } from "@/lib/plural";
-import { useParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Feed from "@/components/Feed";
 import ProfileEditor from "@/components/ProfileEditor";
@@ -14,6 +14,10 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [version, setVersion] = useState(0);
   const { user: me, refresh } = useAuth();
+  const router = useRouter();
+  const wantsEdit = useSearchParams().get("editar") === "1";
+  useEffect(() => { if (wantsEdit) setEditing(true); }, [wantsEdit]);
+  const closeEditor = () => { setEditing(false); if (wantsEdit) router.replace(`/u/${username}`, { scroll: false }); };
 
   useEffect(() => { api<User>(`/users/${username}`).then(setU).catch(() => setMissing(true)); }, [username, version]);
 
@@ -42,7 +46,7 @@ export default function Profile() {
           </p>
         )}
       </header>
-      {editing && me?.username === u.username && <ProfileEditor user={u} onSaved={() => { setVersion(v => v + 1); refresh(); }} onClose={() => setEditing(false)} />}
+      {editing && me?.username === u.username && <ProfileEditor user={u} onSaved={() => { setVersion(v => v + 1); refresh(); }} onClose={closeEditor} />}
       <section id="publicaciones" aria-label="Publicaciones"><Feed path={`/users/${username}/posts`} defaultSort="new" empty={<p className="font-bold">Aún no tiene publicaciones públicas.</p>} /></section>
     </div>
   );

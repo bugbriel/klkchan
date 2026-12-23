@@ -18,7 +18,8 @@ def list_notifications(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    return notifications.list_notifications(db, user, unread_only, limit, offset, before_id)
+    rows = notifications.list_notifications(db, user, unread_only, limit, offset, before_id)
+    return notifications.with_context(db, rows)
 
 
 @router.get("/unread-count")

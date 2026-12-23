@@ -2,7 +2,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFound
+from app.core.text import plain_title
 from app.models import Comment, Notification, Post, User
+from app.schemas.notification import NotificationOut
 
 
 def visible_notifications(user: User):
@@ -59,3 +61,19 @@ def mark_read(db: Session, user: User, notification_id: int) -> None:
         raise NotFound("Notificación no encontrada")
     n.read = True
     db.commit()
+
+
+def with_context(db: Session, rows: list[Notification]) -> list[NotificationOut]:
+    """Añade el título de la publicación y el comienzo del comentario."""
+    post_ids = {n.post_id for n in rows}
+    comment_ids = {n.comment_id for n in rows if n.comment_id}
+    titles = dict(db.execute(select(Post.id, Post.title).where(Post.id.in_(post_ids))).all())
+    bodies = dict(db.execute(select(Comment.id, Comment.body).where(Comment.id.in_(comment_ids))).all())
+    result = []
+    for n in rows:
+        item = NotificationOut.model_validate(n)
+        item.post_title = plain_title(titles.get(n.post_id, ""))
+        text = " ".join(bodies.get(n.comment_id, "").split())
+        item.excerpt = text if len(text) <= 100 else text[:99].rstrip() + "…"
+        result.append(item)
+    return result

@@ -22,7 +22,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     if (!getToken()) { setUser(null); setReady(true); return; }
     const started = revision.current;
-    try { const me = await api<User>("/users/me"); if (started === revision.current) setUser(me); }
+    try {
+      const me = await api<User>("/users/me");
+      // Si nada cambió se conserva el mismo objeto: así no se recarga lo que se está leyendo.
+      if (started === revision.current) setUser(prev => prev && JSON.stringify(prev) === JSON.stringify(me) ? prev : me);
+    }
     catch (e) { if (started === revision.current && e instanceof ApiError && e.status === 401) { setToken(null); setUser(null); } }
     if (started === revision.current) setReady(true);
   }, []);

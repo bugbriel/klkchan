@@ -11,12 +11,18 @@ def _is_http(v: str) -> bool:
     return v.lower().startswith(("http://", "https://"))
 
 
+def _one_line(v):
+    return " ".join(v.split()) if isinstance(v, str) else v
+
+
 class PostCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
     body: str = Field(default="", max_length=20000)
     url: str | None = Field(default=None, max_length=1000)
     image_url: str | None = Field(default=None, max_length=1000)
     is_anonymous: bool = False
+
+    _title = field_validator("title", mode="before")(_one_line)
 
     @field_validator("url")
     @classmethod
@@ -38,6 +44,8 @@ class PostUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=3, max_length=200)
     body: str | None = Field(default=None, max_length=20000)
+
+    _title = field_validator("title", mode="before")(_one_line)
 
 
 class PostOut(BaseModel):

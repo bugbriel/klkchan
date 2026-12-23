@@ -80,7 +80,7 @@ function NotificationsState({ children }: { children: React.ReactNode }) {
       finally { if (alive.current && version === revision.current) { active.current = null; setLoading(false); } }
     };
     const promise = run(); active.current = promise; return promise;
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     alive.current = true;
@@ -92,7 +92,7 @@ function NotificationsState({ children }: { children: React.ReactNode }) {
     const focus = () => { if (!document.hidden) void refresh(); };
     window.addEventListener("focus", focus); document.addEventListener("visibilitychange", focus); schedule();
     return () => { stopped = true; alive.current = false; cancelReads(); controllers.current.forEach(c => c.abort()); clearTimeout(timer); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", focus); };
-  }, [user, refresh]);
+  }, [user?.id, refresh]);
 
   const ensure = (unread: boolean) => {
     const index = unread ? 1 : 0;

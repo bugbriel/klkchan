@@ -7,7 +7,7 @@ async function login(page: Page, username: string, reveal = false) {
   await page.getByLabel("Contraseña", { exact: true }).fill(syntheticPassword);
   if (reveal) await page.getByRole("button", { name: "Mostrar contraseña", exact: true }).click();
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.locator("header").getByRole("link", { name: `@${username}` })).toBeVisible();
+  await expect(page.locator("header").getByRole("button", { name: `Menú de perfil de ${username}` })).toBeVisible();
 }
 
 test("login toggle preserves value and caret without submitting or making requests", async ({ page }) => {
@@ -22,6 +22,7 @@ test("login toggle preserves value and caret without submitting or making reques
   await input.focus();
   await input.evaluate((el: HTMLInputElement) => el.setSelectionRange(3, 7));
   const beforeIcon = await page.getByRole("button", { name: "Mostrar contraseña" }).locator("path").getAttribute("d");
+  await page.waitForLoadState("networkidle"); // deja terminar las precargas de la página
   let requests = 0;
   page.on("request", () => { requests++; });
   await page.getByRole("button", { name: "Mostrar contraseña" }).click();
@@ -98,13 +99,13 @@ test("real registration succeeds with a visible password", async ({ page }) => {
   await page.getByLabel("Contraseña", { exact: true }).fill("Registro-sintetico-42");
   await page.getByRole("button", { name: "Mostrar contraseña", exact: true }).click();
   await page.getByRole("button", { name: "Crear cuenta", exact: true }).click();
-  await expect(page.locator("header").getByRole("link", { name: "@password_qa_user" })).toBeVisible();
+  await expect(page.locator("header").getByRole("button", { name: "Menú de perfil de password_qa_user" })).toBeVisible();
 });
 
 test("change password fields are independent and hide on submit", async ({ page }) => {
   await login(page, "viewer_qa");
   await page.goto("/change-password");
-  await expect(page.locator("header").getByRole("link", { name: "@viewer_qa" })).toBeVisible();
+  await expect(page.locator("header").getByRole("button", { name: "Menú de perfil de viewer_qa" })).toBeVisible();
   const old = page.getByLabel("Contraseña actual", { exact: true });
   const next = page.getByLabel("Nueva contraseña", { exact: true });
   const confirm = page.getByLabel("Confirmar contraseña", { exact: true });

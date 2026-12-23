@@ -107,8 +107,10 @@ test("SIMULADA: texto largo, imagen, anonimato, teclado y compartir sin APIs nat
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Más votados" })).toHaveAttribute("aria-pressed", "true");
   expect(await page.getByRole("button", { name: "Más votados" }).evaluate(el => getComputedStyle(el).outlineStyle)).toBe("solid");
-  await page.keyboard.press("Tab");
-  await expect(card.getByRole("link", { name: "c/noticias" })).toBeFocused();
+  // Entre los filtros y la tarjeta están los botones de vista y de voto.
+  const community = card.getByRole("link", { name: "c/noticias" });
+  for (let i = 0; i < 6 && !await community.evaluate(el => el === document.activeElement); i++) await page.keyboard.press("Tab");
+  await expect(community).toBeFocused();
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   const actions = await card.getByRole("button", { name: "Compartir" }).boundingBox();
   const nav = await page.getByRole("navigation", { name: "Navegación móvil" }).boundingBox();
@@ -138,8 +140,8 @@ test("SIMULADA: sesión, voto, comunidades seguidas, paginación y acceso a noti
   await first.getByRole("button", { name: "Voto positivo" }).click();
   await expect(first.getByRole("button", { name: "Voto positivo" })).toHaveAttribute("aria-pressed", "true");
   await expect(first).toContainText("13");
-  await expect(page.getByRole("link", { name: "Notificaciones" })).toHaveAttribute("href", "/notifications");
-  await expect(page.getByRole("link", { name: "Notificaciones" })).toContainText("2");
+  const bell = page.getByRole("button", { name: "Notificaciones, 2 sin leer" });
+  await expect(bell).toContainText("2");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Ver más", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Siguiente página" })).toBeVisible();
@@ -149,6 +151,7 @@ test("SIMULADA: sesión, voto, comunidades seguidas, paginación y acceso a noti
   await home;
   await expect(page.getByRole("heading", { name: "Mi comunidad seguida" })).toBeVisible();
   await expect(page.getByRole("button", { name: "En tendencia", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("link", { name: "Notificaciones" }).click();
+  await bell.click();
+  await page.getByRole("link", { name: "Ver todas las notificaciones" }).click();
   await expect(page).toHaveURL("/notifications");
 });

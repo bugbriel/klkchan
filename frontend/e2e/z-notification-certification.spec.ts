@@ -113,6 +113,8 @@ test("logout aborts pending notifications and a new account never sees the old f
   expect((await request.post(`${origin}/notifications/read`, { headers: headers(actor) })).status()).toBe(204);
   await page.goto("/login");
   const login = async (name: string) => {
+    // "Entrar" en la cabecera solo sale con la página ya interactiva.
+    await expect(page.locator("header").getByRole("link", { name: "Entrar" })).toBeVisible();
     await page.getByLabel("Usuario o correo").fill(name);
     await page.getByLabel("Contraseña", { exact: true }).fill("QA-test-password-1");
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
@@ -176,12 +178,17 @@ test("polling pauses while hidden and resumes on visibility and focus", async ({
   await page.clock.runFor(90000);
   expect(counts).toBe(0);
   const resumed = page.waitForResponse(r => r.url().endsWith("/notifications/unread-count"));
+  const resumedList = page.waitForResponse(r => r.url().includes("/notifications?limit="));
   await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, value: false }); document.dispatchEvent(new Event("visibilitychange")); });
   await resumed;
+  // La lista puede llegar después del contador: mientras carga, otro "focus" se une a la misma petición.
+  await (await resumedList).finished();
+  await page.waitForTimeout(300);
   expect(counts).toBe(1);
   const focused = page.waitForResponse(r => r.url().endsWith("/notifications/unread-count"));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await focused;
+  await page.waitForTimeout(500);
   expect(counts).toBe(2);
   const nextPoll = page.waitForResponse(r => r.url().endsWith("/notifications/unread-count"));
   await page.clock.runFor(45000);

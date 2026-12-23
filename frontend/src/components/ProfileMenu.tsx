@@ -51,7 +51,7 @@ export default function ProfileMenu({ user, open, setOpen }: { user: User; open:
       <div className="profile-level"><span>{user.level}</span><strong>{user.karma} karma</strong></div>
       <dl className="profile-stats"><div><dt>Publicaciones</dt><dd>{user.post_count}</dd></div><div><dt>Comentarios</dt><dd>{user.comment_count}</dd></div><div><dt>Insignias</dt><dd>{user.badges.length}</dd></div></dl>
       <nav aria-label="Opciones de perfil">
-        <div className="profile-section"><p>MI CUENTA</p>{item(profile, "Mi perfil", "user")}{item(`${profile}#publicaciones`, "Mis publicaciones", "comment")}{user.badges.length > 0 && item(`${profile}#insignias`, "Mis insignias", "up")}</div>
+        <div className="profile-section"><p>MI CUENTA</p>{item(profile, "Mi perfil", "user")}{item(`${profile}?editar=1`, "Editar perfil", "key")}{item(`${profile}#publicaciones`, "Mis publicaciones", "comment")}{user.badges.length > 0 && item(`${profile}#insignias`, "Mis insignias", "up")}</div>
         <div className="profile-section"><p>MI ACTIVIDAD</p>{item("/saved", "Guardados", "bookmark")}{item("/notifications", "Notificaciones", "bell")}{item("/ads", "KLKCHAN Ads", "megaphone")}{user.is_admin ? item("/admin", "Panel de administración", "explore") : modOpen !== null && item("/admin/moderation", modOpen > 0 ? `Moderación (${modOpen})` : "Moderación", "flag")}</div>
         <div className="profile-section"><p>SEGURIDAD</p>{item("/change-password", "Cambiar contraseña", "key")}</div>
         <div className="profile-signout"><button type="button" className="profile-menu-item" onClick={() => { setOpen(false); void logout(); }}><Icon name="logout" />Cerrar sesión</button></div>
