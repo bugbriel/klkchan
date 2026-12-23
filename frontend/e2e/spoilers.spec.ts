@@ -1,0 +1,67 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const origin = "http://127.0.0.1:8100/api/v1";
+
+async function signIn(page: Page) {
+  const response = await page.request.post(`${origin}/auth/token`, { form: { username: "viewer_qa", password: "QA-test-password-1" }, headers: { "X-KLK-CSRF": "1" } });
+  const { access_token } = await response.json() as { access_token: string };
+  await page.addInitScript(token => localStorage.setItem("klk_token", token), access_token);
+}
+const select = (area: Locator, word: string) => area.evaluate((el: HTMLTextAreaElement, text) => {
+  const start = el.value.indexOf(text);
+  el.focus(); el.setSelectionRange(start, start + text.length);
+}, word);
+
+test("toolbar formats text and spoilers stay hidden until asked", async ({ page }, info) => {
+  await signIn(page);
+  await page.goto("/submit?c=noticias");
+  const main = page.locator("main");
+  const body = page.getByRole("textbox", { name: "Texto" });
+  await expect(main.getByRole("toolbar")).toBeVisible();
+  await expect(main).not.toContainText("**"); // la ayuda ya no enseña símbolos
+
+  await page.getByLabel("Título").fill("Final secreto de la película");
+  await body.fill("El villano gana al final");
+  await select(body, "villano");
+  await page.getByRole("button", { name: "Negrita" }).click();
+  await select(body, "gana al final");
+  await page.getByRole("button", { name: "Ocultar como spoiler" }).click();
+  await expect(body).toHaveValue("El **villano** ||gana al final||");
+
+  await page.getByRole("button", { name: "Vista previa" }).click();
+  await expect(main.locator("strong", { hasText: "villano" })).toBeVisible();
+  await expect(main.getByRole("button", { name: /Spoiler: pulsa/ })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("editor.png") });
+  await page.getByRole("button", { name: "Seguir editando" }).click();
+
+  await page.getByLabel("Marcar como spoiler").check();
+  await page.getByRole("button", { name: "Publicar", exact: true }).last().click();
+  await expect(page).toHaveURL(/\/post\/\d+$/);
+  const cover = page.getByRole("button", { name: "Ver spoiler" });
+  await expect(cover).toBeVisible();
+  await expect(main.getByRole("button", { name: /Spoiler: pulsa/ })).toHaveCount(0); // tapado por completo
+  await page.screenshot({ path: info.outputPath("covered.png") });
+  await cover.click();
+  const hidden = main.getByRole("button", { name: /Spoiler: pulsa/ });
+  await expect(main.getByText("gana al final")).toBeHidden();
+  await hidden.click();
+  await expect(main.getByText("gana al final")).toBeVisible();
+
+  // En las listas, revelar no abre la publicación.
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ver spoiler" }).first().click();
+  await expect(page).toHaveURL("http://localhost:3100/");
+
+  // Los comentarios tienen el mismo editor.
+  await page.getByRole("link", { name: "Final secreto de la película" }).first().click();
+  const comment = page.getByRole("textbox", { name: "Comentario" });
+  await comment.fill("muere el héroe");
+  await select(comment, "muere el héroe");
+  await page.getByRole("button", { name: "Ocultar como spoiler" }).click();
+  await page.getByRole("button", { name: "Comentar", exact: true }).click();
+  await expect(main.locator("li").getByRole("button", { name: /Spoiler: pulsa/ })).toBeVisible();
+  await expect(main.getByText("muere el héroe")).toBeHidden();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.screenshot({ path: info.outputPath("mobile.png"), fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

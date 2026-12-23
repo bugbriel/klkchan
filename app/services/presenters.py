@@ -46,6 +46,7 @@ def post_out(db: Session, post: Post, viewer: User | None) -> s.PostOut:
         tags=[t.name for t in post.tags],
         created_at=post.created_at,
         edited=post.edited_at is not None,
+        is_spoiler=post.is_spoiler and not post.deleted,
     )
 
 

@@ -9,8 +9,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const post = /^\d+$/.test(id) ? await publicApi<Post>(`/posts/${id}`) : null;
   if (!post || post.title === "[eliminado]") return { title: "Publicación — KLKChan", robots: { index: false } };
   const title = plainTitle(post.title);
-  const description = excerpt(post.body) || `Publicación en c/${post.community}`;
-  const images = post.image_url ? [{ url: post.image_url, alt: title }] : undefined;
+  // Lo marcado como spoiler no se adelanta al compartir el enlace.
+  const description = post.is_spoiler ? "Publicación marcada como spoiler" : excerpt(post.body) || `Publicación en c/${post.community}`;
+  const images = post.image_url && !post.is_spoiler ? [{ url: post.image_url, alt: title }] : undefined;
   return {
     title: `${title} — KLKChan`,
     description,

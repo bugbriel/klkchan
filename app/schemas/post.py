@@ -21,6 +21,7 @@ class PostCreate(BaseModel):
     url: str | None = Field(default=None, max_length=1000)
     image_url: str | None = Field(default=None, max_length=1000)
     is_anonymous: bool = False
+    is_spoiler: bool = False
 
     _title = field_validator("title", mode="before")(_one_line)
 
@@ -44,6 +45,7 @@ class PostUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=3, max_length=200)
     body: str | None = Field(default=None, max_length=20000)
+    is_spoiler: bool | None = None
 
     _title = field_validator("title", mode="before")(_one_line)
 
@@ -67,6 +69,7 @@ class PostOut(BaseModel):
     is_mine: bool = False  # solo lo ve el propio autor: no revela quién publicó en anónimo
     can_delete: bool = False
     edited: bool = False
+    is_spoiler: bool = False
 
 
 

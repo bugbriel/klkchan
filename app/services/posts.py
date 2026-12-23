@@ -35,6 +35,7 @@ def create_post(db: Session, user: User, community: Community, data: PostCreate)
         url=data.url,
         image_url=data.image_url,
         is_anonymous=data.is_anonymous,
+        is_spoiler=data.is_spoiler,
     )
     db.add(post)
     db.flush()

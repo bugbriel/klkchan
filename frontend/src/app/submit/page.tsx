@@ -1,99 +1,100 @@
 "use client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
-import { api, ApiError, type Community, type Post } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Icon from "@/components/Icon";
-import Markdown from "@/lib/markdown";
-import { mediaUrl } from "@/lib/api";
+import TextEditor from "@/components/TextEditor";
+import { api, ApiError, mediaUrl, type Community, type Post } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+
+const TABS = [["text", "Texto", "text"], ["image", "Imagen", "image"], ["link", "Enlace", "link"]] as const;
+type Tab = (typeof TABS)[number][0];
 
 function Form() {
   const { user, ready } = useAuth();
   const router = useRouter();
   const preset = useSearchParams().get("c") ?? "";
-  const [comms, setComms] = useState<Community[]>([]);
+  const [communities, setCommunities] = useState<Community[]>([]);
   const [slug, setSlug] = useState(preset);
+  const [tab, setTab] = useState<Tab>("text");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [url, setUrl] = useState("");
   const [image, setImage] = useState<string | null>(null);
-  const [anon, setAnon] = useState(false);
-  const [tab, setTab] = useState<"text" | "image" | "link">("text");
-  const [preview, setPreview] = useState(false);
-  const [err, setErr] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
+  const [spoiler, setSpoiler] = useState(false);
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<Community[]>("/communities?limit=100").then((l) => { setComms(l); if (!preset && l[0]) setSlug(l[0].slug); }).catch(() => {});
+    api<Community[]>("/communities?limit=100")
+      .then(list => { setCommunities(list); if (!preset && list[0]) setSlug(list[0].slug); })
+      .catch(() => {});
   }, [preset]);
-
-  const current = comms.find((c) => c.slug === slug);
 
   if (ready && !user) return <p className="font-bold"><Link href="/login" className="text-red underline">Inicia sesión</Link> para publicar.</p>;
 
+  const community = communities.find(c => c.slug === slug);
+  const rules = community?.rules ?? [];
+
   async function upload(file: File) {
-    setErr("");
-    const fd = new FormData(); fd.append("file", file);
-    try { const d = await api<{ url: string }>("/uploads", { method: "POST", body: fd }); setImage(d.url); }
-    catch (e) { setErr((e as Error).message); }
+    setError("");
+    const data = new FormData();
+    data.append("file", file);
+    try { setImage((await api<{ url: string }>("/uploads", { method: "POST", body: data })).url); }
+    catch (e) { setError((e as Error).message); }
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault(); setErr("");
-    if (tab === "image" && !image) { setErr("Adjunta una imagen o cambia de pestaña."); return; }
-    if (tab === "link" && !url) { setErr("Escribe el enlace o cambia de pestaña."); return; }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    if (tab === "image" && !image) return setError("Adjunta una imagen o cambia de pestaña.");
+    if (tab === "link" && !url) return setError("Escribe el enlace o cambia de pestaña.");
     setBusy(true);
     try {
-      const p = await api<Post>(`/communities/${slug}/posts`, {
+      const post = await api<Post>(`/communities/${slug}/posts`, {
         method: "POST",
-        json: { title, body, url: tab === "link" ? url || null : null, image_url: tab === "image" ? image : null, is_anonymous: anon && !!current?.allow_anonymous },
+        json: {
+          title, body,
+          url: tab === "link" ? url : null,
+          image_url: tab === "image" ? image : null,
+          is_anonymous: anonymous && !!community?.allow_anonymous,
+          is_spoiler: spoiler,
+        },
       });
-      router.push(`/post/${p.id}`);
-    } catch (e) { setErr(e instanceof ApiError ? e.message : "Error al publicar"); setBusy(false); }
+      router.push(`/post/${post.id}`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Error al publicar");
+      setBusy(false);
+    }
   }
 
   return (
     <form onSubmit={submit} className="panel space-y-3">
-      {(() => {
-        const rules = comms.find(c => c.slug === slug)?.rules ?? [];
-        return rules.length > 0 && (
-          <details className="submit-rules" open>
-            <summary>Reglas de c/{slug}</summary>
-            <ol className="rules-list">{rules.map((r, i) => <li key={i}>{r}</li>)}</ol>
-          </details>
-        );
-      })()}
+      {rules.length > 0 && (
+        <details className="submit-rules" open>
+          <summary>Reglas de c/{slug}</summary>
+          <ol className="rules-list">{rules.map((rule, i) => <li key={i}>{rule}</li>)}</ol>
+        </details>
+      )}
       <h1 className="text-2xl font-extrabold">Crear publicación</h1>
       <label className="block font-bold">Comunidad
-        <select className="field mt-1 font-normal" value={slug} onChange={(e) => setSlug(e.target.value)} required>
-          {comms.map((c) => <option key={c.slug} value={c.slug}>c/{c.slug} — {c.name}</option>)}
+        <select className="field mt-1 font-normal" value={slug} onChange={e => setSlug(e.target.value)} required>
+          {communities.map(c => <option key={c.slug} value={c.slug}>c/{c.slug} — {c.name}</option>)}
         </select>
       </label>
       <label className="block font-bold">Título
-        <input className="field mt-1 font-normal" required minLength={3} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="field mt-1 font-normal" required minLength={3} maxLength={200} value={title} onChange={e => setTitle(e.target.value)} />
       </label>
       <div className="submit-tabs" role="tablist" aria-label="Tipo de publicación">
-        {([["text", "Texto", "text"], ["image", "Imagen", "image"], ["link", "Enlace", "link"]] as const).map(([id, label, icon]) => (
+        {TABS.map(([id, label, icon]) => (
           <button type="button" role="tab" key={id} aria-selected={tab === id} onClick={() => setTab(id)}><Icon name={icon} width={16} height={16} />{label}</button>
         ))}
       </div>
-      {tab === "text" && (
-        <div>
-          <div className="flex items-center justify-between">
-            <label htmlFor="post-body" className="font-bold">Texto (usa #hashtags y **markdown**)</label>
-            <button type="button" className="text-sm font-bold underline" onClick={() => setPreview(!preview)}>{preview ? "Editar" : "Vista previa"}</button>
-          </div>
-          {preview
-            ? <div className="field mt-1 min-h-32">{body.trim() ? <Markdown text={body} /> : <span className="text-muted">Nada que mostrar todavía.</span>}</div>
-            : <textarea id="post-body" className="field mt-1 font-normal" rows={7} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} />}
-          <p className="mt-1 text-xs text-muted">{body.length}/20000 · **negrita**, *cursiva*, `código`, &gt; cita, - lista</p>
-        </div>
-      )}
       {tab === "image" && (
         <div>
           <label className="btn btn-white cursor-pointer">📷 Adjuntar imagen
-            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
           </label>
           {image && (
             <div className="mt-3">
@@ -102,23 +103,28 @@ function Form() {
               <button type="button" className="mt-1 text-sm font-bold underline" onClick={() => setImage(null)}>Quitar imagen</button>
             </div>
           )}
-          <label className="mt-3 block font-bold">Descripción (opcional)
-            <textarea className="field mt-1 font-normal" rows={3} maxLength={20000} value={body} onChange={(e) => setBody(e.target.value)} />
-          </label>
         </div>
       )}
       {tab === "link" && (
         <label className="block font-bold">Enlace
-          <input className="field mt-1 font-normal" type="url" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+          <input className="field mt-1 font-normal" type="url" placeholder="https://…" value={url} onChange={e => setUrl(e.target.value)} />
         </label>
       )}
-      {current?.allow_anonymous && (
+      {tab !== "link" && (
+        <TextEditor label={tab === "text" ? "Texto" : "Descripción (opcional)"} rows={tab === "text" ? 7 : 3} maxLength={20000} counter value={body} onChange={setBody} />
+      )}
+      <label className="flex items-center gap-2 font-bold">
+        <input type="checkbox" checked={spoiler} onChange={e => setSpoiler(e.target.checked)} /> Marcar como spoiler
+        <span className="text-sm font-normal text-muted">(se difumina hasta que alguien quiera verlo)</span>
+      </label>
+      {community?.allow_anonymous && (
         <label className="flex items-center gap-2 font-bold">
-          <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /> 🎭 Publicar en anónimo
+          <input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} /> 🎭 Publicar en anónimo
         </label>
       )}
-      {err && <p className="font-bold text-red" role="alert">{err}</p>}
-      <button className="btn btn-red" disabled={busy}>Publicar</button>
+      {error && <p className="font-bold text-red" role="alert">{error}</p>}
+      {/* Sin la lista de comunidades el envío no haría nada. */}
+      <button className="btn btn-red" disabled={busy || !communities.length}>Publicar</button>
     </form>
   );
 }

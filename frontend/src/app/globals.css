@@ -362,3 +362,18 @@ html[data-theme="dark"] .policy-eyebrow, html[data-theme="dark"] .policy-links .
 .author-initial { display: inline-flex; align-items: center; justify-content: center; background: var(--color-blue); color: #fff; font-size: 11px; font-weight: 800; }
 
 .update-notice { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 12px 10px 16px; background: var(--surface); border: 1px solid var(--color-line); border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 6px 24px rgb(0 0 0 / 0.18); }
+
+/* Editor de texto y spoilers */
+.editor-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 4px 0; }
+.editor-tool { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 700; color: var(--color-muted); }
+.editor-tool:hover { background: var(--hover); color: var(--color-ink); }
+.editor-tool:disabled { opacity: .4; cursor: default; }
+.spoiler { border-radius: 4px; padding: 0 2px; background: var(--hover); }
+.spoiler-hidden { background: var(--color-muted); cursor: pointer; user-select: none; }
+.spoiler-hidden > span { visibility: hidden; }
+.spoiler-badge { border: 1px solid var(--color-line); border-radius: 4px; padding: 0 6px; font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: .04em; }
+.spoiler-cover { position: relative; margin-top: 8px; min-height: 5rem; overflow: hidden; border-radius: 8px; }
+.spoiler-blur { filter: blur(22px); pointer-events: none; user-select: none; }
+.spoiler-reveal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; width: 100%; }
+.spoiler-reveal span { border-radius: 999px; padding: 8px 18px; background: rgb(0 0 0 / .78); color: #fff; font-size: 14px; font-weight: 700; }
+.post-thumb-spoiler img { filter: blur(10px); }

@@ -15,6 +15,7 @@ import VoteButtons from "./VoteButtons";
 import Icon from "./Icon";
 import EditForm from "./EditForm";
 import AuthorAvatar from "./AuthorAvatar";
+import SpoilerCover from "./SpoilerCover";
 
 export function AuthorName({ a }: { a: Post["author"] }) {
   if (a.anonymous) return <span className="anonymous-author">{a.username} · Anónimo</span>;
@@ -68,7 +69,7 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
     else router.push(`/post/${post.id}`);
   }
 
-  async function saveEdit(values: { title?: string; body: string }) {
+  async function saveEdit(values: { title?: string; body: string; is_spoiler?: boolean }) {
     setPost(await api<Post>(`/posts/${post.id}`, { method: "PATCH", json: values }));
     forgetPost(post.id); setEditing(false);
   }
@@ -112,7 +113,7 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
         <VoteButtons kind="posts" id={post.id} score={post.score} myVote={post.my_vote} />
       </div>
       {compact && (
-        <Link href={`/post/${post.id}`} className="post-thumb" aria-hidden="true" tabIndex={-1}>
+        <Link href={`/post/${post.id}`} className={`post-thumb ${post.is_spoiler ? "post-thumb-spoiler" : ""}`} aria-hidden="true" tabIndex={-1}>
           {img ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={img} alt="" loading="lazy" />
@@ -126,6 +127,7 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
           <span>Publicado por <AuthorName a={post.author} /></span>
           <time dateTime={post.created_at}>· {timeAgo(post.created_at)}</time>
           {post.edited && !post.deleted && <span>· editado</span>}
+          {post.is_spoiler && <span className="spoiler-badge">Spoiler</span>}
         </div>
         <h2 className="post-title">
           {full ? formatTitle(post.title) : <Link href={`/post/${post.id}`} className="hover:text-red">{formatTitle(post.title)}</Link>}
@@ -135,30 +137,32 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
             {post.tags.map((t) => <Link key={t} href={`/tag/${t}`} className="flair">#{t}</Link>)}
           </div>
         )}
-        {post.url && (
-          <a href={post.url} target="_blank" rel="noopener noreferrer nofollow" className="link-preview">
-            <Icon name="link" width={16} height={16} />
-            <span className="truncate">{host ?? post.url}</span>
-            {!compact && <span className="link-full truncate">{post.url}</span>}
-          </a>
-        )}
-        {editing && <EditForm title={post.title} body={post.body} onSave={saveEdit} onCancel={() => setEditing(false)} />}
-        {!editing && !compact && post.body && (
-          full
-            ? <Markdown text={stripTrailingTags(post.body)} className="post-body" />
-            : <div className="post-body post-preview"><Markdown text={stripTrailingTags(post.body)} /></div>
-        )}
-        {!compact && img && (full ? (
-          <a href={img} target="_blank" rel="noopener noreferrer" aria-label="Ver la imagen completa">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={img} alt="Imagen de la publicación" className="post-image" />
-          </a>
-        ) : (
-          <Link href={`/post/${post.id}`} className="block">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={img} alt={`Abrir publicación: ${plainTitle(post.title)}`} className="post-image" loading="lazy" />
-          </Link>
-        ))}
+        {editing && <EditForm title={post.title} body={post.body} spoiler={!!post.is_spoiler} onSave={saveEdit} onCancel={() => setEditing(false)} />}
+        <SpoilerCover key={post.id} active={!!post.is_spoiler && !!(post.url || (!compact && (post.body || img)))}>
+          {post.url && (
+            <a href={post.url} target="_blank" rel="noopener noreferrer nofollow" className="link-preview">
+              <Icon name="link" width={16} height={16} />
+              <span className="truncate">{host ?? post.url}</span>
+              {!compact && <span className="link-full truncate">{post.url}</span>}
+            </a>
+          )}
+          {!editing && !compact && post.body && (
+            full
+              ? <Markdown text={stripTrailingTags(post.body)} className="post-body" />
+              : <div className="post-body post-preview"><Markdown text={stripTrailingTags(post.body)} /></div>
+          )}
+          {!compact && img && (full ? (
+            <a href={img} target="_blank" rel="noopener noreferrer" aria-label="Ver la imagen completa">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img} alt="Imagen de la publicación" className="post-image" />
+            </a>
+          ) : (
+            <Link href={`/post/${post.id}`} className="block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img} alt={`Abrir publicación: ${plainTitle(post.title)}`} className="post-image" loading="lazy" />
+            </Link>
+          ))}
+        </SpoilerCover>
         <div className="post-actions">
           <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{plural(post.comment_count, "comentario")}</span></Link>
           <button onClick={share} className="post-action"><Icon name="share" />Compartir</button>

@@ -20,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(posts ?? []).filter(p => plainTitle(p.title) !== "[eliminado]").map(p => ({
       url: `${SITE_URL}/post/${p.id}`,
       lastModified: p.created_at,
-      images: p.image_url ? [absolute(p.image_url)] : undefined,
+      images: p.image_url && !p.is_spoiler ? [absolute(p.image_url)] : undefined,
     })),
   ];
 }

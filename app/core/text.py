@@ -10,6 +10,13 @@ _EMPHASIS = [
     re.compile(r"(?<![\w*.])\*(?![\s*./])([^*\n]+?)(?<![\s*./])\*(?![\w*])"),
 ]
 _HEADING = re.compile(r"^\s*#{1,6}\s+")
+# Mismas reglas que frontend/src/lib/spoiler.ts: ||texto|| o >!texto!<
+_SPOILER = re.compile(r"\|\|(?!\s)[\s\S]+?(?<!\s)\|\||>!(?!\s)[\s\S]+?(?<!\s)!<")
+
+
+def hide_spoilers(text: str) -> str:
+    """Para resúmenes y etiquetas: lo oculto no debe verse fuera de la publicación."""
+    return _SPOILER.sub("[spoiler]", text)
 
 
 def plain_title(title: str) -> str:

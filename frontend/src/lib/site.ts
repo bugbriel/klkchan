@@ -1,3 +1,5 @@
+import { hideSpoilers } from "./spoiler";
+
 // Direcciones para el código que corre en el servidor (metadatos y sitemap).
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 export const SITE_URL = host ? `https://${host}` : "http://localhost:3000";
@@ -15,7 +17,7 @@ export async function publicApi<T>(path: string): Promise<T | null> {
 
 /** Resumen de una línea, sin símbolos de Markdown. */
 export function excerpt(body: string, max = 160): string {
-  const text = body
+  const text = hideSpoilers(body)
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/https?:\/\/\S+/g, "")
     .replace(/^\s*(#{1,6}|>|[-*]|\d+[.)])\s+/gm, "")
