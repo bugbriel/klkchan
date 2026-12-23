@@ -65,3 +65,26 @@ test("toolbar formats text and spoilers stay hidden until asked", async ({ page 
   await page.screenshot({ path: info.outputPath("mobile.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("a spoiler image stays blurred and cannot be opened until revealed", async ({ page }, info) => {
+  await signIn(page);
+  const token = await page.request.post(`${origin}/auth/token`, { form: { username: "viewer_qa", password: "QA-test-password-1" }, headers: { "X-KLK-CSRF": "1" } });
+  const headers = { Authorization: `Bearer ${(await token.json() as { access_token: string }).access_token}` };
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpiIQAAAABJRU5ErkJggg==", "base64");
+  const uploaded = await page.request.post(`${origin}/uploads`, { headers, multipart: { file: { name: "escena.png", mimeType: "image/png", buffer: png } } });
+  const { url } = await uploaded.json() as { url: string };
+  const created = await page.request.post(`${origin}/communities/noticias/posts`, { headers, data: { title: "Escena final", image_url: url, is_spoiler: true } });
+  const { id } = await created.json() as { id: number };
+
+  await page.goto(`/post/${id}`);
+  const cover = page.getByRole("button", { name: "Ver spoiler" });
+  await expect(cover).toBeVisible();
+  const blurred = page.locator(".spoiler-blur");
+  await expect(blurred.locator("img.post-image")).toHaveCount(1);
+  expect(await blurred.evaluate(el => getComputedStyle(el).filter)).toContain("blur");
+  expect(await blurred.evaluate(el => (el as HTMLElement).inert)).toBe(true); // no se puede abrir la imagen
+  await page.screenshot({ path: info.outputPath("image-covered.png") });
+  await cover.click();
+  await expect(page.locator(".spoiler-blur")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ver la imagen completa" })).toBeVisible();
+});
