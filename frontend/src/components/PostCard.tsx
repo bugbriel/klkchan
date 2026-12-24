@@ -124,7 +124,7 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
           <Link href={`/c/${post.community}`} className="community-chip">c/{post.community}</Link>
           <span aria-hidden="true">•</span>
-          <span>Publicado por <AuthorName a={post.author} /></span>
+          <span><span className="sr-only sm:not-sr-only">Publicado por </span><AuthorName a={post.author} /></span>
           <time dateTime={post.created_at}>· {timeAgo(post.created_at)}</time>
           {post.edited && !post.deleted && <span>· editado</span>}
           {post.is_spoiler && <span className="spoiler-badge">Spoiler</span>}
@@ -167,8 +167,8 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
           <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{plural(post.comment_count, "comentario")}</span></Link>
           <button onClick={share} className="post-action"><Icon name="share" />Compartir</button>
           <button onClick={toggleSave} className="post-action" aria-pressed={saved}><Icon name="bookmark" fill={saved ? "currentColor" : "none"} />{saved ? "Guardado" : "Guardar"}</button>
-          {user && post.is_mine && !editing && <button onClick={() => setEditing(true)} className="post-action">✎ Editar</button>}
-          {user && post.can_delete && <button onClick={remove} className="post-action">🗑 {post.is_mine ? "Eliminar" : "Quitar"}</button>}
+          {user && post.is_mine && !editing && <button onClick={() => setEditing(true)} className="post-action"><Icon name="pencil" />Editar</button>}
+          {user && post.can_delete && <button onClick={remove} className="post-action"><Icon name="trash" />{post.is_mine ? "Eliminar" : "Quitar"}</button>}
         </div>
         {shareStatus && <p role="status" className="mt-2 text-sm text-muted">{shareStatus}</p>}
         {shareUrl && <label className="mt-2 block text-sm">Enlace de la publicación<input className="field mt-1" readOnly value={shareUrl} onFocus={e => e.target.select()} /></label>}

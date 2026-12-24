@@ -30,6 +30,11 @@ const paths = {
   user: "M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2 M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8",
   logout: "M10 17l5-5-5-5 M15 12H3 M13 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6",
   key: "M14 8a5 5 0 1 1 1 4l-8 8H4v-3l8-8a5 5 0 0 1 2-1",
+  pencil: "M4 20h4L20 8l-4-4L4 16Z M14 6l4 4",
+  trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5",
+  reply: "M9 14 4 9l5-5 M4 9h9a7 7 0 0 1 7 7v4",
+  check: "m5 12 5 5 9-10",
+  mask: "M3 5c6-2.5 12-2.5 18 0v6c0 5-4 9-9 9s-9-4-9-9Z M8 10h2 M14 10h2 M9 14c2 1.5 4 1.5 6 0",
 } as const;
 export type IconName = keyof typeof paths;
 export default function Icon({ name, ...props }: SVGProps<SVGSVGElement> & { name: IconName }) {

@@ -7,6 +7,7 @@ import { api, ApiError, type Community } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { setMembership, useCommunitiesVersion } from "@/lib/communities";
 import { CommunityAvatar, communityColor } from "@/components/MyCommunities";
+import Icon from "@/components/Icon";
 
 export default function CommunityPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -58,7 +59,7 @@ export default function CommunityPage() {
           <span className="community-logo"><CommunityAvatar slug={c.slug} size={64} /></span>
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-extrabold">{c.name}</h1>
-            <p className="text-sm text-muted">c/{c.slug} · {c.member_count} {c.member_count === 1 ? "miembro" : "miembros"}{c.allow_anonymous && " · 🎭 acepta anónimos"}</p>
+            <p className="text-sm text-muted">c/{c.slug} · {c.member_count} {c.member_count === 1 ? "miembro" : "miembros"}{c.allow_anonymous && " · acepta anónimos"}</p>
           </div>
           <div className="flex gap-2">
             {!c.archived && <Link href={`/submit?c=${c.slug}`} className="btn btn-white">+ Crear publicación</Link>}

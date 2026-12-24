@@ -23,7 +23,7 @@ export default function NotificationBell({ open, setOpen }: { open: boolean; set
   const items = list;
   return <div ref={root} className="relative">
     <button ref={button} className="btn btn-white relative" aria-label={`Notificaciones, ${count} sin leer`} aria-expanded={open} aria-controls="notification-panel" onClick={() => { if (!open) void refresh(); setOpen(!open); }}>
-      <Icon name="bell" />{count > 0 && <span aria-hidden="true" className="absolute -right-2 -top-2 min-w-5 rounded-full border-2 border-ink bg-sun px-1 text-center text-xs font-black">{count > 99 ? "99+" : count}</span>}
+      <Icon name="bell" />{count > 0 && <span aria-hidden="true" className="notification-badge">{count > 99 ? "99+" : count}</span>}
     </button>
     {open && <div ref={panel} tabIndex={-1} id="notification-panel" aria-label="Notificaciones" className="notification-panel sticker rounded-2xl bg-white p-4">
       <h2 className="font-display text-xl">Notificaciones</h2>

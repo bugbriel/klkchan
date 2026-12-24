@@ -33,7 +33,7 @@ export default function Login() {
       </div>
       {err && <p className="font-bold text-red" role="alert">{err}</p>}
       <button className="btn btn-red w-full" disabled={busy}>Entrar</button>
-      <Link href="/forgot-password" className="block text-sm font-bold underline">Olvidé mi contraseña</Link>
+      <Link href="/forgot-password" className="w-fit py-1.5 block text-sm font-bold underline">Olvidé mi contraseña</Link>
       <p className="text-sm">¿No tienes cuenta? <Link href={registerHref} className="font-bold text-red underline">Crea una</Link></p>
     </form>
   );

@@ -8,6 +8,7 @@ import PostCard from "@/components/PostCard";
 import { api, type Comment, type Community, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { getPreview, takePost } from "@/lib/prefetch";
+import Icon from "@/components/Icon";
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
@@ -58,7 +59,7 @@ export default function PostPage() {
     <div className="space-y-6">
       {commentNotice && <p role="status" className="font-bold">{commentNotice}</p>}
       <PostCard key={`${post.id}-${post.score}-${post.my_vote}-${post.saved}-${post.comment_count}`} post={post} full />
-      {user && !post.deleted && !post.is_mine && <button onClick={report} className="post-action">⚑ Denunciar publicación</button>}
+      {user && !post.deleted && !post.is_mine && <button onClick={report} className="post-action"><Icon name="flag" />Denunciar publicación</button>}
       <section className="panel">
         <h2 className="mb-3 text-base font-bold">{plural(post.comment_count, "comentario")}</h2>
         {post.deleted ? <p className="text-sm text-muted">Esta publicación fue eliminada y ya no admite comentarios.</p>

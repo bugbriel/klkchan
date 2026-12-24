@@ -93,7 +93,7 @@ function Form() {
       </div>
       {tab === "image" && (
         <div>
-          <label className="btn btn-white cursor-pointer">📷 Adjuntar imagen
+          <label className="btn btn-white cursor-pointer"><Icon name="image" /> Adjuntar imagen
             <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
           </label>
           {image && (
@@ -113,13 +113,13 @@ function Form() {
       {tab !== "link" && (
         <TextEditor label={tab === "text" ? "Texto" : "Descripción (opcional)"} rows={tab === "text" ? 7 : 3} maxLength={20000} counter value={body} onChange={setBody} />
       )}
-      <label className="flex items-center gap-2 font-bold">
-        <input type="checkbox" checked={spoiler} onChange={e => setSpoiler(e.target.checked)} /> Marcar como spoiler
-        <span className="text-sm font-normal text-muted">(se difumina hasta que alguien quiera verlo)</span>
+      <label className="flex items-start gap-2 font-bold">
+        <input type="checkbox" className="mt-1.5" checked={spoiler} onChange={e => setSpoiler(e.target.checked)} />
+        <span>Marcar como spoiler<span className="block text-sm font-normal text-muted">Se difumina hasta que alguien quiera verlo.</span></span>
       </label>
       {community?.allow_anonymous && (
         <label className="flex items-center gap-2 font-bold">
-          <input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} /> 🎭 Publicar en anónimo
+          <input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} /> <Icon name="mask" width={18} height={18} /> Publicar en anónimo
         </label>
       )}
       {error && <p className="font-bold text-red" role="alert">{error}</p>}

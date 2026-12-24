@@ -8,7 +8,7 @@ import { useCommunitiesVersion } from "@/lib/communities";
 export function communityColor(slug: string) {
   let h = 0;
   for (const ch of slug) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return `hsl(${h} 55% 38%)`;
+  return `hsl(${h} 55% 31%)`; // con texto blanco se lee en cualquier tono
 }
 
 export function CommunityAvatar({ slug, size = 24 }: { slug: string; size?: number }) {

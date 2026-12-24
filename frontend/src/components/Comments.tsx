@@ -40,7 +40,7 @@ export function CommentForm({
         <button className="btn btn-red" disabled={busy || !body.trim()}>{parentId ? "Responder" : "Comentar"}</button>
         {allowAnon && (
           <label className="flex items-center gap-1.5 text-sm font-bold">
-            <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /> 🎭 En anónimo
+            <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /> <Icon name="mask" width={18} height={18} /> En anónimo
           </label>
         )}
         {err && <span className="text-sm font-bold text-red" role="alert">{err}</span>}
@@ -105,10 +105,10 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
           {!deleted && (
             <div className="comment-actions">
               <VoteButtons horizontal kind="comments" id={c.id} score={c.score} myVote={c.my_vote} />
-              <button onClick={() => setReplying(!replying)} className="hover:text-red">↩ Responder</button>
-              {user && !c.is_mine && (reported ? <span>✔ Denunciado</span> : <button onClick={report} className="hover:text-red">⚑ Denunciar</button>)}
-              {user && c.is_mine && !editing && <button onClick={() => setEditing(true)} className="hover:text-red">✎ Editar</button>}
-              {user && c.can_delete && <button onClick={remove} className="hover:text-red">🗑 {c.is_mine ? "Eliminar" : "Quitar"}</button>}
+              <button onClick={() => setReplying(!replying)} className="comment-action"><Icon name="reply" width={16} height={16} />Responder</button>
+              {user && !c.is_mine && (reported ? <span className="comment-action"><Icon name="check" width={16} height={16} />Denunciado</span> : <button onClick={report} className="comment-action"><Icon name="flag" width={16} height={16} />Denunciar</button>)}
+              {user && c.is_mine && !editing && <button onClick={() => setEditing(true)} className="comment-action"><Icon name="pencil" width={16} height={16} />Editar</button>}
+              {user && c.can_delete && <button onClick={remove} className="comment-action"><Icon name="trash" width={16} height={16} />{c.is_mine ? "Eliminar" : "Quitar"}</button>}
               {error && <span role="alert" className="font-bold text-red">{error}</span>}
             </div>
           )}
