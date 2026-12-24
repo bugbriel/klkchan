@@ -18,6 +18,8 @@ import AuthorAvatar from "./AuthorAvatar";
 import { RoleBadge, VerifiedMark } from "./Badges";
 import SpoilerCover from "./SpoilerCover";
 import { postMedals } from "@/lib/medals";
+import { useTranslated } from "@/lib/translate";
+import TranslationToggle from "./TranslationToggle";
 
 export function AuthorName({ a }: { a: Post["author"] }) {
   const { t } = useI18n();
@@ -51,6 +53,9 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
   const [shareStatus, setShareStatus] = useState("");
   const [shareUrl, setShareUrl] = useState("");
   const router = useRouter();
+  const translation = useTranslated("post", post.id, post.deleted ? "" : `${post.title}\n${post.body}`);
+  const title = translation.text?.title ?? post.title;
+  const body = translation.text?.body ?? post.body;
 
   const card = useRef<HTMLElement>(null);
   const hover = useRef<number | undefined>(undefined);
@@ -153,8 +158,9 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
           {post.pinned && <span className="pinned-badge"><Icon name="pin" width={12} height={12} />{t("Fijada")}</span>}
         </div>
         <h2 className="post-title">
-          {full ? formatTitle(post.title) : <Link href={`/post/${post.id}`} className="hover:text-red">{formatTitle(post.title)}</Link>}
+          {full ? formatTitle(title) : <Link href={`/post/${post.id}`} className="hover:text-red">{formatTitle(title)}</Link>}
         </h2>
+        <TranslationToggle state={translation} />
         {medals.length > 0 && (
           <ul className="post-medals" aria-label={t("Medallas de la publicación")}>
             {medals.map(m => (
@@ -180,8 +186,8 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
           )}
           {!editing && !compact && post.body && (
             full
-              ? <Markdown text={stripTrailingTags(post.body)} className="post-body" />
-              : <div className="post-body post-preview"><Markdown text={stripTrailingTags(post.body)} /></div>
+              ? <Markdown text={stripTrailingTags(body)} className="post-body" />
+              : <div className="post-body post-preview"><Markdown text={stripTrailingTags(body)} /></div>
           )}
           {!compact && img && (full ? (
             <a href={img} target="_blank" rel="noopener noreferrer" aria-label={t("Ver la imagen completa")}>

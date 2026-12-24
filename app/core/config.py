@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     ads_qa_user_ids: list[int] = []
     # Almacenamiento de imágenes: con este token se usa Vercel Blob; sin él, la carpeta local.
     blob_read_write_token: str = ""
+    # Traducción de publicaciones y comentarios (DeepL). Vacío = desactivada.
+    deepl_api_key: str = ""
     blob_store_id: str = ""  # alternativa con la autenticación OIDC de Vercel
     # Detrás del proxy de Vercel la IP real llega en X-Forwarded-For.
     trust_proxy: bool = False

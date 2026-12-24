@@ -1,4 +1,5 @@
 """Esquemas Pydantic (entrada y salida de la API), agrupados por dominio."""
+from app.schemas.chat import ChatUserOut, ConversationOut, MessageIn, MessageOut, ThreadOut
 from app.schemas.comment import CommentCreate, CommentOut, CommentUpdate
 from app.schemas.common import (
     AuthorOut,
@@ -24,6 +25,7 @@ from app.schemas.user import (
 )
 
 __all__ = [
+    "ChatUserOut", "ConversationOut", "MessageIn", "MessageOut", "ThreadOut",
     "AuthorOut",
     "CommentCreate",
     "CommentOut",

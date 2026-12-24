@@ -4,6 +4,7 @@ from app.api.v1 import (
     admin,
     ads,
     auth,
+    chat,
     comments,
     communities,
     explore,
@@ -13,6 +14,7 @@ from app.api.v1 import (
     recommend,
     search,
     site,
+    translations,
     uploads,
     users,
 )
@@ -22,6 +24,7 @@ for module in (
     admin,
     ads,
     auth,
+    chat,
     users,
     communities,
     posts,
@@ -32,6 +35,7 @@ for module in (
     site,
     notifications,
     moderation,
+    translations,
     uploads,
 ):
     api_router.include_router(module.router)

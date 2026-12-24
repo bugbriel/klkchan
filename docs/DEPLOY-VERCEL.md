@@ -64,6 +64,8 @@ Importa el repo en Vercel con Root Directory en la raíz y añade estas variable
 
 No definas `ADS_QA_ENABLED`.
 
+**Traducción (opcional):** con `DEEPL_API_KEY` las publicaciones y comentarios se muestran en el idioma del lector (español o inglés) y cada texto se guarda para no pagarlo dos veces. La clave se crea en la cuenta de DeepL API; las del plan gratuito terminan en `:fx`. Sin la variable no se envía nada a DeepL. Los mensajes privados nunca se envían.
+
 Para generar `SECRET_KEY` y copiarla al portapapeles sin mostrarla:
 
 ```powershell

@@ -28,6 +28,10 @@ export type User = {
   created_at: string; email?: string; is_admin?: boolean; is_verified?: boolean; is_moderator?: boolean;
 };
 export type Notification = { id: number; kind: "comment" | "reply" | "mention"; post_id: number; comment_id: number | null; read: boolean; created_at: string; post_title?: string; excerpt?: string };
+export type ChatUser = { username: string; display_name?: string | null; avatar_url?: string | null; is_verified?: boolean };
+export type ChatMessage = { id: number; mine: boolean; body: string; created_at: string };
+export type Conversation = { user: ChatUser; last: ChatMessage; unread: number };
+export type Thread = { user: ChatUser; blocked: boolean; messages: ChatMessage[] };
 export type ModReport = {
   id: number; target_type: "post" | "comment"; target_id: number; reason: string; status: "open" | "removed" | "dismissed";
   created_at: string; community: string; post_id: number | null; excerpt: string; target_deleted: boolean; report_count: number; reasons: string[]; reporters: number; unreliable_reporters: number;

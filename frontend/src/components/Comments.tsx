@@ -11,6 +11,8 @@ import Markdown from "@/lib/markdown";
 import Icon from "./Icon";
 import EditForm from "./EditForm";
 import TextEditor from "./TextEditor";
+import { useTranslated } from "@/lib/translate";
+import TranslationToggle from "./TranslationToggle";
 
 export function CommentForm({
   postId, parentId, allowAnon, onDone, autoFocus,
@@ -89,6 +91,7 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
   const [replying, setReplying] = useState(false);
   const [reported, setReported] = useState(false);
   const deleted = c.deleted ?? c.body === "[eliminado]";
+  const translation = useTranslated("comment", c.id, deleted ? "" : c.body);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
 
@@ -131,7 +134,7 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
           {!collapsed && (<>
           {deleted ? <p className="mt-0.5 italic text-muted">{t(c.body)}</p>
             : editing ? <EditForm body={c.body} bodyRequired onSave={saveEdit} onCancel={() => setEditing(false)} />
-            : <Markdown text={c.body} className="mt-0.5" />}
+            : <><Markdown text={translation.text?.body ?? c.body} className="mt-0.5" /><TranslationToggle state={translation} /></>}
           {!deleted && c.image_url && (
             <a href={mediaUrl(c.image_url) ?? ""} target="_blank" rel="noopener noreferrer" aria-label={t("Ver la imagen completa")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

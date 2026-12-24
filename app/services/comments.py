@@ -6,7 +6,7 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Comment, User, Post
 from app.schemas.comment import CommentCreate, CommentUpdate
-from app.services import audit, image_cleanup, site_settings, uploads
+from app.services import audit, image_cleanup, site_settings, translations, uploads
 from app.services.comment_state import set_comment_deleted
 from app.services.report_state import close_open_reports
 from app.services.communities import can_moderate
@@ -102,6 +102,7 @@ def delete_comment(db: Session, user: User, comment_id: int) -> None:
     if c.deleted:
         return  # ya estaba borrado: no registrar de nuevo ni volverlo restaurable
     set_comment_deleted(db, c, True)
+    translations.forget(db, "comment", c.id)
     if c.author_id != user.id:
         audit.record(db, user, "content.remove", "comment", c.id, f"Comentario #{c.id}", c.body[:100])
         close_open_reports(db, "comment", c.id, "removed")

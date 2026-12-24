@@ -144,6 +144,18 @@ export const EN: Record<string, string> = {
   "Este contenido es preliminar y no constituye un documento jurídicamente aprobado.": "This content is preliminary and is not a legally approved document.",
   "Índice de contenido": "Table of contents", "En este documento": "In this document", "Este documento solo está disponible en español.": "This document is only available in Spanish.",
 
+  // Chat
+  "Mensajes, {n} sin leer": "Messages, {n} unread", "Mensajes": "Messages", "Conversaciones": "Conversations", "Conversación": "Conversation",
+  "Todavía no tienes conversaciones. Entra al perfil de alguien y pulsa «Enviar mensaje».": "No conversations yet. Open someone's profile and press “Send message”.",
+  "Elige una conversación.": "Choose a conversation.", "Volver a las conversaciones": "Back to conversations", "Bloquear": "Block", "Desbloquear": "Unblock",
+  "Bloqueaste a esta persona. Desbloquéala para escribirle.": "You blocked this person. Unblock them to write.", "Mensaje": "Message", "Escribe un mensaje…": "Write a message…",
+  "Enviar": "Send", "No compartas contraseñas ni datos bancarios por chat.": "Never share passwords or bank details in chat.", "Enviar mensaje": "Send message",
+  "¿Bloquear a @{name}? No podrá escribirte.": "Block @{name}? They won't be able to message you.", "para ver tus mensajes.": "to see your messages.", "Tú: ": "You: ",
+  "No puedes enviar mensajes a esta persona": "You can't send messages to this person", "No puedes escribirte a ti mismo": "You can't message yourself",
+  "El mensaje no puede quedar vacío": "The message can't be empty", "Abriste muchas conversaciones hoy. Inténtalo mañana.": "You started many conversations today. Try again tomorrow.",
+
+  "Traducido · Ver original": "Translated · Show original", "Ver traducción": "Show translation",
+
   // Mensajes del servidor
   "Usuario o correo ya registrado": "Username or email already registered", "Credenciales incorrectas": "Wrong username or password",
   "Contraseña actual incorrecta": "Current password is wrong", "Enlace inválido o expirado": "Invalid or expired link", "Tu cuenta está suspendida": "Your account is suspended",

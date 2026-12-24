@@ -3,6 +3,7 @@ import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import NotificationBell from "./NotificationBell";
+import ChatLink from "./ChatLink";
 import { useAuth } from "@/lib/auth";
 import Trends from "./Trends";
 import Icon, { type IconName } from "./Icon";
@@ -58,6 +59,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {ready && user ? (
             <>
               <Link href="/submit" className="btn btn-red" aria-label={t("Publicar")}><Icon name="plus" /><span className="hidden sm:inline">{t("Publicar")}</span></Link>
+              <ChatLink />
               <NotificationBell open={panel === "notifications"} setOpen={value => setPanel(value ? "notifications" : null)} />
               <ProfileMenu user={user} open={panel === "profile"} setOpen={value => setPanel(value ? "profile" : null)} />
             </>

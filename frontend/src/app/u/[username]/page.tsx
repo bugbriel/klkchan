@@ -1,5 +1,6 @@
 "use client";
 import { useI18n } from "@/lib/i18n-client";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Feed from "@/components/Feed";
@@ -31,6 +32,7 @@ export default function Profile() {
     <div>
       <div className="mb-5">
         <ProfileCard user={u} page>
+          {me && me.username !== u.username && <Link href={`/chat?u=${u.username}`} className="btn btn-white mt-3"><Icon name="mail" width={18} height={18} /> {t("Enviar mensaje")}</Link>}
           {me?.username === u.username && !editing && <button type="button" className="btn btn-white mt-3" onClick={() => setEditing(true)}><Icon name="pencil" width={18} height={18} /> {t("Editar perfil")}</button>}
         </ProfileCard>
       </div>

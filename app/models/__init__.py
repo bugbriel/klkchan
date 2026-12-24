@@ -10,6 +10,8 @@ from app.models.post import Post, PostTag, Tag
 from app.models.report import Report
 from app.models.setting import SiteSetting
 from app.models.saved import SavedPost
+from app.models.translation import Translation
+from app.models.message import Message, UserBlock
 from app.models.user import User
 from app.models.vote import Vote
 from app.models.auth import AuthSession, PasswordReset
@@ -33,5 +35,7 @@ __all__ = [
     "SavedPost",
     "Tag",
     "User",
+    "Translation",
+    "Message", "UserBlock",
     "Vote",
 ]

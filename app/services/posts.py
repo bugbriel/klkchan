@@ -6,7 +6,7 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Community, Post, User
 from app.schemas.post import PostCreate, PostUpdate
-from app.services import audit, image_cleanup, site_settings, uploads
+from app.services import audit, image_cleanup, site_settings, translations, uploads
 from app.services.report_state import close_open_reports
 from app.services.communities import can_moderate
 from app.services.mentions import notify_mentions
@@ -102,6 +102,7 @@ def delete_post(db: Session, user: User, post_id: int) -> None:
     if p.deleted:
         return  # ya estaba borrado: no registrar de nuevo ni volverlo restaurable
     p.deleted = True
+    translations.forget(db, "post", p.id)
     if p.author_id != user.id:
         audit.record(db, user, "content.remove", "post", p.id, f"Publicación #{p.id}", plain_title(p.title)[:100])
         close_open_reports(db, "post", p.id, "removed")

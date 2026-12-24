@@ -24,7 +24,10 @@ Lista sacada de los errores, mejoras y funciones que anotó [komuni.net](https:/
 - Fijar hasta 2 publicaciones por comunidad.
 - Pegar o adjuntar una imagen en un comentario.
 - Medallas en cada publicación: Bronce (5 puntos), Plata (25), Oro (100) y Conversada (10 comentarios).
-- Perfiles con tarjeta, cuentas verificadas e insignias de administrador y moderador.
+- Perfiles con tarjeta, cuentas verificadas e insignias de administrador (dorada) y moderador (roja).
+- La web en español o inglés según el navegador, con botón para cambiarlo. El panel de administración, las pantallas de moderación y los textos legales siguen en español.
+- Mensajes privados entre dos personas, con aviso de no leídos y bloqueo.
+- Traducción de publicaciones y comentarios. **Apagada** hasta poner `DEEPL_API_KEY` (ver `DEPLOY-VERCEL.md`).
 
 ## Mejoras y funciones que aún no tenemos
 
@@ -33,7 +36,8 @@ Lista sacada de los errores, mejoras y funciones que anotó [komuni.net](https:/
 - Historial de moderación para los moderadores de cada comunidad (hoy solo lo ven los administradores).
 - Imagen propia para cada comunidad.
 - Últimos comentarios de la comunidad en su columna.
-- Mensajes privados.
+- Denunciar un mensaje privado (hoy solo se puede bloquear a quien lo manda).
+- Que la Política de privacidad hable de los mensajes privados y, antes de activar la traducción, de que el texto público se envía a DeepL.
 - Correos con plantilla (depende de contratar el servicio de correo).
 - Seguir a otras personas.
 
