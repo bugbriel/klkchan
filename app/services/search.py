@@ -4,21 +4,30 @@ from sqlalchemy.orm import Session
 from app.models import Community, Post, User
 
 
-def _like(q: str) -> str:
-    """Escapa % y _ para que el texto buscado se trate de forma literal."""
-    return "%" + q.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+_ACCENTS, _PLAIN = "áéíóúü", "aeiouu"
 
 
-def _contains(column, pattern: str):
-    return func.lower(column).like(pattern, escape="\\")
+def like_pattern(q: str) -> str:
+    """Patrón sin tildes; escapa % y _ para que el texto buscado se trate de forma literal."""
+    q = q.lower().translate(str.maketrans(_ACCENTS, _PLAIN))
+    return "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
+def contains(column, pattern: str):
+    """LIKE que no distingue mayúsculas ni tildes: «san jose» encuentra «San José»."""
+    text = func.lower(column)
+    for accented, plain in zip(_ACCENTS, _PLAIN):
+        # SQLite no pasa a minúscula las letras con tilde, por eso van las dos.
+        text = func.replace(func.replace(text, accented, plain), accented.upper(), plain)
+    return text.like(pattern, escape="\\")
 
 
 def search_posts(
     db: Session, q: str, community: str | None = None, limit: int = 20, offset: int = 0
 ) -> list[Post]:
-    pat = _like(q)
+    pat = like_pattern(q)
     stmt = select(Post).where(
-        Post.deleted.is_(False), or_(_contains(Post.title, pat), _contains(Post.body, pat))
+        Post.deleted.is_(False), or_(contains(Post.title, pat), contains(Post.body, pat))
     )
     if community:
         stmt = stmt.join(Community, Community.id == Post.community_id).where(
@@ -28,15 +37,15 @@ def search_posts(
 
 
 def search_communities(db: Session, q: str, limit: int = 20) -> list[Community]:
-    pat = _like(q)
+    pat = like_pattern(q)
     return list(
         db.scalars(
             select(Community)
             .where(
                 or_(
-                    _contains(Community.name, pat),
-                    _contains(Community.slug, pat),
-                    _contains(Community.description, pat),
+                    contains(Community.name, pat),
+                    contains(Community.slug, pat),
+                    contains(Community.description, pat),
                 )
             )
             .order_by(Community.name)
@@ -50,7 +59,7 @@ def search_users(db: Session, q: str, limit: int = 20) -> list[User]:
     return list(
         db.scalars(
             select(User)
-            .where(_contains(User.username, _like(q)))
+            .where(contains(User.username, like_pattern(q)))
             .order_by(User.username)
             .limit(min(limit, 50))
         )

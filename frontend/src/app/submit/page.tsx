@@ -6,6 +6,7 @@ import Icon from "@/components/Icon";
 import TextEditor from "@/components/TextEditor";
 import { api, ApiError, mediaUrl, type Community, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { fitImage } from "@/lib/image";
 
 const TABS = [["text", "Texto", "text"], ["image", "Imagen", "image"], ["link", "Enlace", "link"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -25,6 +26,7 @@ function Form() {
   const [spoiler, setSpoiler] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     api<Community[]>("/communities?limit=100")
@@ -38,11 +40,14 @@ function Form() {
   const rules = community?.rules ?? [];
 
   async function upload(file: File) {
-    setError("");
-    const data = new FormData();
-    data.append("file", file);
-    try { setImage((await api<{ url: string }>("/uploads", { method: "POST", body: data })).url); }
+    setError(""); setUploading(true);
+    try {
+      const data = new FormData();
+      data.append("file", await fitImage(file));
+      setImage((await api<{ url: string }>("/uploads", { method: "POST", body: data })).url);
+    }
     catch (e) { setError((e as Error).message); }
+    finally { setUploading(false); }
   }
 
   async function submit(event: FormEvent) {
@@ -93,8 +98,8 @@ function Form() {
       </div>
       {tab === "image" && (
         <div>
-          <label className="btn btn-white cursor-pointer"><Icon name="image" /> Adjuntar imagen
-            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={e => e.target.files?.[0] && upload(e.target.files[0])} />
+          <label className="btn btn-white cursor-pointer"><Icon name="image" /> {uploading ? "Subiendo…" : "Adjuntar imagen"}
+            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(file); }} />
           </label>
           {image && (
             <div className="mt-3">
@@ -124,7 +129,7 @@ function Form() {
       )}
       {error && <p className="font-bold text-red" role="alert">{error}</p>}
       {/* Sin la lista de comunidades el envío no haría nada. */}
-      <button className="btn btn-red" disabled={busy || !communities.length}>Publicar</button>
+      <button className="btn btn-red" disabled={busy || uploading || !communities.length}>Publicar</button>
     </form>
   );
 }

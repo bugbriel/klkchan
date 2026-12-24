@@ -61,3 +61,11 @@ test('spoilers and symbols are not shown in summaries', () => {
   assert.equal(plainText('a || b || c'), 'a || b || c');
   assert.equal(plainText('## **Hola** 2\\*3 [aquí](https://example.com)'), 'Hola 2*3 aquí');
 });
+
+test('@mentions become their own node and survive the editor', () => {
+  const names = markdown => same(parseInline(markdown).filter(node => node.type === 'mention').map(node => node.user));
+  assert.deepStrictEqual(names('hola @beto_perez y (@Carla).'), ['beto_perez', 'Carla']);
+  assert.deepStrictEqual(names('hola @beto\\_perez'), ['beto_perez']);
+  assert.deepStrictEqual(names('x@beto.com https://m.com/@beto `@beto` @ab @beto.com'), []);
+  for (const markdown of ['Mira @beto_perez', 'Gracias @__juan__.']) assert.strictEqual(toMarkdown(toDoc(markdown)), markdown);
+});

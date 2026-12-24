@@ -6,6 +6,7 @@ from app.core.errors import BadRequest, Conflict, Forbidden, NotFound
 from app.services import audit
 from app.models import Community, Membership, Post, User
 from app.schemas.community import CommunityCreate, CommunityUpdate
+from app.services.search import contains, like_pattern
 
 
 def get_by_slug(db: Session, slug: str) -> Community:
@@ -151,8 +152,8 @@ def list_communities(
     if kind:
         stmt = stmt.where(Community.kind == kind)
     if q:
-        like = f"%{q.lower()}%"
-        stmt = stmt.where(func.lower(Community.name).like(like) | func.lower(Community.slug).like(like))
+        like = like_pattern(q)
+        stmt = stmt.where(contains(Community.name, like) | contains(Community.slug, like))
     return list(db.scalars(stmt.limit(min(limit, 100)).offset(offset)))
 
 

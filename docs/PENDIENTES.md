@@ -1,0 +1,37 @@
+# Pendientes de KLKChan
+
+Lista sacada de los errores, mejoras y funciones que anotó [komuni.net](https://komuni.net/), comprobados uno por uno en KLKChan (23-12-2026).
+
+## Errores
+
+| Lo que falló en Komuni | En KLKChan | Estado |
+|---|---|---|
+| Menciones en las publicaciones | No existían: `@usuario` era texto suelto y no avisaba | Por arreglar |
+| Buscador de comunidades | Fallaba sin tildes: «san jose» no encontraba San José de Ocoa | Por arreglar |
+| Imágenes pesadas: el error no se entendía | Una foto de teléfono de más de 4 MB no subía y el aviso no decía por qué | Por arreglar |
+| (hallado al revisar lo anterior) | Las fotos se guardaban con su ubicación GPS, también en lo anónimo | Por arreglar |
+| Sistema de puntos / puntos en cero en los listados | Los listados muestran la puntuación real | No pasa |
+| NaN en los «me gusta» | No hay cálculo que pueda dar NaN | No pasa |
+| 0 miembros en la ficha y en el buscador de comunidades | El conteo sale de las membresías | No pasa |
+| Botones de seguir y dejar de seguir | «Unirse»/«Salir» bloquea el doble clic y avisa si falla. No se sigue a personas | No pasa |
+| Error al abrir un perfil por una medalla | Las medallas desconocidas no rompen la tarjeta | No pasa |
+| La página tardaba 10 segundos | Respuestas de 0,4 s medidas en producción (con el servidor ya despierto) | No pasa |
+| Etiquetas de varias palabras | Las etiquetas son `#hashtags`; para varias palabras se usa `#Santo_Domingo` | No aplica |
+| Editor de publicaciones | Ya se rehízo (formato visible mientras se escribe) | Hecho |
+
+## Mejoras y funciones que aún no tenemos
+
+- Fijar publicaciones (stickies) en las comunidades.
+- Avisar a quien denunció cuando se resuelve su denuncia.
+- Elegir qué avisos recibir.
+- Historial de moderación para los moderadores de cada comunidad (hoy solo lo ven los administradores).
+- Imagen propia para cada comunidad.
+- Últimos comentarios de la comunidad en su columna.
+- Pegar imágenes en los comentarios.
+- Mensajes privados.
+- Correos con plantilla (depende de contratar el servicio de correo).
+- Seguir a otras personas.
+
+## Cómo reportar un error
+
+Di qué estabas haciendo, qué esperabas y qué pasó, y adjunta captura o video si puedes. Antes, mira que no esté ya en esta lista.

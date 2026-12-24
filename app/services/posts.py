@@ -8,6 +8,7 @@ from app.schemas.post import PostCreate, PostUpdate
 from app.services import audit, image_cleanup, site_settings, uploads
 from app.services.report_state import close_open_reports
 from app.services.communities import can_moderate
+from app.services.mentions import notify_mentions
 from app.services.tags import sync_tags
 from app.services.votes import apply_vote
 
@@ -40,6 +41,7 @@ def create_post(db: Session, user: User, community: Community, data: PostCreate)
     db.add(post)
     db.flush()
     sync_tags(db, post)
+    notify_mentions(db, user, post.body, post.id, None)
     db.commit()
     return post
 

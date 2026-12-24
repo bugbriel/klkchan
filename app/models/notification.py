@@ -14,7 +14,7 @@ class Notification(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    kind: Mapped[str] = mapped_column(String(10))  # comment|reply
+    kind: Mapped[str] = mapped_column(String(10))  # comment|reply|mention
     post_id: Mapped[int] = mapped_column(ForeignKey("posts.id"))
     comment_id: Mapped[int | None] = mapped_column(ForeignKey("comments.id"))
     read: Mapped[bool] = mapped_column(Boolean, default=False)

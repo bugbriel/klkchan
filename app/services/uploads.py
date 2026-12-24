@@ -6,6 +6,7 @@ from pathlib import Path
 
 from app.core.config import settings
 from app.core.errors import PayloadTooLarge, StorageUnavailable, UnsupportedMedia
+from app.core.image_meta import strip_metadata
 
 log = logging.getLogger(__name__)
 
@@ -61,6 +62,7 @@ def save_image(data: bytes) -> str:
     ext = detect_ext(data[:16])
     if ext is None:
         raise UnsupportedMedia("Formato no permitido (usa PNG, JPG, GIF o WEBP)")
+    data = strip_metadata(data, ext)
     name = f"{uuid.uuid4().hex}.{ext}"
     if settings.use_blob:
         return _save_to_blob(name, data, ext)

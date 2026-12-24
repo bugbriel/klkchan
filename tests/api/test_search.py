@@ -31,3 +31,22 @@ def test_search_hides_deleted_posts(client):
     p = make_post(client, h, title="Contenido borrable único")
     client.delete(f"{API}/posts/{p['id']}", headers=h)
     assert client.get(f"{API}/search/posts?q=borrable").json() == []
+
+
+def test_search_ignores_accents(client):
+    h = signup(client, "tildes")
+    make_post(client, h, title="La película de anoche")
+    make_post(client, h, title="Musica nueva")
+
+    slugs = [c["slug"] for c in client.get(f"{API}/communities", params={"q": "san jose"}).json()]
+    assert slugs == ["san-jose-de-ocoa"]
+    assert [p["title"] for p in client.get(f"{API}/search/posts", params={"q": "PELICULA"}).json()] == ["La película de anoche"]
+    assert [p["title"] for p in client.get(f"{API}/search/posts", params={"q": "música"}).json()] == ["Musica nueva"]
+
+
+def test_lists_show_the_current_score(client):
+    h = signup(client, "votante")
+    post = make_post(client, h, title="Con un voto")
+    client.put(f"{API}/posts/{post['id']}/vote", headers=h, json={"value": 1})
+    for url in ("/timelines/public", "/communities/noticias/posts", "/users/votante/posts"):
+        assert client.get(f"{API}{url}").json()[0]["score"] == 1, url

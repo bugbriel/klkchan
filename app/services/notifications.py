@@ -19,7 +19,7 @@ def visible_notifications(user: User):
 
 
 def notify(
-    db: Session, recipient_id: int, actor_id: int, kind: str, post_id: int, comment_id: int
+    db: Session, recipient_id: int, actor_id: int, kind: str, post_id: int, comment_id: int | None
 ) -> None:
     """Crea un aviso (sin confirmar la transacción). No avisa de acciones sobre uno mismo."""
     if recipient_id != actor_id:

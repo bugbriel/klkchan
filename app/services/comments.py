@@ -10,6 +10,7 @@ from app.services import audit, site_settings
 from app.services.comment_state import set_comment_deleted
 from app.services.report_state import close_open_reports
 from app.services.communities import can_moderate
+from app.services.mentions import notify_mentions
 from app.services.notifications import notify
 from app.services.posts import get_post
 from app.services.presenters import comment_out
@@ -68,10 +69,9 @@ def create_comment(db: Session, user: User, post_id: int, data: CommentCreate) -
     db.add(c)
     db.flush()
     post.comment_count = Post.comment_count + 1  # suma en la base: sin perder comentarios simultáneos
-    if parent:
-        notify(db, parent.author_id, user.id, "reply", post_id, c.id)
-    else:
-        notify(db, post.author_id, user.id, "comment", post_id, c.id)
+    answered = parent.author_id if parent else post.author_id
+    notify(db, answered, user.id, "reply" if parent else "comment", post_id, c.id)
+    notify_mentions(db, user, c.body, post_id, c.id, skip=answered)
     db.commit()
     return c
 

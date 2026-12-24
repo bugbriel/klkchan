@@ -5,6 +5,7 @@ export type Inline =
   | { type: "code"; text: string }
   | { type: "url"; href: string }
   | { type: "tag"; text: string }
+  | { type: "mention"; text: string; user: string }
   | { type: "link"; href: string; children: Inline[] }
   | { type: Mark; children: Inline[] };
 export type Block =
@@ -30,6 +31,8 @@ const LINK = /\[((?:\\.|[^\]\\\n])+)\]\((https?:\/\/[^\s)]+)\)/y;
 const URL = /https?:\/\/[^\s<]+/y;
 const TAG = /#[\p{L}\p{N}_]+/uy;
 const WORD = /[\p{L}\p{N}_]/u;
+// Igual que app/services/mentions.py (el editor puede guardar el guion bajo como \_).
+const MENTION = /@(?:\\_|[A-Za-z0-9_])+/y;
 
 type Token = { node: Inline; end: number };
 
@@ -106,6 +109,14 @@ function tokenAt(text: string, index: number): Token | null {
     const href = at(URL, text, index)?.[0].replace(/[.,;:!?)]+$/, "");
     return href && /\/\/./.test(href) ? { node: { type: "url", href }, end: index + href.length } : null;
   }
+  if (char === "@" && !/[\p{L}\p{N}_@./-]/u.test(text[index - 1] ?? "")) {
+    const match = at(MENTION, text, index);
+    if (!match) return null;
+    const user = match[0].slice(1).replace(/\\_/g, "_");
+    const end = index + match[0].length;
+    if (user.length < 3 || user.length > 24 || /^(?:[\p{L}\p{N}_@]|\.[\p{L}\p{N}_])/u.test(text.slice(end))) return null;
+    return { node: { type: "mention", text: `@${user}`, user }, end };
+  }
   if (char === "#" && !/[\p{L}\p{N}_/&]/u.test(text[index - 1] ?? "")) {
     const match = at(TAG, text, index);
     return match ? { node: { type: "tag", text: match[0] }, end: index + match[0].length } : null;
@@ -129,12 +140,12 @@ export function parseInline(text: string): Inline[] {
   return out;
 }
 
-/** Primer punto del texto que se interpretaría como formato (los enlaces sueltos y #etiquetas no cuentan). */
+/** Primer punto del texto que se interpretaría como formato (los enlaces sueltos, las #etiquetas y las @menciones no cuentan). */
 export function findFormat(text: string): number {
   for (let i = 0; i < text.length;) {
     if (isEscape(text, i)) { i += 2; continue; }
     const token = tokenAt(text, i);
-    if (token && token.node.type !== "url" && token.node.type !== "tag") return i;
+    if (token && !["url", "tag", "mention"].includes(token.node.type)) return i;
     i = token ? token.end : i + 1;
   }
   return -1;

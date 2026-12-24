@@ -11,7 +11,7 @@ function inlineNodes(inlines: Inline[], marks: DocMark[] = []): DocNode[] {
     ...(line ? [{ type: "text", text: line, marks: [...marks, ...extra] }] : []),
   ]);
   return inlines.flatMap(node => {
-    if (node.type === "text" || node.type === "tag") return text(node.text);
+    if (node.type === "text" || node.type === "tag" || node.type === "mention") return text(node.text);
     if (node.type === "url") return text(node.href);
     if (node.type === "code") return text(node.text, [{ type: "code" }]);
     if (node.type === "link") return inlineNodes(node.children, [...marks, { type: "link", attrs: { href: node.href } }]);

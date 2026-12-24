@@ -13,6 +13,7 @@ function inline(nodes: Inline[]): ReactNode[] {
       case "code": return <code key={key} className="md-code">{node.text}</code>;
       case "url": return <a key={key} href={node.href} {...external}>{node.href}</a>;
       case "tag": return <Link key={key} href={`/tag/${node.text.slice(1).toLowerCase()}`} className="md-link">{node.text}</Link>;
+      case "mention": return <Link key={key} href={`/u/${node.user}`} className="md-link">{node.text}</Link>;
       case "link": return <a key={key} href={node.href} {...external}>{inline(node.children)}</a>;
       case "bold": return <strong key={key}>{inline(node.children)}</strong>;
       case "italic": return <em key={key}>{inline(node.children)}</em>;

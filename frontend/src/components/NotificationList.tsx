@@ -13,7 +13,7 @@ export function NotificationList({ items, close }: { items: Notification[]; clos
   }
   return <ul className="space-y-2">{items.map(n => <li key={n.id} className={`notice ${n.read ? "" : "notice-unread"}`}>
     <button className="w-full text-left" onClick={() => void open(n)} disabled={busy}>
-      <span className="block font-bold">{!n.read && <span className="notice-dot"><span className="sr-only">No leída: </span></span>}{n.kind === "reply" ? "Respondieron tu comentario" : "Comentaron tu publicación"}</span>
+      <span className="block font-bold">{!n.read && <span className="notice-dot"><span className="sr-only">No leída: </span></span>}{n.kind === "reply" ? "Respondieron tu comentario" : n.kind === "mention" ? "Te mencionaron" : "Comentaron tu publicación"}</span>
       {n.post_title && <span className="block truncate text-sm">en «{n.post_title}»</span>}
       {n.excerpt && <span className="line-clamp-2 text-sm text-muted">{n.excerpt}</span>}
       <span className="block text-xs text-muted">{timeAgo(n.created_at)}</span>

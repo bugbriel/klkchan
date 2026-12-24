@@ -26,7 +26,7 @@ export type User = {
   karma: number; post_count: number; comment_count: number; level: string; badges: string[];
   created_at: string; email?: string; is_admin?: boolean; is_verified?: boolean;
 };
-export type Notification = { id: number; kind: "comment" | "reply"; post_id: number; comment_id: number | null; read: boolean; created_at: string; post_title?: string; excerpt?: string };
+export type Notification = { id: number; kind: "comment" | "reply" | "mention"; post_id: number; comment_id: number | null; read: boolean; created_at: string; post_title?: string; excerpt?: string };
 export type ModReport = {
   id: number; target_type: "post" | "comment"; target_id: number; reason: string; status: "open" | "removed" | "dismissed";
   created_at: string; community: string; post_id: number | null; excerpt: string; target_deleted: boolean; report_count: number; reasons: string[]; reporters: number; unreliable_reporters: number;
