@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api, ApiError, clearSession, getToken, setToken, endSession, handleLogoutSignal, LOGOUT_SIGNAL_KEY, sessionEpoch, type User } from "./api";
 
@@ -13,6 +14,7 @@ const AuthCtx = createContext<Ctx>(null!);
 export const useAuth = () => useContext(AuthCtx);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const revision = useRef(0);
@@ -70,7 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     revision.current++;
     const confirmed = await endSession();
     if (epoch !== sessionEpoch()) return;
-    if (!confirmed) window.alert("Sesión cerrada solo en este navegador. No se pudo confirmar la revocación en el servidor; vuelve a intentarlo cuando tengas conexión.");
+    if (!confirmed) window.alert(t("Sesión cerrada solo en este navegador. No se pudo confirmar la revocación en el servidor; vuelve a intentarlo cuando tengas conexión."));
     window.location.assign("/login");
   };
 

@@ -25,7 +25,7 @@ export type CommunityTeam = { members: { username: string; role: "moderator" | "
 export type User = {
   id: number; username: string; display_name?: string | null; bio?: string | null; avatar_url?: string | null;
   karma: number; post_count: number; comment_count: number; level: string; badges: string[];
-  created_at: string; email?: string; is_admin?: boolean; is_verified?: boolean;
+  created_at: string; email?: string; is_admin?: boolean; is_verified?: boolean; is_moderator?: boolean;
 };
 export type Notification = { id: number; kind: "comment" | "reply" | "mention"; post_id: number; comment_id: number | null; read: boolean; created_at: string; post_title?: string; excerpt?: string };
 export type ModReport = {
@@ -86,6 +86,10 @@ export const setToken = (t: string | null) => {
   if (t) { beginSession(); localStorage.setItem(TOKEN_KEY, t); }
   else localStorage.removeItem(TOKEN_KEY);
 };
+
+// La web registra aquí el traductor de los mensajes del servidor (ver lib/i18n-client).
+let translateError = (message: string) => message;
+export function setErrorTranslator(translator: (message: string) => string) { translateError = translator; }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public retryAfter: string | null = null) { super(message); }
@@ -186,7 +190,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
   if (!res.ok) {
     const d = data?.detail;
     const msg = typeof d === "string" ? d : Array.isArray(d) ? d.map((e: { msg: string }) => e.msg).join(". ") : "Algo salió mal";
-    throw new ApiError(res.status, msg, res.headers?.get("Retry-After") ?? null);
+    throw new ApiError(res.status, translateError(msg), res.headers?.get("Retry-After") ?? null);
   }
   return data as T;
 }
@@ -201,12 +205,13 @@ export function syncClock(serverDate: string | null | undefined) {
   if (Number.isFinite(skew)) clockSkew = Math.abs(skew) > 30000 ? skew : 0;
 }
 
-export function timeAgo(iso: string): string {
+export function timeAgo(iso: string, lang: "es" | "en" = "es"): string {
   const parsed = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : iso + "Z").getTime();
-  if (!Number.isFinite(parsed)) return "fecha desconocida";
+  if (!Number.isFinite(parsed)) return lang === "en" ? "unknown date" : "fecha desconocida";
   const s = Math.max(1, (Date.now() + clockSkew - parsed) / 1000);
-  const t: [number, string][] = [[60, "s"], [3600, "min"], [86400, "h"], [2592000, "d"], [31536000, "mes"], [Infinity, "a"]];
+  const t: [number, string][] = [[60, "s"], [3600, "min"], [86400, "h"], [2592000, "d"], [31536000, lang === "en" ? "mo" : "mes"], [Infinity, lang === "en" ? "y" : "a"]];
   const div = [1, 60, 3600, 86400, 2592000, 31536000];
   const i = t.findIndex(([lim]) => s < lim);
-  return `hace ${Math.floor(s / div[i])} ${t[i][1]}`;
+  const amount = `${Math.floor(s / div[i])} ${t[i][1]}`;
+  return lang === "en" ? `${amount} ago` : `hace ${amount}`;
 }

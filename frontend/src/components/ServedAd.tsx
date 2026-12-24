@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -7,6 +8,7 @@ import type { Delivery } from "@/lib/ads";
 import SponsoredCard from "./SponsoredCard";
 
 function MeasuredCard({ delivery }: { delivery: Delivery }) {
+  const { t } = useI18n();
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!card.current) return;
@@ -20,8 +22,8 @@ function MeasuredCard({ delivery }: { delivery: Delivery }) {
     });
   }, [delivery.delivery_id]);
   const click = () => { void api(`/ads/deliveries/${delivery.delivery_id}/events`, { method: "POST", json: { kind: "click" }, keepalive: true }).catch(() => {}); };
-  return <div className="my-4"><p className="mb-2 text-xs font-bold">Piloto QA · saldo de prueba</p><div ref={card} data-testid="served-ad">
-    <SponsoredCard company={delivery.company} title={delivery.title} image={delivery.image_url} imageAlt={`Anuncio de ${delivery.company}`} destination={delivery.destination_url} onVisit={click} /></div>
+  return <div className="my-4"><p className="mb-2 text-xs font-bold">{t("Piloto QA · saldo de prueba")}</p><div ref={card} data-testid="served-ad">
+    <SponsoredCard company={delivery.company} title={delivery.title} image={delivery.image_url} imageAlt={t("Anuncio de {company}", { company: delivery.company })} destination={delivery.destination_url} onVisit={click} /></div>
   </div>;
 }
 

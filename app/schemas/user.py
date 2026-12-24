@@ -34,6 +34,7 @@ class UserProfile(UserOut):
     comment_count: int = 0
     level: str = "Novato"
     badges: list[str] = []
+    is_moderator: bool = False  # modera al menos una comunidad
 
 
 class UserMe(UserProfile):

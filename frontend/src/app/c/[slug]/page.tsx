@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import Icon from "@/components/Icon";
 export default function CommunityPage() {
   const { slug } = useParams<{ slug: string }>();
   const { user, ready } = useAuth();
+  const { t } = useI18n();
   const [c, setC] = useState<Community | null>(null);
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,14 +44,14 @@ export default function CommunityPage() {
       // Cambio inmediato; la recarga por el aviso confirma los datos del servidor.
       setC((prev) => prev && prev.is_member !== join ? { ...prev, is_member: join, member_count: Math.max(0, prev.member_count + (join ? 1 : -1)) } : prev);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : `No pudimos ${join ? "unirte a" : "sacarte de"} la comunidad. Inténtalo de nuevo.`);
+      setError(e instanceof ApiError ? e.message : join ? "No pudimos unirte a la comunidad. Inténtalo de nuevo." : "No pudimos sacarte de la comunidad. Inténtalo de nuevo.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (missing) return <p className="font-bold">Esa comunidad no existe. <Link href="/communities" className="text-red underline">Ver comunidades</Link></p>;
-  if (!c || c.slug !== slug.toLowerCase()) return error ? <p role="alert" className="font-bold text-red">{error}</p> : <div className="h-32 animate-pulse rounded-2xl border border-line bg-white" />;
+  if (missing) return <p className="font-bold">{t("Esa comunidad no existe.")} <Link href="/communities" className="text-red underline">{t("Ver comunidades")}</Link></p>;
+  if (!c || c.slug !== slug.toLowerCase()) return error ? <p role="alert" className="font-bold text-red">{t(error)}</p> : <div className="h-32 animate-pulse rounded-2xl border border-line bg-white" />;
 
   return (
     <div>
@@ -59,19 +61,19 @@ export default function CommunityPage() {
           <span className="community-logo"><CommunityAvatar slug={c.slug} size={64} /></span>
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-extrabold">{c.name}</h1>
-            <p className="text-sm text-muted">c/{c.slug} · {c.member_count} {c.member_count === 1 ? "miembro" : "miembros"}{c.allow_anonymous && " · acepta anónimos"}</p>
+            <p className="text-sm text-muted">c/{c.slug} · {c.member_count} {t(c.member_count === 1 ? "miembro" : "miembros")}{c.allow_anonymous && ` · ${t("acepta anónimos")}`}</p>
           </div>
           <div className="flex gap-2">
-            {!c.archived && <Link href={`/submit?c=${c.slug}`} className="btn btn-white">+ Crear publicación</Link>}
+            {!c.archived && <Link href={`/submit?c=${c.slug}`} className="btn btn-white">{t("+ Crear publicación")}</Link>}
             <button onClick={toggle} disabled={busy} aria-busy={busy} className={`btn join-btn ${c.is_member ? "btn-white joined" : "btn-red"}`} aria-pressed={c.is_member}>
-              <span className="when-idle">{c.is_member ? "Unido" : "Unirme"}</span>
-              {c.is_member && <span className="when-hover">Salir</span>}
+              <span className="when-idle">{t(c.is_member ? "Unido" : "Unirme")}</span>
+              {c.is_member && <span className="when-hover">{t("Salir")}</span>}
             </button>
           </div>
         </div>
       </header>
-      {error && <p role="alert" className="panel mb-3 text-sm font-bold text-red">{error}</p>}
-      {c.archived && <p role="status" className="panel mb-3 text-sm font-bold">Esta comunidad está archivada: puedes leerla, pero ya no admite publicaciones ni comentarios.</p>}
+      {error && <p role="alert" className="panel mb-3 text-sm font-bold text-red">{t(error)}</p>}
+      {c.archived && <p role="status" className="panel mb-3 text-sm font-bold">{t("Esta comunidad está archivada: puedes leerla, pero ya no admite publicaciones ni comentarios.")}</p>}
       <Feed path={`/communities/${slug}/posts`} defaultSort="hot" communityId={c.id} />
     </div>
   );

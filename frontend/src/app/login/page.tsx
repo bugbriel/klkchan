@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,6 +10,7 @@ import PasswordInput from "@/components/PasswordInput";
 export default function Login() {
   const { login } = useAuth();
   const router = useRouter();
+  const { t } = useI18n();
   const [u, setU] = useState("");
   const [p, setP] = useState("");
   const [err, setErr] = useState("");
@@ -24,17 +26,17 @@ export default function Login() {
 
   return (
     <form onSubmit={submit} className="sticker mx-auto max-w-md space-y-3 rounded-2xl bg-white p-6">
-      <h1 className="font-display text-2xl">Entrar a KLK</h1>
-      <label className="block font-bold">Usuario o correo
+      <h1 className="font-display text-2xl">{t("Entrar a KLK")}</h1>
+      <label className="block font-bold">{t("Usuario o correo")}
         <input className="field mt-1 font-normal" required autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} />
       </label>
-      <div><label className="block font-bold" htmlFor="login-password">Contraseña</label>
+      <div><label className="block font-bold" htmlFor="login-password">{t("Contraseña")}</label>
         <PasswordInput id="login-password" className="field mt-1 font-normal" required autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} />
       </div>
       {err && <p className="font-bold text-red" role="alert">{err}</p>}
-      <button className="btn btn-red w-full" disabled={busy}>Entrar</button>
-      <Link href="/forgot-password" className="w-fit py-1.5 block text-sm font-bold underline">Olvidé mi contraseña</Link>
-      <p className="text-sm">¿No tienes cuenta? <Link href={registerHref} className="font-bold text-red underline">Crea una</Link></p>
+      <button className="btn btn-red w-full" disabled={busy}>{t("Entrar")}</button>
+      <Link href="/forgot-password" className="w-fit py-1.5 block text-sm font-bold underline">{t("Olvidé mi contraseña")}</Link>
+      <p className="text-sm">{t("¿No tienes cuenta?")} <Link href={registerHref} className="font-bold text-red underline">{t("Crea una")}</Link></p>
     </form>
   );
 }

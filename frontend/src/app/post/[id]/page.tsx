@@ -1,5 +1,5 @@
 "use client";
-import { plural } from "@/lib/plural";
+import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +14,7 @@ import Icon from "@/components/Icon";
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
   const { ready, user } = useAuth();
+  const { t, tn } = useI18n();
   const [post, setPost] = useState<Post | null>(() => getPreview(Number(id)));
   const [comments, setComments] = useState<Comment[]>([]);
   const [allowAnon, setAllowAnon] = useState(false);
@@ -47,23 +48,23 @@ export default function PostPage() {
   }, [commentsLoaded, comments]);
 
   async function report() {
-    const reason = window.prompt("¿Por qué denuncias esta publicación?");
+    const reason = window.prompt(t("¿Por qué denuncias esta publicación?"));
     if (!reason || reason.trim().length < 3) return;
-    try { await api(`/posts/${id}/report`, { method: "POST", json: { reason } }); window.alert("Gracias, los moderadores la revisarán."); }
+    try { await api(`/posts/${id}/report`, { method: "POST", json: { reason } }); window.alert(t("Gracias, los moderadores la revisarán.")); }
     catch (e) { window.alert((e as Error).message); }
   }
 
-  if (missing) return <p className="font-bold">No encontramos esa publicación. <Link href="/" className="text-red underline">Volver al inicio</Link></p>;
+  if (missing) return <p className="font-bold">{t("No encontramos esa publicación.")} <Link href="/" className="text-red underline">{t("Volver al inicio")}</Link></p>;
   if (!post) return <div className="h-40 animate-pulse rounded-2xl border-2 border-line bg-white" />;
 
   return (
     <div className="space-y-6">
-      {commentNotice && <p role="status" className="font-bold">{commentNotice}</p>}
+      {commentNotice && <p role="status" className="font-bold">{t(commentNotice)}</p>}
       <PostCard key={`${post.id}-${post.score}-${post.my_vote}-${post.saved}-${post.comment_count}`} post={post} full />
-      {user && !post.deleted && !post.is_mine && <button onClick={report} className="post-action"><Icon name="flag" />Denunciar publicación</button>}
+      {user && !post.deleted && !post.is_mine && <button onClick={report} className="post-action"><Icon name="flag" />{t("Denunciar publicación")}</button>}
       <section className="panel">
-        <h2 className="mb-3 text-base font-bold">{plural(post.comment_count, "comentario")}</h2>
-        {post.deleted ? <p className="text-sm text-muted">Esta publicación fue eliminada y ya no admite comentarios.</p>
+        <h2 className="mb-3 text-base font-bold">{tn(post.comment_count, "comentario", "comentarios")}</h2>
+        {post.deleted ? <p className="text-sm text-muted">{t("Esta publicación fue eliminada y ya no admite comentarios.")}</p>
           : <CommentForm postId={post.id} allowAnon={allowAnon} onDone={load} />}
       </section>
       <section className="panel"><Comments comments={comments} postId={post.id} allowAnon={allowAnon} reload={load} op={post.author.username} /></section>

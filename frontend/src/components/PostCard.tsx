@@ -1,6 +1,6 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import { stripTrailingTags } from "@/lib/hashtags";
-import { plural } from "@/lib/plural";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatTitle, plainTitle } from "@/lib/title";
@@ -20,7 +20,8 @@ import SpoilerCover from "./SpoilerCover";
 import { postMedals } from "@/lib/medals";
 
 export function AuthorName({ a }: { a: Post["author"] }) {
-  if (a.anonymous) return <span className="anonymous-author">{a.username} · Anónimo</span>;
+  const { t } = useI18n();
+  if (a.anonymous) return <span className="anonymous-author">{a.username} · {t("Anónimo")}</span>;
   return (
     <span className="author-line">
       <Link href={`/u/${a.username}`} className="author-link font-bold hover:text-red"><AuthorAvatar name={a.username} url={a.avatar_url} />@{a.username}</Link>
@@ -42,6 +43,7 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
   const [removed, setRemoved] = useState(false);
   const { user } = useAuth();
   const { view } = usePrefs();
+  const { t, tn, lang } = useI18n();
   const compact = view === "compact" && !full;
   const img = mediaUrl(post.image_url);
   const host = domain(post.url);
@@ -84,7 +86,7 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
 
   async function remove() {
     const mine = post.is_mine;
-    if (!window.confirm(mine ? "¿Eliminar tu publicación? No se puede deshacer." : "¿Quitar esta publicación como moderador?")) return;
+    if (!window.confirm(t(mine ? "¿Eliminar tu publicación? No se puede deshacer." : "¿Quitar esta publicación como moderador?"))) return;
     try {
       await api(`/posts/${post.id}`, { method: "DELETE" });
       forgetPost(post.id);
@@ -100,8 +102,8 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
       try { await navigator.share({ title: plainTitle(post.title), url }); return; }
       catch (error) { if (error instanceof Error && error.name === "AbortError") return; }
     }
-    try { await navigator.clipboard.writeText(url); setShareStatus("Enlace copiado"); }
-    catch { setShareUrl(url); setShareStatus("Copia el enlace para compartir esta publicación."); }
+    try { await navigator.clipboard.writeText(url); setShareStatus(t("Enlace copiado")); }
+    catch { setShareUrl(url); setShareStatus(t("Copia el enlace para compartir esta publicación.")); }
   }
 
   async function togglePin() {
@@ -109,7 +111,7 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
     try {
       const updated = await api<Post>(`/posts/${post.id}/pin`, { method: post.pinned ? "DELETE" : "PUT" });
       setPost(updated); forgetPost(post.id);
-      setShareStatus(updated.pinned ? "Publicación fijada en su comunidad" : "Publicación desfijada");
+      setShareStatus(t(updated.pinned ? "Publicación fijada en su comunidad" : "Publicación desfijada"));
       onPinned?.();
     } catch (e) { setShareStatus((e as Error).message); }
   }
@@ -119,12 +121,12 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
     const next = !saved;
     setSaved(next);
     try { await api(`/posts/${post.id}/save`, { method: next ? "PUT" : "DELETE" }); }
-    catch { setSaved(!next); setShareStatus("No se pudo guardar la publicación"); }
+    catch { setSaved(!next); setShareStatus(t("No se pudo guardar la publicación")); }
   }
 
   const medals = post.deleted ? [] : postMedals(post.score, post.comment_count);
 
-  if (removed) return <p className="panel text-sm text-muted" role="status">Publicación eliminada.</p>;
+  if (removed) return <p className="panel text-sm text-muted" role="status">{t("Publicación eliminada.")}</p>;
 
   return (
     <article className={`post-card ${full ? "post-full" : ""} ${compact ? "post-compact" : ""}`} data-post-id={post.id} tabIndex={-1} onClick={openPost}
@@ -144,27 +146,27 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
           <Link href={`/c/${post.community}`} className="community-chip">c/{post.community}</Link>
           <span aria-hidden="true">•</span>
-          <span><span className="sr-only sm:not-sr-only">Publicado por </span><AuthorName a={post.author} /></span>
-          <time dateTime={post.created_at}>· {timeAgo(post.created_at)}</time>
-          {post.edited && !post.deleted && <span>· editado</span>}
+          <span><span className="sr-only sm:not-sr-only">{t("Publicado por ")}</span><AuthorName a={post.author} /></span>
+          <time dateTime={post.created_at}>· {timeAgo(post.created_at, lang)}</time>
+          {post.edited && !post.deleted && <span>· {t("editado")}</span>}
           {post.is_spoiler && <span className="spoiler-badge">Spoiler</span>}
-          {post.pinned && <span className="pinned-badge"><Icon name="pin" width={12} height={12} />Fijada</span>}
+          {post.pinned && <span className="pinned-badge"><Icon name="pin" width={12} height={12} />{t("Fijada")}</span>}
         </div>
         <h2 className="post-title">
           {full ? formatTitle(post.title) : <Link href={`/post/${post.id}`} className="hover:text-red">{formatTitle(post.title)}</Link>}
         </h2>
         {medals.length > 0 && (
-          <ul className="post-medals" aria-label="Medallas de la publicación">
+          <ul className="post-medals" aria-label={t("Medallas de la publicación")}>
             {medals.map(m => (
-              <li key={m.id} className={`medal medal-${m.id}`} title={m.about}>
-                <Icon name={m.id === "talk" ? "comment" : "trophy"} width={13} height={13} />{m.label}
+              <li key={m.id} className={`medal medal-${m.id}`} title={t(m.about)}>
+                <Icon name={m.id === "talk" ? "comment" : "trophy"} width={13} height={13} />{t(m.label)}
               </li>
             ))}
           </ul>
         )}
         {post.tags.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {post.tags.map((t) => <Link key={t} href={`/tag/${t}`} className="flair">#{t}</Link>)}
+            {post.tags.map((tag) => <Link key={tag} href={`/tag/${tag}`} className="flair">#{tag}</Link>)}
           </div>
         )}
         {editing && <EditForm title={post.title} body={post.body} spoiler={!!post.is_spoiler} onSave={saveEdit} onCancel={() => setEditing(false)} />}
@@ -182,27 +184,27 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
               : <div className="post-body post-preview"><Markdown text={stripTrailingTags(post.body)} /></div>
           )}
           {!compact && img && (full ? (
-            <a href={img} target="_blank" rel="noopener noreferrer" aria-label="Ver la imagen completa">
+            <a href={img} target="_blank" rel="noopener noreferrer" aria-label={t("Ver la imagen completa")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img} alt="Imagen de la publicación" className="post-image" />
+              <img src={img} alt={t("Imagen de la publicación")} className="post-image" />
             </a>
           ) : (
             <Link href={`/post/${post.id}`} className="block">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={img} alt={`Abrir publicación: ${plainTitle(post.title)}`} className="post-image" loading="lazy" />
+              <img src={img} alt={t("Abrir publicación: {title}", { title: plainTitle(post.title) })} className="post-image" loading="lazy" />
             </Link>
           ))}
         </SpoilerCover>
         <div className="post-actions">
-          <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{plural(post.comment_count, "comentario")}</span></Link>
-          <button onClick={share} className="post-action"><Icon name="share" />Compartir</button>
-          <button onClick={toggleSave} className="post-action" aria-pressed={saved}><Icon name="bookmark" fill={saved ? "currentColor" : "none"} />{saved ? "Guardado" : "Guardar"}</button>
-          {post.can_pin && <button onClick={togglePin} className="post-action"><Icon name="pin" />{post.pinned ? "Desfijar" : "Fijar"}</button>}
-          {user && post.is_mine && !editing && <button onClick={() => setEditing(true)} className="post-action"><Icon name="pencil" />Editar</button>}
-          {user && post.can_delete && <button onClick={remove} className="post-action"><Icon name="trash" />{post.is_mine ? "Eliminar" : "Quitar"}</button>}
+          <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{tn(post.comment_count, "comentario", "comentarios")}</span></Link>
+          <button onClick={share} className="post-action"><Icon name="share" />{t("Compartir")}</button>
+          <button onClick={toggleSave} className="post-action" aria-pressed={saved}><Icon name="bookmark" fill={saved ? "currentColor" : "none"} />{t(saved ? "Guardado" : "Guardar")}</button>
+          {post.can_pin && <button onClick={togglePin} className="post-action"><Icon name="pin" />{t(post.pinned ? "Desfijar" : "Fijar")}</button>}
+          {user && post.is_mine && !editing && <button onClick={() => setEditing(true)} className="post-action"><Icon name="pencil" />{t("Editar")}</button>}
+          {user && post.can_delete && <button onClick={remove} className="post-action"><Icon name="trash" />{t(post.is_mine ? "Eliminar" : "Quitar")}</button>}
         </div>
         {shareStatus && <p role="status" className="mt-2 text-sm text-muted">{shareStatus}</p>}
-        {shareUrl && <label className="mt-2 block text-sm">Enlace de la publicación<input className="field mt-1" readOnly value={shareUrl} onFocus={e => e.target.select()} /></label>}
+        {shareUrl && <label className="mt-2 block text-sm">{t("Enlace de la publicación")}<input className="field mt-1" readOnly value={shareUrl} onFocus={e => e.target.select()} /></label>}
       </div>
     </article>
   );

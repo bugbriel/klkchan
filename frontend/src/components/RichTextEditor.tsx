@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import { Extension, Mark, markInputRule, markPasteRule, mergeAttributes, type ChainedCommands, type Editor } from "@tiptap/core";
 import Code from "@tiptap/extension-code";
 import { Plugin } from "@tiptap/pm/state";
@@ -56,6 +57,7 @@ type Props = {
 
 /** Cuadro de texto que muestra el formato ya aplicado y guarda el mismo Markdown de siempre. */
 export default function TextEditor({ label, value, onChange, hideLabel = false, counter = false, placeholder, rows = 4, maxLength, autoFocus = false }: Props) {
+  const { t } = useI18n();
   const written = useRef(value);
   const emit = useRef(onChange);
   emit.current = onChange;
@@ -104,9 +106,9 @@ export default function TextEditor({ label, value, onChange, hideLabel = false, 
   return (
     <div>
       {!hideLabel && <p className="font-bold" onClick={() => editor?.commands.focus()}>{label}</p>}
-      <div className="editor-toolbar" role="toolbar" aria-label="Formato del texto">
+      <div className="editor-toolbar" role="toolbar" aria-label={t("Formato del texto")}>
         {TOOLS.map((tool, i) => (
-          <button key={tool.name} type="button" className={`editor-tool ${tool.className ?? ""}`} aria-label={tool.name} title={tool.name}
+          <button key={tool.name} type="button" className={`editor-tool ${tool.className ?? ""}`} aria-label={t(tool.name)} title={t(tool.name)}
             aria-pressed={!!state?.active[i]} disabled={!editor} onMouseDown={event => event.preventDefault()}
             onClick={() => editor && tool.run(editor.chain().focus(), editor).run()}>{tool.face}</button>
         ))}

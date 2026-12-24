@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -6,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 // mientras tanto solo avisa, para no borrar lo que se esté escribiendo.
 export default function UpdateNotice() {
   const path = usePathname();
+  const { t } = useI18n();
   const [stale, setStale] = useState(false);
   const last = useRef(path);
 
@@ -37,8 +39,8 @@ export default function UpdateNotice() {
   if (!stale) return null;
   return (
     <div role="status" className="update-notice">
-      <span>Hay una versión nueva de KLKChan.</span>
-      <button type="button" className="btn btn-red" onClick={() => window.location.reload()}>Actualizar</button>
+      <span>{t("Hay una versión nueva de KLKChan.")}</span>
+      <button type="button" className="btn btn-red" onClick={() => window.location.reload()}>{t("Actualizar")}</button>
     </div>
   );
 }

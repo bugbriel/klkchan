@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { api, mediaUrl, timeAgo, type Comment } from "@/lib/api";
@@ -15,6 +16,7 @@ export function CommentForm({
   postId, parentId, allowAnon, onDone, autoFocus,
 }: { postId: number; parentId?: number; allowAnon: boolean; onDone: () => void; autoFocus?: boolean }) {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [body, setBody] = useState("");
   const [anon, setAnon] = useState(false);
   const [err, setErr] = useState("");
@@ -30,7 +32,7 @@ export function CommentForm({
   }
 
   if (!user) {
-    return <p className="text-sm font-bold"><Link href="/login" className="text-red underline">Inicia sesión</Link> para comentar.</p>;
+    return <p className="text-sm font-bold"><Link href="/login" className="text-red underline">{t("Inicia sesión")}</Link> {t("para comentar.")}</p>;
   }
 
   async function submit(e: React.FormEvent) {
@@ -49,28 +51,28 @@ export function CommentForm({
       e.preventDefault(); e.stopPropagation();
       void attach(file);
     }}>
-      <TextEditor label={parentId ? "Respuesta" : "Comentario"} hideLabel rows={parentId ? 2 : 3} maxLength={10000} autoFocus={autoFocus}
-        placeholder={parentId ? "Escribe tu respuesta…" : "¿Qué opinas?"} value={body} onChange={setBody} />
+      <TextEditor label={t(parentId ? "Respuesta" : "Comentario")} hideLabel rows={parentId ? 2 : 3} maxLength={10000} autoFocus={autoFocus}
+        placeholder={t(parentId ? "Escribe tu respuesta…" : "¿Qué opinas?")} value={body} onChange={setBody} />
       {image && (
         <div className="attached-image">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={mediaUrl(image) ?? ""} alt="Imagen adjunta" />
-          <button type="button" className="text-sm font-bold underline" onClick={() => setImage(null)}>Quitar imagen</button>
+          <img src={mediaUrl(image) ?? ""} alt={t("Imagen adjunta")} />
+          <button type="button" className="text-sm font-bold underline" onClick={() => setImage(null)}>{t("Quitar imagen")}</button>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button className="btn btn-red" disabled={busy || uploading || (!body.trim() && !image)}>{parentId ? "Responder" : "Comentar"}</button>
-        <label className="attach-button" title="También puedes pegar una imagen con Ctrl+V">
-          <Icon name="image" width={18} height={18} />{uploading ? "Subiendo…" : "Imagen"}
+        <button className="btn btn-red" disabled={busy || uploading || (!body.trim() && !image)}>{t(parentId ? "Responder" : "Comentar")}</button>
+        <label className="attach-button" title={t("También puedes pegar una imagen con Ctrl+V")}>
+          <Icon name="image" width={18} height={18} />{t(uploading ? "Subiendo…" : "Imagen")}
           <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" disabled={uploading}
             onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void attach(file); }} />
         </label>
         {allowAnon && (
           <label className="flex items-center gap-1.5 text-sm font-bold">
-            <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /> <Icon name="mask" width={18} height={18} /> En anónimo
+            <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /> <Icon name="mask" width={18} height={18} /> {t("En anónimo")}
           </label>
         )}
-        {err && <span className="text-sm font-bold text-red" role="alert">{err}</span>}
+        {err && <span className="text-sm font-bold text-red" role="alert">{t(err)}</span>}
       </div>
     </form>
   );
@@ -82,6 +84,7 @@ function countReplies(c: Comment): number {
 
 function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId: number; allowAnon: boolean; depth: number; reload: () => void; op?: string }) {
   const { user } = useAuth();
+  const { t, tn, lang } = useI18n();
   const [collapsed, setCollapsed] = useState(false);
   const [replying, setReplying] = useState(false);
   const [reported, setReported] = useState(false);
@@ -95,14 +98,14 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
   }
 
   async function remove() {
-    if (!window.confirm(c.is_mine ? "¿Eliminar tu comentario? No se puede deshacer." : "¿Quitar este comentario como moderador?")) return;
+    if (!window.confirm(t(c.is_mine ? "¿Eliminar tu comentario? No se puede deshacer." : "¿Quitar este comentario como moderador?"))) return;
     setError("");
     try { await api(`/comments/${c.id}`, { method: "DELETE" }); reload(); }
     catch (e) { setError((e as Error).message); }
   }
 
   async function report() {
-    const reason = window.prompt("¿Por qué denuncias este comentario?");
+    const reason = window.prompt(t("¿Por qué denuncias este comentario?"));
     if (!reason || reason.trim().length < 3) return;
     try { await api(`/comments/${c.id}/report`, { method: "POST", json: { reason } }); setReported(true); }
     catch (e) { window.alert((e as Error).message); }
@@ -112,36 +115,36 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
     <li id={`comment-${c.id}`} data-deleted={deleted || undefined} tabIndex={-1}>
       <div className="flex gap-2">
         <div className="comment-gutter">
-          <button className="collapse-btn" aria-expanded={!collapsed} aria-label={collapsed ? "Expandir comentario" : "Contraer comentario"} onClick={() => setCollapsed(!collapsed)}>
+          <button className="collapse-btn" aria-expanded={!collapsed} aria-label={t(collapsed ? "Expandir comentario" : "Contraer comentario")} onClick={() => setCollapsed(!collapsed)}>
             <Icon name={collapsed ? "plus" : "minus"} width={14} height={14} />
           </button>
-          {!collapsed && <button className="thread-line" aria-label="Contraer hilo" tabIndex={-1} onClick={() => setCollapsed(true)} />}
+          {!collapsed && <button className="thread-line" aria-label={t("Contraer hilo")} tabIndex={-1} onClick={() => setCollapsed(true)} />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-            {deleted ? <span>[eliminado]</span> : <AuthorName a={c.author} />}
-            {!deleted && op && c.author.username === op && <span className="op-badge" title="Autor de la publicación">OP</span>}
-            <span>· {timeAgo(c.created_at)}</span>
-            {c.edited && !deleted && <span>· editado</span>}
-            {collapsed && <span>· {countReplies(c) > 0 ? `${countReplies(c)} respuestas ocultas` : "contraído"}</span>}
+            {deleted ? <span>{t("[eliminado]")}</span> : <AuthorName a={c.author} />}
+            {!deleted && op && c.author.username === op && <span className="op-badge" title={t("Autor de la publicación")}>OP</span>}
+            <span>· {timeAgo(c.created_at, lang)}</span>
+            {c.edited && !deleted && <span>· {t("editado")}</span>}
+            {collapsed && <span>· {countReplies(c) > 0 ? tn(countReplies(c), "respuesta oculta", "respuestas ocultas") : t("contraído")}</span>}
           </div>
           {!collapsed && (<>
-          {deleted ? <p className="mt-0.5 italic text-muted">{c.body}</p>
+          {deleted ? <p className="mt-0.5 italic text-muted">{t(c.body)}</p>
             : editing ? <EditForm body={c.body} bodyRequired onSave={saveEdit} onCancel={() => setEditing(false)} />
             : <Markdown text={c.body} className="mt-0.5" />}
           {!deleted && c.image_url && (
-            <a href={mediaUrl(c.image_url) ?? ""} target="_blank" rel="noopener noreferrer" aria-label="Ver la imagen completa">
+            <a href={mediaUrl(c.image_url) ?? ""} target="_blank" rel="noopener noreferrer" aria-label={t("Ver la imagen completa")}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mediaUrl(c.image_url) ?? ""} alt="Imagen del comentario" className="comment-image" loading="lazy" />
+              <img src={mediaUrl(c.image_url) ?? ""} alt={t("Imagen del comentario")} className="comment-image" loading="lazy" />
             </a>
           )}
           {!deleted && (
             <div className="comment-actions">
               <VoteButtons horizontal kind="comments" id={c.id} score={c.score} myVote={c.my_vote} />
-              <button onClick={() => setReplying(!replying)} className="comment-action"><Icon name="reply" width={16} height={16} />Responder</button>
-              {user && !c.is_mine && (reported ? <span className="comment-action"><Icon name="check" width={16} height={16} />Denunciado</span> : <button onClick={report} className="comment-action"><Icon name="flag" width={16} height={16} />Denunciar</button>)}
-              {user && c.is_mine && !editing && <button onClick={() => setEditing(true)} className="comment-action"><Icon name="pencil" width={16} height={16} />Editar</button>}
-              {user && c.can_delete && <button onClick={remove} className="comment-action"><Icon name="trash" width={16} height={16} />{c.is_mine ? "Eliminar" : "Quitar"}</button>}
+              <button onClick={() => setReplying(!replying)} className="comment-action"><Icon name="reply" width={16} height={16} />{t("Responder")}</button>
+              {user && !c.is_mine && (reported ? <span className="comment-action"><Icon name="check" width={16} height={16} />{t("Denunciado")}</span> : <button onClick={report} className="comment-action"><Icon name="flag" width={16} height={16} />{t("Denunciar")}</button>)}
+              {user && c.is_mine && !editing && <button onClick={() => setEditing(true)} className="comment-action"><Icon name="pencil" width={16} height={16} />{t("Editar")}</button>}
+              {user && c.can_delete && <button onClick={remove} className="comment-action"><Icon name="trash" width={16} height={16} />{t(c.is_mine ? "Eliminar" : "Quitar")}</button>}
               {error && <span role="alert" className="font-bold text-red">{error}</span>}
             </div>
           )}
@@ -174,14 +177,15 @@ function sortTree(list: Comment[], mode: CSort): Comment[] {
 }
 
 export default function Comments({ comments, postId, allowAnon, reload, op }: { comments: Comment[]; postId: number; allowAnon: boolean; reload: () => void; op?: string }) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<CSort>("best");
   const sorted = useMemo(() => sortTree(comments, mode), [comments, mode]);
-  if (comments.length === 0) return <p className="font-bold text-muted">Nadie ha comentado todavía. ¡Rompe el hielo!</p>;
+  if (comments.length === 0) return <p className="font-bold text-muted">{t("Nadie ha comentado todavía. ¡Rompe el hielo!")}</p>;
   return (
     <div>
-      <label className="comment-sort">Ordenar por
+      <label className="comment-sort">{t("Ordenar por")}
         <select value={mode} onChange={(e) => setMode(e.target.value as CSort)}>
-          {CSORTS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          {CSORTS.map((o) => <option key={o.id} value={o.id}>{t(o.label)}</option>)}
         </select>
       </label>
       <ul className="space-y-4">

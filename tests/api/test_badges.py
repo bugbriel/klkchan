@@ -60,3 +60,12 @@ def test_community_moderators_are_marked_only_inside_their_community(client):
 
     assert make_post(client, mod, slug="noticias")["author"]["role"] == "mod"
     assert make_post(client, mod, slug="azua")["author"]["role"] is None
+
+
+def test_profiles_say_who_moderates_a_community(client):
+    founder = signup(client, "fundadora_mod")
+    signup(client, "vecino_raso")
+    r = client.post(f"{API}/communities", headers=founder, json={"slug": "mi-bloque", "name": "Mi bloque"})
+    assert r.status_code == 201
+    assert client.get(f"{API}/users/fundadora_mod").json()["is_moderator"] is True
+    assert client.get(f"{API}/users/vecino_raso").json()["is_moderator"] is False

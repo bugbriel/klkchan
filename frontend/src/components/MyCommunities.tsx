@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, type Community } from "@/lib/api";
@@ -17,6 +18,7 @@ export function CommunityAvatar({ slug, size = 24 }: { slug: string; size?: numb
 
 export default function MyCommunities() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [list, setList] = useState<Community[]>([]);
   const version = useCommunitiesVersion();
   useEffect(() => {
@@ -26,10 +28,10 @@ export default function MyCommunities() {
     return () => controller.abort();
   }, [user, version]);
   return (
-    <section className="mt-5" aria-label="Mis comunidades">
-      <h2 className="side-heading">Mis comunidades</h2>
+    <section className="mt-5" aria-label={t("Mis comunidades")}>
+      <h2 className="side-heading">{t("Mis comunidades")}</h2>
       {list.length === 0 ? (
-        <p className="px-3 text-xs text-muted">Únete a comunidades para verlas aquí.</p>
+        <p className="px-3 text-xs text-muted">{t("Únete a comunidades para verlas aquí.")}</p>
       ) : (
         <ul className="space-y-0.5">
           {list.map((c) => (

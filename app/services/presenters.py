@@ -3,11 +3,12 @@
 Aquí se aplica la regla del anonimato: si el contenido es anónimo, el autor solo se expone
 con su seudónimo.
 """
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as s
 from app.core.security import pseudonym
-from app.models import Comment, Community, Post, User
+from app.models import Comment, Community, Membership, Post, User
 from app.services import communities as community_service
 from app.services.reputation import user_stats
 from app.services.saved import is_saved
@@ -103,7 +104,10 @@ def community_out(db: Session, c: Community, viewer: User | None) -> s.Community
 
 
 def user_profile(db: Session, user: User) -> s.UserProfile:
-    return s.UserProfile(**s.UserOut.model_validate(user).model_dump(), **user_stats(db, user))
+    moderates = db.scalar(select(Membership.id).where(
+        Membership.user_id == user.id, Membership.role.in_(("moderator", "admin"))
+    ).limit(1))
+    return s.UserProfile(**s.UserOut.model_validate(user).model_dump(), **user_stats(db, user), is_moderator=moderates is not None)
 
 
 def user_me(db: Session, user: User) -> s.UserMe:

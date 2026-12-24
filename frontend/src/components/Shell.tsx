@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import NotificationBell from "./NotificationBell";
@@ -15,8 +16,9 @@ import SiteBanner from "./SiteBanner";
 import { useEffect, useState } from "react";
 
 export function Logo() {
+  const { t } = useI18n();
   return (
-    <Link href="/" className="flex items-center gap-2" aria-label="KLKChan, inicio">
+    <Link href="/" className="flex items-center gap-2" aria-label={t("KLKChan, inicio")}>
       <span className="sticker-sm -rotate-3 rounded-lg bg-red px-2 py-0.5 font-display text-xl tracking-tight text-white">KLK</span>
       <span className="font-display text-xl tracking-tight text-ink">chan</span>
     </Link>
@@ -32,6 +34,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const { t } = useI18n();
   const isAds = path === "/ads" || path.startsWith("/ads/");
   const wide = isAds || path === "/admin" || path.startsWith("/admin/");
   const { user, ready } = useAuth();
@@ -44,31 +47,31 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={`site-shell ${path === "/" ? "home-shell" : ""}`}>
-      <a href="#main-content" className="skip-link">Saltar al contenido</a>
+      <a href="#main-content" className="skip-link">{t("Saltar al contenido")}</a>
       <header className="site-header">
         <Logo />
-        <p className="hidden text-sm font-semibold text-muted md:block">Aquí se habla de todo</p>
+        <p className="hidden text-sm font-semibold text-muted md:block">{t("Aquí se habla de todo")}</p>
         <SearchBox />
         <div className="header-actions">
-          <button onClick={toggleTheme} className="icon-btn" aria-label={theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"} title={theme === "dark" ? "Tema claro" : "Tema oscuro"}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
-          {path !== "/" && <div className="hidden lg:block"><Link href="/ads" className="btn btn-white" aria-current={isAds ? "page" : undefined}><Icon name="megaphone" /> Anunciar</Link></div>}
+          <button onClick={toggleTheme} className="icon-btn" aria-label={t(theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro")} title={t(theme === "dark" ? "Tema claro" : "Tema oscuro")}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
+          {path !== "/" && <div className="hidden lg:block"><Link href="/ads" className="btn btn-white" aria-current={isAds ? "page" : undefined}><Icon name="megaphone" /> {t("Anunciar")}</Link></div>}
           {ready && user ? (
             <>
-              <Link href="/submit" className="btn btn-red" aria-label="Publicar"><Icon name="plus" /><span className="hidden sm:inline">Publicar</span></Link>
+              <Link href="/submit" className="btn btn-red" aria-label={t("Publicar")}><Icon name="plus" /><span className="hidden sm:inline">{t("Publicar")}</span></Link>
               <NotificationBell open={panel === "notifications"} setOpen={value => setPanel(value ? "notifications" : null)} />
               <ProfileMenu user={user} open={panel === "profile"} setOpen={value => setPanel(value ? "profile" : null)} />
             </>
           ) : ready ? (
             <>
-              <Link href="/login" className="btn btn-white">Entrar</Link>
-              <Link href="/register" className="btn btn-red">Crear cuenta</Link>
+              <Link href="/login" className="btn btn-white">{t("Entrar")}</Link>
+              <Link href="/register" className="btn btn-red">{t("Crear cuenta")}</Link>
             </>
           ) : null}
         </div>
       </header>
 
       <div className={`site-layout ${wide ? "ads-layout" : ""}`}>
-        <nav aria-label="Navegación principal" className={wide ? "hidden" : "desktop-nav"}>
+        <nav aria-label={t("Navegación principal")} className={wide ? "hidden" : "desktop-nav"}>
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto"><ul className="space-y-2">
             {NAV.map((n) => (
               <li key={n.href}>
@@ -78,13 +81,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
                   className="nav-item"
                 >
                   <Icon name={n.icon} />
-                  {n.label}
+                  {t(n.label)}
                 </Link>
               </li>
             ))}
             {ready && user && (
               <li>
-                <Link href="/saved" aria-current={active("/saved") ? "page" : undefined} className="nav-item"><Icon name="bookmark" />Guardados</Link>
+                <Link href="/saved" aria-current={active("/saved") ? "page" : undefined} className="nav-item"><Icon name="bookmark" />{t("Guardados")}</Link>
               </li>
             )}
           </ul>
@@ -99,14 +102,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="mobile-policy-links"><PolicyLinks path={path} /></div>
-      <nav aria-label="Navegación móvil" className="mobile-nav">
+      <nav aria-label={t("Navegación móvil")} className="mobile-nav">
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} aria-current={active(n.href) ? "page" : undefined} className="nav-item">
             <Icon name={n.icon} />
-            {n.label}
+            {t(n.label)}
           </Link>
         ))}
-        {ready && user && <Link href="/saved" aria-current={active("/saved") ? "page" : undefined} className="nav-item"><Icon name="bookmark" />Guardados</Link>}
+        {ready && user && <Link href="/saved" aria-current={active("/saved") ? "page" : undefined} className="nav-item"><Icon name="bookmark" />{t("Guardados")}</Link>}
       </nav>
     </div>
   );

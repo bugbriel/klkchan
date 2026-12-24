@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -17,6 +18,7 @@ function Avatar({ user, large = false }: { user: User; large?: boolean }) {
 
 export default function ProfileMenu({ user, open, setOpen }: { user: User; open: boolean; setOpen: (open: boolean) => void }) {
   const { logout } = useAuth();
+  const { t } = useI18n();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const profile = profilePath(user.username);
@@ -38,23 +40,23 @@ export default function ProfileMenu({ user, open, setOpen }: { user: User; open:
   }, [open, setOpen]);
   const item = (href: string, label: string, icon: IconName) => <Link className="profile-menu-item" href={href} prefetch={false} onClick={() => setOpen(false)}><Icon name={icon} />{label}</Link>;
   return <div className="profile-menu-root" ref={root}>
-    <button ref={trigger} type="button" className="profile-trigger" aria-label={`Menú de perfil de ${user.username}`} aria-expanded={open} aria-controls="profile-panel" onClick={() => setOpen(!open)}>
+    <button ref={trigger} type="button" className="profile-trigger" aria-label={t("Menú de perfil de {name}", { name: user.username })} aria-expanded={open} aria-controls="profile-panel" onClick={() => setOpen(!open)}>
       <Avatar user={user} />
       <span className="profile-trigger-name">@{user.username}</span><Icon name="down" />
     </button>
-    {open && <div id="profile-panel" className="profile-panel sticker" aria-label="Menú de perfil">
-      <div className="profile-panel-top"><span>Tu espacio</span><button type="button" aria-label="Cerrar menú de perfil" className="profile-close" onClick={() => { setOpen(false); trigger.current?.focus(); }}>×</button></div>
+    {open && <div id="profile-panel" className="profile-panel sticker" aria-label={t("Menú de perfil")}>
+      <div className="profile-panel-top"><span>{t("Tu espacio")}</span><button type="button" aria-label={t("Cerrar menú de perfil")} className="profile-close" onClick={() => { setOpen(false); trigger.current?.focus(); }}>×</button></div>
       <Link href={profile} prefetch={false} onClick={() => setOpen(false)} className="profile-summary">
         <Avatar user={user} large />
         <span className="profile-identity"><strong>{user.display_name || user.username}</strong><span>@{user.username}</span></span>
       </Link>
-      <div className="profile-level"><span>{user.level}</span><strong>{user.karma} karma</strong></div>
-      <dl className="profile-stats"><div><dt>Publicaciones</dt><dd>{user.post_count}</dd></div><div><dt>Comentarios</dt><dd>{user.comment_count}</dd></div><div><dt>Insignias</dt><dd>{user.badges.length}</dd></div></dl>
-      <nav aria-label="Opciones de perfil">
-        <div className="profile-section"><p>MI CUENTA</p>{item(profile, "Mi perfil", "user")}{item(`${profile}?editar=1`, "Editar perfil", "key")}{item(`${profile}#publicaciones`, "Mis publicaciones", "comment")}{user.badges.length > 0 && item(`${profile}#insignias`, "Mis insignias", "up")}</div>
-        <div className="profile-section"><p>MI ACTIVIDAD</p>{item("/saved", "Guardados", "bookmark")}{item("/notifications", "Notificaciones", "bell")}{item("/ads", "KLKCHAN Ads", "megaphone")}{user.is_admin ? item("/admin", "Panel de administración", "explore") : modOpen !== null && item("/admin/moderation", modOpen > 0 ? `Moderación (${modOpen})` : "Moderación", "flag")}</div>
-        <div className="profile-section"><p>SEGURIDAD</p>{item("/change-password", "Cambiar contraseña", "key")}</div>
-        <div className="profile-signout"><button type="button" className="profile-menu-item" onClick={() => { setOpen(false); void logout(); }}><Icon name="logout" />Cerrar sesión</button></div>
+      <div className="profile-level"><span>{t(user.level)}</span><strong>{user.karma} karma</strong></div>
+      <dl className="profile-stats"><div><dt>{t("Publicaciones")}</dt><dd>{user.post_count}</dd></div><div><dt>{t("Comentarios")}</dt><dd>{user.comment_count}</dd></div><div><dt>{t("Insignias")}</dt><dd>{user.badges.length}</dd></div></dl>
+      <nav aria-label={t("Opciones de perfil")}>
+        <div className="profile-section"><p>{t("MI CUENTA")}</p>{item(profile, t("Mi perfil"), "user")}{item(`${profile}?editar=1`, t("Editar perfil"), "key")}{item(`${profile}#publicaciones`, t("Mis publicaciones"), "comment")}{user.badges.length > 0 && item(`${profile}#insignias`, t("Mis insignias"), "up")}</div>
+        <div className="profile-section"><p>{t("MI ACTIVIDAD")}</p>{item("/saved", t("Guardados"), "bookmark")}{item("/notifications", t("Notificaciones"), "bell")}{item("/ads", "KLKCHAN Ads", "megaphone")}{user.is_admin ? item("/admin", t("Panel de administración"), "explore") : modOpen !== null && item("/admin/moderation", modOpen > 0 ? t("Moderación ({n})", { n: modOpen }) : t("Moderación"), "flag")}</div>
+        <div className="profile-section"><p>{t("SEGURIDAD")}</p>{item("/change-password", t("Cambiar contraseña"), "key")}</div>
+        <div className="profile-signout"><button type="button" className="profile-menu-item" onClick={() => { setOpen(false); void logout(); }}><Icon name="logout" />{t("Cerrar sesión")}</button></div>
       </nav>
     </div>}
   </div>;

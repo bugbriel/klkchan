@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { useState } from "react";
 import Feed from "@/components/Feed";
@@ -9,25 +10,26 @@ import Icon from "@/components/Icon";
 
 export default function Home() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [scope, setScope] = useState<"all" | "mine" | "you">("all");
   const mine = scope === "mine";
   const version = useCommunitiesVersion();
 
   return (
     <div>
-      <h1 className="mb-5 text-3xl font-bold tracking-tight">Inicio</h1>
+      <h1 className="mb-5 text-3xl font-bold tracking-tight">{t("Inicio")}</h1>
       {user && (
-        <Link href="/submit" className="composer" aria-label="Crear publicación">
+        <Link href="/submit" className="composer" aria-label={t("Crear publicación")}>
           <span className="composer-avatar" aria-hidden="true">{user.username[0].toUpperCase()}</span>
-          <span className="composer-input">Crear publicación</span>
+          <span className="composer-input">{t("Crear publicación")}</span>
           <Icon name="image" aria-hidden="true" /><Icon name="link" aria-hidden="true" />
         </Link>
       )}
       {user && (
         <div className="mb-4 flex gap-2">
-          <button onClick={() => setScope("all")} aria-pressed={scope === "all"} className="scope-button">Todo KLK</button>
-          <button onClick={() => setScope("you")} aria-pressed={scope === "you"} className="scope-button">Para ti</button>
-          <button onClick={() => setScope("mine")} aria-pressed={mine} className="scope-button">Mis comunidades</button>
+          <button onClick={() => setScope("all")} aria-pressed={scope === "all"} className="scope-button">{t("Todo KLK")}</button>
+          <button onClick={() => setScope("you")} aria-pressed={scope === "you"} className="scope-button">{t("Para ti")}</button>
+          <button onClick={() => setScope("mine")} aria-pressed={mine} className="scope-button">{t("Mis comunidades")}</button>
         </div>
       )}
       {user && scope === "you" ? <ForYou /> : <Feed
@@ -37,7 +39,7 @@ export default function Home() {
         empty={
           mine ? (
             <p className="font-bold">
-              Aún no sigues ninguna comunidad. <Link href="/communities" className="text-red underline">Únete a algunas</Link>.
+              {t("Aún no sigues ninguna comunidad.")} <Link href="/communities" className="text-red underline">{t("Únete a algunas")}</Link>.
             </p>
           ) : undefined
         }

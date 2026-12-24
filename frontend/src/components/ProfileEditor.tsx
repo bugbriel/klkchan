@@ -1,9 +1,11 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import { useState } from "react";
 import { api, mediaUrl, type User } from "@/lib/api";
 import { uploadImage } from "@/lib/upload";
 
 export default function ProfileEditor({ user, onSaved, onClose }: { user: User; onSaved: () => void; onClose: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState(user.display_name ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
   const [avatar, setAvatar] = useState(user.avatar_url ?? "");
@@ -27,16 +29,16 @@ export default function ProfileEditor({ user, onSaved, onClose }: { user: User; 
   };
 
   return (
-    <form onSubmit={save} className="panel mb-5 space-y-3" aria-label="Editar perfil">
+    <form onSubmit={save} className="panel mb-5 space-y-3" aria-label={t("Editar perfil")}>
       <div className="flex flex-wrap items-center gap-3">
-        {avatar && <img src={mediaUrl(avatar) ?? ""} alt="Tu foto" className="h-14 w-14 rounded-full object-cover" />}
-        <label className="text-sm font-bold">Foto de perfil<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={busy} onChange={e => upload(e.target.files?.[0])} className="mt-1 block text-sm font-normal" /></label>
-        {avatar && <button type="button" className="btn btn-white" onClick={() => setAvatar("")}>Quitar foto</button>}
+        {avatar && <img src={mediaUrl(avatar) ?? ""} alt={t("Tu foto")} className="h-14 w-14 rounded-full object-cover" />}
+        <label className="text-sm font-bold">{t("Foto de perfil")}<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={busy} onChange={e => upload(e.target.files?.[0])} className="mt-1 block text-sm font-normal" /></label>
+        {avatar && <button type="button" className="btn btn-white" onClick={() => setAvatar("")}>{t("Quitar foto")}</button>}
       </div>
-      <label className="block text-sm font-bold">Nombre visible<input className="field mt-1 font-normal" maxLength={50} value={name} onChange={e => setName(e.target.value)} /></label>
-      <label className="block text-sm font-bold">Sobre ti<textarea className="field mt-1 font-normal" rows={3} maxLength={300} value={bio} onChange={e => setBio(e.target.value)} /></label>
-      {error && <p role="alert" className="text-sm font-bold text-red">{error}</p>}
-      <div className="flex gap-2"><button className="btn btn-red" disabled={busy}>Guardar</button><button type="button" className="btn btn-white" onClick={onClose}>Cancelar</button></div>
+      <label className="block text-sm font-bold">{t("Nombre visible")}<input className="field mt-1 font-normal" maxLength={50} value={name} onChange={e => setName(e.target.value)} /></label>
+      <label className="block text-sm font-bold">{t("Sobre ti")}<textarea className="field mt-1 font-normal" rows={3} maxLength={300} value={bio} onChange={e => setBio(e.target.value)} /></label>
+      {error && <p role="alert" className="text-sm font-bold text-red">{t(error)}</p>}
+      <div className="flex gap-2"><button className="btn btn-red" disabled={busy}>{t("Guardar")}</button><button type="button" className="btn btn-white" onClick={onClose}>{t("Cancelar")}</button></div>
     </form>
   );
 }

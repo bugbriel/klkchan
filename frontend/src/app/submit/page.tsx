@@ -1,4 +1,5 @@
 "use client";
+import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
@@ -14,6 +15,7 @@ type Tab = (typeof TABS)[number][0];
 function Form() {
   const { user, ready } = useAuth();
   const router = useRouter();
+  const { t } = useI18n();
   const preset = useSearchParams().get("c") ?? "";
   const [communities, setCommunities] = useState<Community[]>([]);
   const [slug, setSlug] = useState(preset);
@@ -34,7 +36,7 @@ function Form() {
       .catch(() => {});
   }, [preset]);
 
-  if (ready && !user) return <p className="font-bold"><Link href="/login" className="text-red underline">Inicia sesión</Link> para publicar.</p>;
+  if (ready && !user) return <p className="font-bold"><Link href="/login" className="text-red underline">{t("Inicia sesión")}</Link> {t("para publicar.")}</p>;
 
   const community = communities.find(c => c.slug === slug);
   const rules = community?.rules ?? [];
@@ -79,59 +81,59 @@ function Form() {
     }}>
       {rules.length > 0 && (
         <details className="submit-rules" open>
-          <summary>Reglas de c/{slug}</summary>
+          <summary>{t("Reglas de c/{slug}", { slug })}</summary>
           <ol className="rules-list">{rules.map((rule, i) => <li key={i}>{rule}</li>)}</ol>
         </details>
       )}
-      <h1 className="text-2xl font-extrabold">Crear publicación</h1>
-      <label className="block font-bold">Comunidad
+      <h1 className="text-2xl font-extrabold">{t("Crear publicación")}</h1>
+      <label className="block font-bold">{t("Comunidad")}
         <select className="field mt-1 font-normal" value={slug} onChange={e => setSlug(e.target.value)} required>
           {communities.map(c => <option key={c.slug} value={c.slug}>c/{c.slug} — {c.name}</option>)}
         </select>
       </label>
-      <label className="block font-bold">Título
+      <label className="block font-bold">{t("Título")}
         <input className="field mt-1 font-normal" required minLength={3} maxLength={200} value={title} onChange={e => setTitle(e.target.value)} />
       </label>
-      <div className="submit-tabs" role="tablist" aria-label="Tipo de publicación">
+      <div className="submit-tabs" role="tablist" aria-label={t("Tipo de publicación")}>
         {TABS.map(([id, label, icon]) => (
-          <button type="button" role="tab" key={id} aria-selected={tab === id} onClick={() => setTab(id)}><Icon name={icon} width={16} height={16} />{label}</button>
+          <button type="button" role="tab" key={id} aria-selected={tab === id} onClick={() => setTab(id)}><Icon name={icon} width={16} height={16} />{t(label)}</button>
         ))}
       </div>
       {tab === "image" && (
         <div>
-          <p className="mb-2 text-sm text-muted">Elige una foto o pégala con Ctrl+V.</p>
-          <label className="btn btn-white cursor-pointer"><Icon name="image" /> {uploading ? "Subiendo…" : "Adjuntar imagen"}
+          <p className="mb-2 text-sm text-muted">{t("Elige una foto o pégala con Ctrl+V.")}</p>
+          <label className="btn btn-white cursor-pointer"><Icon name="image" /> {t(uploading ? "Subiendo…" : "Adjuntar imagen")}
             <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(file); }} />
           </label>
           {image && (
             <div className="mt-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mediaUrl(image) ?? ""} alt="Vista previa" className="post-image" />
-              <button type="button" className="mt-1 text-sm font-bold underline" onClick={() => setImage(null)}>Quitar imagen</button>
+              <img src={mediaUrl(image) ?? ""} alt={t("Vista previa")} className="post-image" />
+              <button type="button" className="mt-1 text-sm font-bold underline" onClick={() => setImage(null)}>{t("Quitar imagen")}</button>
             </div>
           )}
         </div>
       )}
       {tab === "link" && (
-        <label className="block font-bold">Enlace
+        <label className="block font-bold">{t("Enlace")}
           <input className="field mt-1 font-normal" type="url" placeholder="https://…" value={url} onChange={e => setUrl(e.target.value)} />
         </label>
       )}
       {tab !== "link" && (
-        <TextEditor label={tab === "text" ? "Texto" : "Descripción (opcional)"} rows={tab === "text" ? 7 : 3} maxLength={20000} counter value={body} onChange={setBody} />
+        <TextEditor label={t(tab === "text" ? "Texto" : "Descripción (opcional)")} rows={tab === "text" ? 7 : 3} maxLength={20000} counter value={body} onChange={setBody} />
       )}
       <label className="flex items-start gap-2 font-bold">
         <input type="checkbox" className="mt-1.5" checked={spoiler} onChange={e => setSpoiler(e.target.checked)} />
-        <span>Marcar como spoiler<span className="block text-sm font-normal text-muted">Se difumina hasta que alguien quiera verlo.</span></span>
+        <span>{t("Marcar como spoiler")}<span className="block text-sm font-normal text-muted">{t("Se difumina hasta que alguien quiera verlo.")}</span></span>
       </label>
       {community?.allow_anonymous && (
         <label className="flex items-center gap-2 font-bold">
-          <input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} /> <Icon name="mask" width={18} height={18} /> Publicar en anónimo
+          <input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} /> <Icon name="mask" width={18} height={18} /> {t("Publicar en anónimo")}
         </label>
       )}
-      {error && <p className="font-bold text-red" role="alert">{error}</p>}
+      {error && <p className="font-bold text-red" role="alert">{t(error)}</p>}
       {/* Sin la lista de comunidades el envío no haría nada. */}
-      <button className="btn btn-red" disabled={busy || uploading || !communities.length}>Publicar</button>
+      <button className="btn btn-red" disabled={busy || uploading || !communities.length}>{t("Publicar")}</button>
     </form>
   );
 }

@@ -409,8 +409,8 @@ html[data-theme="dark"] .policy-eyebrow, html[data-theme="dark"] .policy-links .
 .author-line { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
 .verified-mark { display: inline-flex; flex: none; color: var(--avatar); }
 .badge-role { display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 1px 7px; color: #fff; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
-.badge-admin { background: #b4233b; }
-.badge-mod { background: #17663a; }
+.badge-admin { background: linear-gradient(135deg, #ffe7a1, #f2b705); color: #4a3200; box-shadow: inset 0 0 0 1px #b8860b; }
+.badge-mod { background: #c8102e; }
 
 /* Tarjeta de perfil */
 .profile-card { overflow: hidden; border: 1px solid var(--color-line); border-radius: 12px; background: var(--surface); padding: 16px; }
@@ -455,3 +455,13 @@ html[data-theme="dark"] .policy-eyebrow, html[data-theme="dark"] .policy-links .
 .attached-image { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .attached-image img { max-height: 160px; max-width: 100%; border-radius: 10px; border: 1px solid var(--color-line); }
 .comment-image { display: block; max-width: min(100%, 480px); max-height: 360px; margin-top: 6px; border-radius: 10px; border: 1px solid var(--color-line); object-fit: contain; }
+
+/* Mientras se traduce al inglés la página se queda en blanco un instante. */
+html[data-i18n="pending"] body { visibility: hidden; }
+.language-switch { width: 100%; margin-top: 4px; text-align: left; font-weight: 700; }
+
+/* Quien lleva insignia se distingue también en su tarjeta. */
+.profile-card-admin { border: 2px solid #d99a06; }
+.profile-card-mod { border: 2px solid #c8102e; }
+.profile-card-admin .profile-photo { box-shadow: 0 0 0 3px #f2b705; }
+.profile-card-mod .profile-photo { box-shadow: 0 0 0 3px #c8102e; }
