@@ -17,6 +17,7 @@ import EditForm from "./EditForm";
 import AuthorAvatar from "./AuthorAvatar";
 import { RoleBadge, VerifiedMark } from "./Badges";
 import SpoilerCover from "./SpoilerCover";
+import { postMedals } from "@/lib/medals";
 
 export function AuthorName({ a }: { a: Post["author"] }) {
   if (a.anonymous) return <span className="anonymous-author">{a.username} · Anónimo</span>;
@@ -34,7 +35,7 @@ function domain(url: string | null) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return null; }
 }
 
-export default function PostCard({ post: initial, full = false }: { post: Post; full?: boolean }) {
+export default function PostCard({ post: initial, full = false, onPinned }: { post: Post; full?: boolean; onPinned?: () => void }) {
   const [post, setPost] = useState(initial);
   useEffect(() => setPost(initial), [initial]);
   const [editing, setEditing] = useState(false);
@@ -103,6 +104,16 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
     catch { setShareUrl(url); setShareStatus("Copia el enlace para compartir esta publicación."); }
   }
 
+  async function togglePin() {
+    setShareStatus("");
+    try {
+      const updated = await api<Post>(`/posts/${post.id}/pin`, { method: post.pinned ? "DELETE" : "PUT" });
+      setPost(updated); forgetPost(post.id);
+      setShareStatus(updated.pinned ? "Publicación fijada en su comunidad" : "Publicación desfijada");
+      onPinned?.();
+    } catch (e) { setShareStatus((e as Error).message); }
+  }
+
   async function toggleSave() {
     if (!user) { window.location.href = "/login"; return; }
     const next = !saved;
@@ -110,6 +121,8 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
     try { await api(`/posts/${post.id}/save`, { method: next ? "PUT" : "DELETE" }); }
     catch { setSaved(!next); setShareStatus("No se pudo guardar la publicación"); }
   }
+
+  const medals = post.deleted ? [] : postMedals(post.score, post.comment_count);
 
   if (removed) return <p className="panel text-sm text-muted" role="status">Publicación eliminada.</p>;
 
@@ -135,10 +148,20 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
           <time dateTime={post.created_at}>· {timeAgo(post.created_at)}</time>
           {post.edited && !post.deleted && <span>· editado</span>}
           {post.is_spoiler && <span className="spoiler-badge">Spoiler</span>}
+          {post.pinned && <span className="pinned-badge"><Icon name="pin" width={12} height={12} />Fijada</span>}
         </div>
         <h2 className="post-title">
           {full ? formatTitle(post.title) : <Link href={`/post/${post.id}`} className="hover:text-red">{formatTitle(post.title)}</Link>}
         </h2>
+        {medals.length > 0 && (
+          <ul className="post-medals" aria-label="Medallas de la publicación">
+            {medals.map(m => (
+              <li key={m.id} className={`medal medal-${m.id}`} title={m.about}>
+                <Icon name={m.id === "talk" ? "comment" : "trophy"} width={13} height={13} />{m.label}
+              </li>
+            ))}
+          </ul>
+        )}
         {post.tags.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {post.tags.map((t) => <Link key={t} href={`/tag/${t}`} className="flair">#{t}</Link>)}
@@ -174,6 +197,7 @@ export default function PostCard({ post: initial, full = false }: { post: Post; 
           <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{plural(post.comment_count, "comentario")}</span></Link>
           <button onClick={share} className="post-action"><Icon name="share" />Compartir</button>
           <button onClick={toggleSave} className="post-action" aria-pressed={saved}><Icon name="bookmark" fill={saved ? "currentColor" : "none"} />{saved ? "Guardado" : "Guardar"}</button>
+          {post.can_pin && <button onClick={togglePin} className="post-action"><Icon name="pin" />{post.pinned ? "Desfijar" : "Fijar"}</button>}
           {user && post.is_mine && !editing && <button onClick={() => setEditing(true)} className="post-action"><Icon name="pencil" />Editar</button>}
           {user && post.can_delete && <button onClick={remove} className="post-action"><Icon name="trash" />{post.is_mine ? "Eliminar" : "Quitar"}</button>}
         </div>

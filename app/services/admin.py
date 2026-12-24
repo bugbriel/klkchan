@@ -274,7 +274,7 @@ def _content_out(db: Session, kind: str, row, slug: str, author: str | None) -> 
     return s.AdminContentOut(
         kind=kind, id=row.id, post_id=row.id if is_post else row.post_id, community=slug,
         author=None if row.is_anonymous else author, is_anonymous=row.is_anonymous,
-        text=(plain_title(row.title) if is_post else row.body)[:240], deleted=row.deleted,
+        text=(plain_title(row.title) if is_post else row.body or "[imagen]")[:240], deleted=row.deleted,
         restorable=_restorable(db, kind, row.id, row.deleted), reports=_report_count(db, kind, row.id),
         created_at=row.created_at,
     )

@@ -6,7 +6,7 @@ import Icon from "@/components/Icon";
 import TextEditor from "@/components/TextEditor";
 import { api, ApiError, mediaUrl, type Community, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { fitImage } from "@/lib/image";
+import { pastedImage, uploadImage } from "@/lib/upload";
 
 const TABS = [["text", "Texto", "text"], ["image", "Imagen", "image"], ["link", "Enlace", "link"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -41,11 +41,7 @@ function Form() {
 
   async function upload(file: File) {
     setError(""); setUploading(true);
-    try {
-      const data = new FormData();
-      data.append("file", await fitImage(file));
-      setImage((await api<{ url: string }>("/uploads", { method: "POST", body: data })).url);
-    }
+    try { setImage(await uploadImage(file)); }
     catch (e) { setError((e as Error).message); }
     finally { setUploading(false); }
   }
@@ -75,7 +71,12 @@ function Form() {
   }
 
   return (
-    <form onSubmit={submit} className="panel space-y-3">
+    <form onSubmit={submit} className="panel space-y-3" onPasteCapture={e => {
+      const file = pastedImage(e);
+      if (!file) return;
+      e.preventDefault(); e.stopPropagation();
+      setTab("image"); void upload(file);
+    }}>
       {rules.length > 0 && (
         <details className="submit-rules" open>
           <summary>Reglas de c/{slug}</summary>
@@ -98,6 +99,7 @@ function Form() {
       </div>
       {tab === "image" && (
         <div>
+          <p className="mb-2 text-sm text-muted">Elige una foto o pégala con Ctrl+V.</p>
           <label className="btn btn-white cursor-pointer"><Icon name="image" /> {uploading ? "Subiendo…" : "Adjuntar imagen"}
             <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void upload(file); }} />
           </label>

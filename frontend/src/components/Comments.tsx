@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { api, timeAgo, type Comment } from "@/lib/api";
+import { api, mediaUrl, timeAgo, type Comment } from "@/lib/api";
+import { pastedImage, uploadImage } from "@/lib/upload";
 import { useAuth } from "@/lib/auth";
 import { AuthorName } from "./PostCard";
 import VoteButtons from "./VoteButtons";
@@ -18,6 +19,15 @@ export function CommentForm({
   const [anon, setAnon] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [image, setImage] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+
+  async function attach(file: File) {
+    setErr(""); setUploading(true);
+    try { setImage(await uploadImage(file)); }
+    catch (e) { setErr((e as Error).message); }
+    setUploading(false);
+  }
 
   if (!user) {
     return <p className="text-sm font-bold"><Link href="/login" className="text-red underline">Inicia sesión</Link> para comentar.</p>;
@@ -26,18 +36,35 @@ export function CommentForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
     try {
-      await api(`/posts/${postId}/comments`, { method: "POST", json: { body, parent_id: parentId ?? null, is_anonymous: anon } });
-      setBody(""); onDone();
+      await api(`/posts/${postId}/comments`, { method: "POST", json: { body, parent_id: parentId ?? null, is_anonymous: anon, image_url: image } });
+      setBody(""); setImage(null); onDone();
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2">
+    <form onSubmit={submit} className="space-y-2" onPasteCapture={e => {
+      const file = pastedImage(e);
+      if (!file) return;
+      e.preventDefault(); e.stopPropagation();
+      void attach(file);
+    }}>
       <TextEditor label={parentId ? "Respuesta" : "Comentario"} hideLabel rows={parentId ? 2 : 3} maxLength={10000} autoFocus={autoFocus}
         placeholder={parentId ? "Escribe tu respuesta…" : "¿Qué opinas?"} value={body} onChange={setBody} />
+      {image && (
+        <div className="attached-image">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={mediaUrl(image) ?? ""} alt="Imagen adjunta" />
+          <button type="button" className="text-sm font-bold underline" onClick={() => setImage(null)}>Quitar imagen</button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
-        <button className="btn btn-red" disabled={busy || !body.trim()}>{parentId ? "Responder" : "Comentar"}</button>
+        <button className="btn btn-red" disabled={busy || uploading || (!body.trim() && !image)}>{parentId ? "Responder" : "Comentar"}</button>
+        <label className="attach-button" title="También puedes pegar una imagen con Ctrl+V">
+          <Icon name="image" width={18} height={18} />{uploading ? "Subiendo…" : "Imagen"}
+          <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" disabled={uploading}
+            onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void attach(file); }} />
+        </label>
         {allowAnon && (
           <label className="flex items-center gap-1.5 text-sm font-bold">
             <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /> <Icon name="mask" width={18} height={18} /> En anónimo
@@ -102,6 +129,12 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
           {deleted ? <p className="mt-0.5 italic text-muted">{c.body}</p>
             : editing ? <EditForm body={c.body} bodyRequired onSave={saveEdit} onCancel={() => setEditing(false)} />
             : <Markdown text={c.body} className="mt-0.5" />}
+          {!deleted && c.image_url && (
+            <a href={mediaUrl(c.image_url) ?? ""} target="_blank" rel="noopener noreferrer" aria-label="Ver la imagen completa">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={mediaUrl(c.image_url) ?? ""} alt="Imagen del comentario" className="comment-image" loading="lazy" />
+            </a>
+          )}
           {!deleted && (
             <div className="comment-actions">
               <VoteButtons horizontal kind="comments" id={c.id} score={c.score} myVote={c.my_vote} />

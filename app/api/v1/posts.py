@@ -38,6 +38,16 @@ def get_post(
     return presenters.post_out(db, posts.get_post(db, post_id), viewer)
 
 
+@router.put("/{post_id}/pin", response_model=s.PostOut)
+def pin_post(post_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return presenters.post_out(db, posts.set_pinned(db, user, post_id, True), user)
+
+
+@router.delete("/{post_id}/pin", response_model=s.PostOut)
+def unpin_post(post_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return presenters.post_out(db, posts.set_pinned(db, user, post_id, False), user)
+
+
 @router.patch("/{post_id}", response_model=s.PostOut)
 def edit_post(
     post_id: int,

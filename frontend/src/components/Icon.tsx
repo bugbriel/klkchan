@@ -34,6 +34,7 @@ const paths = {
   trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5",
   reply: "M9 14 4 9l5-5 M4 9h9a7 7 0 0 1 7 7v4",
   check: "m5 12 5 5 9-10",
+  pin: "M9 4h6l-1 7 4 3v2H6v-2l4-3Z M12 16v5",
   shield: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z",
   calendar: "M5 5h14v15H5Z M5 10h14 M9 3v4 M15 3v4",
   sprout: "M12 21v-8 M12 13c0-4-3-6-8-6 0 5 3 7 8 6 M12 11c0-5 3-7 8-7 0 5-3 8-8 7",

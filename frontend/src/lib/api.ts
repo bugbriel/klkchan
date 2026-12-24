@@ -9,11 +9,12 @@ export type Post = {
   url: string | null; image_url: string | null; author: Author; score: number;
   comment_count: number; my_vote: number; saved?: boolean; tags: string[]; created_at: string;
   edited?: boolean; deleted?: boolean; is_mine?: boolean; can_delete?: boolean; is_spoiler?: boolean;
+  pinned?: boolean; can_pin?: boolean;
 };
 export type Comment = {
   id: number; post_id: number; parent_id: number | null; body: string; author: Author;
   score: number; my_vote: number; created_at: string; replies: Comment[];
-  edited?: boolean; deleted?: boolean; is_mine?: boolean; can_delete?: boolean;
+  edited?: boolean; deleted?: boolean; is_mine?: boolean; can_delete?: boolean; image_url?: string | null;
 };
 export type Community = {
   id: number; slug: string; name: string; description: string; kind: string;

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { api, mediaUrl, type User } from "@/lib/api";
-import { fitImage } from "@/lib/image";
+import { uploadImage } from "@/lib/upload";
 
 export default function ProfileEditor({ user, onSaved, onClose }: { user: User; onSaved: () => void; onClose: () => void }) {
   const [name, setName] = useState(user.display_name ?? "");
@@ -13,8 +13,7 @@ export default function ProfileEditor({ user, onSaved, onClose }: { user: User; 
   const upload = async (file?: File) => {
     if (!file) return;
     setBusy(true); setError("");
-    const fd = new FormData();
-    try { fd.append("file", await fitImage(file)); setAvatar((await api<{ url: string }>("/uploads", { method: "POST", body: fd })).url); }
+    try { setAvatar(await uploadImage(file)); }
     catch (e) { setError(e instanceof Error ? e.message : "No pudimos subir la foto"); }
     finally { setBusy(false); }
   };

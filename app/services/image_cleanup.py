@@ -2,12 +2,12 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import AdsCampaign, Post, Report, User
+from app.models import AdsCampaign, Comment, Post, Report, User
 from app.services import uploads
 
 
-def reported(db: Session, post_id: int) -> bool:
-    return bool(db.scalar(select(func.count(Report.id)).where(Report.target_type == "post", Report.target_id == post_id)))
+def reported(db: Session, target_id: int, kind: str = "post") -> bool:
+    return bool(db.scalar(select(func.count(Report.id)).where(Report.target_type == kind, Report.target_id == target_id)))
 
 
 def releasable(db: Session, post_id: int, url: str | None) -> bool:
@@ -19,6 +19,7 @@ def releasable(db: Session, post_id: int, url: str | None) -> bool:
         return False
     others = (
         select(func.count(Post.id)).where(Post.image_url == url, Post.id != post_id),
+        select(func.count(Comment.id)).where(Comment.image_url == url),
         select(func.count(User.id)).where(User.avatar_url == url),
         select(func.count(AdsCampaign.id)).where(AdsCampaign.image_url == url),
     )
@@ -29,6 +30,7 @@ def unused(db: Session, url: str) -> bool:
     """Una foto de perfil reemplazada se borra solo si nada más la muestra."""
     queries = (
         select(func.count(Post.id)).where(Post.image_url == url),
+        select(func.count(Comment.id)).where(Comment.image_url == url),
         select(func.count(User.id)).where(User.avatar_url == url),
         select(func.count(AdsCampaign.id)).where(AdsCampaign.image_url == url),
     )

@@ -29,6 +29,8 @@ class Post(Base):
         DateTime(timezone=True), default=utcnow, index=True
     )
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Fijada arriba de su comunidad (la marca un moderador).
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     author: Mapped[User] = relationship()
     community: Mapped[Community] = relationship()

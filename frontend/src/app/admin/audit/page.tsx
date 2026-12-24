@@ -8,6 +8,8 @@ const ACTIONS: { id: string; label: string }[] = [
   { id: "user.unsuspend", label: "Suspensiones levantadas" },
   { id: "user.role", label: "Cambios de rol" },
   { id: "user.verify", label: "Verificaciones" },
+  { id: "post.pin", label: "Publicaciones fijadas" },
+  { id: "post.unpin", label: "Publicaciones desfijadas" },
   { id: "report.remove", label: "Contenido eliminado" },
   { id: "report.close", label: "Denuncias de contenido ya borrado" },
   { id: "report.dismiss", label: "Denuncias descartadas" },

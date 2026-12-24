@@ -53,8 +53,21 @@ def home_timeline(db: Session, user: User, **page) -> list[Post]:
     return query_posts(db, [Post.community_id.in_(joined)], **page)
 
 
-def community_timeline(db: Session, community: Community, **page) -> list[Post]:
-    return query_posts(db, [Post.community_id == community.id], **page)
+def community_timeline(db: Session, community: Community, sort: str = "new", limit: int = 20, offset: int = 0, max_id: int | None = None) -> list[Post]:
+    """Las fijadas van primero, sea cual sea el orden; el resto, a continuación."""
+    mine = Post.community_id == community.id
+    pinned = list(db.scalars(
+        select(Post).where(mine, Post.pinned_at.is_not(None), Post.deleted.is_(False)).order_by(Post.pinned_at.desc())
+    ))
+    limit = max(1, min(limit, MAX_PAGE))
+    top = [] if max_id else pinned[offset : offset + limit]
+    if len(top) == limit:
+        return top
+    rest = query_posts(
+        db, [mine, Post.pinned_at.is_(None)], sort=sort, limit=limit - len(top),
+        offset=max(0, offset - len(pinned)) if not max_id else offset, max_id=max_id,
+    )
+    return top + rest
 
 
 def tag_timeline(db: Session, name: str, **page) -> list[Post]:

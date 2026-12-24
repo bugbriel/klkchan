@@ -6,10 +6,10 @@ Lista sacada de los errores, mejoras y funciones que anotó [komuni.net](https:/
 
 | Lo que falló en Komuni | En KLKChan | Estado |
 |---|---|---|
-| Menciones en las publicaciones | No existían: `@usuario` era texto suelto y no avisaba | Por arreglar |
-| Buscador de comunidades | Fallaba sin tildes: «san jose» no encontraba San José de Ocoa | Por arreglar |
-| Imágenes pesadas: el error no se entendía | Una foto de teléfono de más de 4 MB no subía y el aviso no decía por qué | Por arreglar |
-| (hallado al revisar lo anterior) | Las fotos se guardaban con su ubicación GPS, también en lo anónimo | Por arreglar |
+| Menciones en las publicaciones | No existían: `@usuario` era texto suelto y no avisaba | Arreglado |
+| Buscador de comunidades | Fallaba sin tildes: «san jose» no encontraba San José de Ocoa | Arreglado |
+| Imágenes pesadas: el error no se entendía | Una foto de teléfono de más de 4 MB no subía y el aviso no decía por qué | Arreglado |
+| (hallado al revisar lo anterior) | Las fotos se guardaban con su ubicación GPS, también en lo anónimo | Arreglado |
 | Sistema de puntos / puntos en cero en los listados | Los listados muestran la puntuación real | No pasa |
 | NaN en los «me gusta» | No hay cálculo que pueda dar NaN | No pasa |
 | 0 miembros en la ficha y en el buscador de comunidades | El conteo sale de las membresías | No pasa |
@@ -19,15 +19,20 @@ Lista sacada de los errores, mejoras y funciones que anotó [komuni.net](https:/
 | Etiquetas de varias palabras | Las etiquetas son `#hashtags`; para varias palabras se usa `#Santo_Domingo` | No aplica |
 | Editor de publicaciones | Ya se rehízo (formato visible mientras se escribe) | Hecho |
 
+## Ya añadidas
+
+- Fijar hasta 2 publicaciones por comunidad.
+- Pegar o adjuntar una imagen en un comentario.
+- Medallas en cada publicación: Bronce (5 puntos), Plata (25), Oro (100) y Conversada (10 comentarios).
+- Perfiles con tarjeta, cuentas verificadas e insignias de administrador y moderador.
+
 ## Mejoras y funciones que aún no tenemos
 
-- Fijar publicaciones (stickies) en las comunidades.
 - Avisar a quien denunció cuando se resuelve su denuncia.
 - Elegir qué avisos recibir.
 - Historial de moderación para los moderadores de cada comunidad (hoy solo lo ven los administradores).
 - Imagen propia para cada comunidad.
 - Últimos comentarios de la comunidad en su columna.
-- Pegar imágenes en los comentarios.
 - Mensajes privados.
 - Correos con plantilla (depende de contratar el servicio de correo).
 - Seguir a otras personas.

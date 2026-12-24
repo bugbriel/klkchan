@@ -70,6 +70,8 @@ class PostOut(BaseModel):
     can_delete: bool = False
     edited: bool = False
     is_spoiler: bool = False
+    pinned: bool = False
+    can_pin: bool = False
 
 
 

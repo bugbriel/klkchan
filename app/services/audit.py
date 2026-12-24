@@ -10,6 +10,8 @@ ACTIONS = {
     "user.unsuspend": "Levantó una suspensión",
     "user.role": "Cambió un rol",
     "user.verify": "Cambió una verificación",
+    "post.pin": "Fijó una publicación",
+    "post.unpin": "Desfijó una publicación",
     "report.remove": "Eliminó contenido denunciado",
     "report.close": "Cerró una denuncia de contenido ya borrado",
     "report.dismiss": "Descartó una denuncia",

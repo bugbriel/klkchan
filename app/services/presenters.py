@@ -58,6 +58,8 @@ def post_out(db: Session, post: Post, viewer: User | None) -> s.PostOut:
         created_at=post.created_at,
         edited=post.edited_at is not None,
         is_spoiler=post.is_spoiler and not post.deleted,
+        pinned=post.pinned_at is not None and not post.deleted,
+        can_pin=bool(viewer and not post.deleted and community_service.can_moderate(db, viewer, post.community_id)),
     )
 
 
@@ -73,6 +75,7 @@ def comment_out(db: Session, c: Comment, viewer: User | None) -> s.CommentOut:
         post_id=c.post_id,
         parent_id=c.parent_id,
         body="[eliminado]" if c.deleted else c.body,
+        image_url=None if c.deleted else c.image_url,
         author=s.AuthorOut(username="[eliminado]", anonymous=True) if c.deleted else author_out(db, c.author, c.is_anonymous, c.post_id, community_id),
         score=c.score,
         my_vote=my_vote(db, viewer, "comment", c.id),

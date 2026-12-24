@@ -1,3 +1,4 @@
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.text import plain_title
@@ -68,6 +69,29 @@ def edit_post(db: Session, user: User, post_id: int, data: PostUpdate) -> Post:
     db.commit()
     if release:
         uploads.delete_image(old_image)
+    return p
+
+
+MAX_PINNED = 2
+
+
+def set_pinned(db: Session, user: User, post_id: int, pinned: bool) -> Post:
+    p = get_post(db, post_id)
+    if not can_moderate(db, user, p.community_id):
+        raise Forbidden("Solo los moderadores pueden fijar publicaciones")
+    if p.deleted:
+        raise BadRequest("La publicación fue eliminada")
+    if bool(p.pinned_at) == pinned:
+        return p
+    if pinned:
+        count = db.scalar(select(func.count(Post.id)).where(
+            Post.community_id == p.community_id, Post.pinned_at.is_not(None), Post.deleted.is_(False)
+        ))
+        if count >= MAX_PINNED:
+            raise BadRequest(f"Solo se pueden fijar {MAX_PINNED} publicaciones por comunidad. Desfija otra primero.")
+    p.pinned_at = utcnow() if pinned else None
+    audit.record(db, user, "post.pin" if pinned else "post.unpin", "post", p.id, f"c/{p.community.slug} · publicación #{p.id}", plain_title(p.title)[:100])
+    db.commit()
     return p
 
 

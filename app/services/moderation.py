@@ -172,7 +172,7 @@ def _context(db: Session, r: Report, slug: str) -> sch.ModReportOut:
         t = db.get(Comment, r.target_id)
         if t:
             post_id, deleted = t.post_id, t.deleted
-            excerpt = t.body[:200] if not t.deleted else "[eliminado]"
+            excerpt = (t.body[:200] or "[imagen]") if not t.deleted else "[eliminado]"
     count = db.scalar(
         select(func.count(Report.id)).where(
             Report.target_type == r.target_type, Report.target_id == r.target_id, Report.status == r.status

@@ -75,5 +75,7 @@ def with_context(db: Session, rows: list[Notification]) -> list[NotificationOut]
         item.post_title = plain_title(titles.get(n.post_id, ""))
         text = " ".join(unescape(hide_spoilers(bodies.get(n.comment_id, ""))).split())
         item.excerpt = text if len(text) <= 100 else text[:99].rstrip() + "…"
+        if n.comment_id and not item.excerpt:
+            item.excerpt = "[imagen]"
         result.append(item)
     return result

@@ -6,7 +6,7 @@ from app.core.clock import utcnow
 from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Comment, User, Post
 from app.schemas.comment import CommentCreate, CommentUpdate
-from app.services import audit, site_settings
+from app.services import audit, image_cleanup, site_settings, uploads
 from app.services.comment_state import set_comment_deleted
 from app.services.report_state import close_open_reports
 from app.services.communities import can_moderate
@@ -59,7 +59,10 @@ def create_comment(db: Session, user: User, post_id: int, data: CommentCreate) -
         raise BadRequest("Esta comunidad está archivada y ya no admite comentarios")
     if data.is_anonymous and not post.community.allow_anonymous:
         raise BadRequest("Esta comunidad no permite comentarios anónimos")
+    if data.image_url and not uploads.is_own_upload(data.image_url):
+        raise BadRequest("Solo se pueden adjuntar imágenes subidas a KLKChan")
     c = Comment(
+        image_url=data.image_url,
         post_id=post_id,
         author_id=user.id,
         parent_id=data.parent_id,
@@ -102,7 +105,15 @@ def delete_comment(db: Session, user: User, comment_id: int) -> None:
     if c.author_id != user.id:
         audit.record(db, user, "content.remove", "comment", c.id, f"Comentario #{c.id}", c.body[:100])
         close_open_reports(db, "comment", c.id, "removed")
+    # Lo que borra su autor no conserva la imagen; lo que quita un moderador se puede restaurar.
+    image = c.image_url if c.author_id == user.id and not image_cleanup.reported(db, c.id, "comment") else None
+    if image:
+        c.image_url = None
+        db.flush()  # la sesión no vacía sola antes de consultar
+    release = bool(image) and image_cleanup.unused(db, image)
     db.commit()
+    if release:
+        uploads.delete_image(image)
 
 
 def vote_comment(db: Session, user: User, comment_id: int, value: int) -> tuple[int, int]:

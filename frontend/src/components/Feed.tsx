@@ -83,7 +83,7 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
     {communityId && <ServedAd communityId={communityId} />}
     {posts === null && !error && <div role="status" aria-label="Cargando publicaciones" className="space-y-4"><span className="sr-only">Cargando publicaciones</span>{[0, 1, 2].map(i => <div key={i} className="h-28 animate-pulse rounded-2xl border border-line bg-white" />)}</div>}
     {posts?.length === 0 && <div className="feed-state" role="status">{empty ?? <p>Aquí todavía no se ha hablado de nada. ¡Sé el primero!</p>}</div>}
-    <div className="feed-list">{posts?.map(p => <PostCard key={p.id} post={p} />)}</div>
+    <div className="feed-list">{posts?.map(p => <PostCard key={p.id} post={p} onPinned={() => setRetry(n => n + 1)} />)}</div>
     {pageError && <p role="alert" className="mt-4 text-red">No pudimos cargar más publicaciones. Inténtalo de nuevo.</p>}
     {more && <button onClick={loadMore} disabled={loadingMore} className="btn btn-white mx-auto mt-5 block">{loadingMore ? "Cargando…" : pageError ? "Reintentar más publicaciones" : "Ver más"}</button>}
   </div>;
