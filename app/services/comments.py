@@ -63,6 +63,7 @@ def create_comment(db: Session, user: User, post_id: int, data: CommentCreate) -
         raise BadRequest("Solo se pueden adjuntar imágenes subidas a KLKChan")
     c = Comment(
         image_url=data.image_url,
+        image_spoiler=bool(data.image_url and data.image_spoiler),
         post_id=post_id,
         author_id=user.id,
         parent_id=data.parent_id,

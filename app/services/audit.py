@@ -11,6 +11,8 @@ ACTIONS = {
     "user.role": "Cambió un rol",
     "user.verify": "Cambió una verificación",
     "post.pin": "Fijó una publicación",
+    "post.spoiler": "Marcó una publicación como spoiler",
+    "post.unspoiler": "Quitó la etiqueta de spoiler",
     "post.unpin": "Desfijó una publicación",
     "report.remove": "Eliminó contenido denunciado",
     "report.close": "Cerró una denuncia de contenido ya borrado",

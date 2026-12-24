@@ -9,6 +9,7 @@ const ACTIONS: { id: string; label: string }[] = [
   { id: "user.role", label: "Cambios de rol" },
   { id: "user.verify", label: "Verificaciones" },
   { id: "post.pin", label: "Publicaciones fijadas" },
+  { id: "post.spoiler", label: "Etiquetas de spoiler" },
   { id: "post.unpin", label: "Publicaciones desfijadas" },
   { id: "report.remove", label: "Contenido eliminado" },
   { id: "report.close", label: "Denuncias de contenido ya borrado" },

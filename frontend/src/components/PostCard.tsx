@@ -121,6 +121,14 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
     } catch (e) { setShareStatus((e as Error).message); }
   }
 
+  async function toggleSpoiler() {
+    setShareStatus("");
+    try {
+      const updated = await api<Post>(`/posts/${post.id}/spoiler`, { method: post.is_spoiler ? "DELETE" : "PUT" });
+      setPost(updated); forgetPost(post.id);
+    } catch (e) { setShareStatus((e as Error).message); }
+  }
+
   async function toggleSave() {
     if (!user) { window.location.href = "/login"; return; }
     const next = !saved;
@@ -154,7 +162,7 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
           <span><span className="sr-only sm:not-sr-only">{t("Publicado por ")}</span><AuthorName a={post.author} /></span>
           <time dateTime={post.created_at}>· {timeAgo(post.created_at, lang)}</time>
           {post.edited && !post.deleted && <span>· {t("editado")}</span>}
-          {post.is_spoiler && <span className="spoiler-badge">Spoiler</span>}
+          {post.is_spoiler && <span className="spoiler-badge"><Icon name="eyeOff" width={12} height={12} />Spoiler</span>}
           {post.pinned && <span className="pinned-badge"><Icon name="pin" width={12} height={12} />{t("Fijada")}</span>}
         </div>
         <h2 className="post-title">
@@ -207,6 +215,7 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
           <button onClick={toggleSave} className="post-action" aria-pressed={saved}><Icon name="bookmark" fill={saved ? "currentColor" : "none"} />{t(saved ? "Guardado" : "Guardar")}</button>
           {post.can_pin && <button onClick={togglePin} className="post-action"><Icon name="pin" />{t(post.pinned ? "Desfijar" : "Fijar")}</button>}
           {user && post.is_mine && !editing && <button onClick={() => setEditing(true)} className="post-action"><Icon name="pencil" />{t("Editar")}</button>}
+          {user && post.can_delete && !post.deleted && <button onClick={toggleSpoiler} className="post-action"><Icon name="eyeOff" />{t(post.is_spoiler ? "Quitar spoiler" : "Marcar spoiler")}</button>}
           {user && post.can_delete && <button onClick={remove} className="post-action"><Icon name="trash" />{t(post.is_mine ? "Eliminar" : "Quitar")}</button>}
         </div>
         {shareStatus && <p role="status" className="mt-2 text-sm text-muted">{shareStatus}</p>}

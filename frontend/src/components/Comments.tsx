@@ -11,6 +11,7 @@ import Markdown from "@/lib/markdown";
 import Icon from "./Icon";
 import EditForm from "./EditForm";
 import TextEditor from "./TextEditor";
+import SpoilerCover from "./SpoilerCover";
 import { useTranslated } from "@/lib/translate";
 import TranslationToggle from "./TranslationToggle";
 
@@ -24,6 +25,7 @@ export function CommentForm({
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [image, setImage] = useState<string | null>(null);
+  const [imageSpoiler, setImageSpoiler] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   async function attach(file: File) {
@@ -40,8 +42,8 @@ export function CommentForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
     try {
-      await api(`/posts/${postId}/comments`, { method: "POST", json: { body, parent_id: parentId ?? null, is_anonymous: anon, image_url: image } });
-      setBody(""); setImage(null); onDone();
+      await api(`/posts/${postId}/comments`, { method: "POST", json: { body, parent_id: parentId ?? null, is_anonymous: anon, image_url: image, image_spoiler: !!image && imageSpoiler } });
+      setBody(""); setImage(null); setImageSpoiler(false); onDone();
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   }
@@ -59,7 +61,8 @@ export function CommentForm({
         <div className="attached-image">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={mediaUrl(image) ?? ""} alt={t("Imagen adjunta")} />
-          <button type="button" className="text-sm font-bold underline" onClick={() => setImage(null)}>{t("Quitar imagen")}</button>
+          <label className="tag-chip"><input type="checkbox" checked={imageSpoiler} onChange={e => setImageSpoiler(e.target.checked)} /><Icon name="eyeOff" width={16} height={16} />{t("Imagen con spoiler")}</label>
+          <button type="button" className="text-sm font-bold underline" onClick={() => { setImage(null); setImageSpoiler(false); }}>{t("Quitar imagen")}</button>
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
@@ -136,10 +139,12 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
             : editing ? <EditForm body={c.body} bodyRequired onSave={saveEdit} onCancel={() => setEditing(false)} />
             : <><Markdown text={translation.text?.body ?? c.body} className="mt-0.5" /><TranslationToggle state={translation} /></>}
           {!deleted && c.image_url && (
-            <a href={mediaUrl(c.image_url) ?? ""} target="_blank" rel="noopener noreferrer" aria-label={t("Ver la imagen completa")}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={mediaUrl(c.image_url) ?? ""} alt={t("Imagen del comentario")} className="comment-image" loading="lazy" />
-            </a>
+            <SpoilerCover active={!!c.image_spoiler}>
+              <a href={mediaUrl(c.image_url) ?? ""} target="_blank" rel="noopener noreferrer" aria-label={t("Ver la imagen completa")}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaUrl(c.image_url) ?? ""} alt={t("Imagen del comentario")} className="comment-image" loading="lazy" />
+              </a>
+            </SpoilerCover>
           )}
           {!deleted && (
             <div className="comment-actions">

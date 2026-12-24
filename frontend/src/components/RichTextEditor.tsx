@@ -13,8 +13,13 @@ const SpoilerMark = Mark.create({
   inclusive: false, // lo que se escribe después queda a la vista
   parseHTML: () => [{ tag: "span[data-spoiler]" }],
   renderHTML: ({ HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { "data-spoiler": "", class: "spoiler" }), 0],
-  addInputRules() { return [markInputRule({ find: /(\|\|(?!\s)([^|]+)\|\|)$/, type: this.type })]; },
-  addPasteRules() { return [markPasteRule({ find: /(\|\|(?!\s)([^|]+)\|\|)/g, type: this.type })]; },
+  // Se puede escribir como en Discord (||así||) o como en Reddit (>!así!<).
+  addInputRules() {
+    return [/(\|\|(?!\s)([^|]+)\|\|)$/, /(>!(?!\s)((?:(?!!<)[^\n])+)!<)$/].map(find => markInputRule({ find, type: this.type }));
+  },
+  addPasteRules() {
+    return [/(\|\|(?!\s)([^|]+)\|\|)/g, /(>!(?!\s)((?:(?!!<)[^\n])+)!<)/g].map(find => markPasteRule({ find, type: this.type }));
+  },
 });
 
 /** Las listas son de un solo nivel, igual que al publicarlas. */

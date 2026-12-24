@@ -10,6 +10,7 @@ class CommentCreate(BaseModel):
     parent_id: int | None = Field(default=None, ge=1)
     is_anonymous: bool = False
     image_url: str | None = Field(default=None, max_length=1000)
+    image_spoiler: bool = False  # tapar la imagen hasta que alguien quiera verla
 
     @model_validator(mode="after")
     def _has_something(self):
@@ -35,6 +36,7 @@ class CommentOut(BaseModel):
     parent_id: int | None
     body: str
     image_url: str | None = None
+    image_spoiler: bool = False
     author: AuthorOut
     score: int
     my_vote: int = 0

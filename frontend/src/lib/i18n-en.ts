@@ -156,6 +156,10 @@ export const EN: Record<string, string> = {
 
   "Traducido · Ver original": "Translated · Show original", "Ver traducción": "Show translation",
 
+  "Marcar spoiler": "Mark as spoiler", "Quitar spoiler": "Remove spoiler", "Imagen con spoiler": "Spoiler image",
+  "Tapa el texto y la imagen hasta que alguien quiera verlos.": "Hides the text and image until someone chooses to see them.",
+  "Solo el autor o un moderador puede marcar el spoiler": "Only the author or a moderator can change the spoiler tag",
+
   // Mensajes del servidor
   "Usuario o correo ya registrado": "Username or email already registered", "Credenciales incorrectas": "Wrong username or password",
   "Contraseña actual incorrecta": "Current password is wrong", "Enlace inválido o expirado": "Invalid or expired link", "Tu cuenta está suspendida": "Your account is suspended",

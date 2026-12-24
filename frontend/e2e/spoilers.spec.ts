@@ -127,3 +127,42 @@ test("typing shortcuts apply the format and editing keeps it", async ({ page }) 
   await expect(editing.locator("[data-spoiler]")).toHaveText("secreto");
   await expect(editing.locator("li")).toHaveCount(2);
 });
+
+test("reddit style typing hides the text and the tag can be added from the post", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/submit?c=noticias");
+  const body = page.getByRole("textbox", { name: "Texto" });
+  await expect(body).toBeVisible();
+  await page.getByLabel("Título").fill("Spoiler al estilo Reddit");
+  await body.click();
+  await page.keyboard.type("Al final >!gana el bueno!< seguro");
+  await expect(body.locator("[data-spoiler]")).toHaveText("gana el bueno");
+  await page.getByRole("button", { name: "Publicar", exact: true }).last().click();
+  await expect(page).toHaveURL(/\/post\/\d+$/);
+  const main = page.locator("main");
+  await expect(main.getByRole("button", { name: /Spoiler: pulsa/ })).toBeVisible();
+  await expect(main.locator(".post-body")).not.toContainText(">!");
+
+  await main.getByRole("button", { name: "Marcar spoiler" }).click();
+  await expect(main.locator(".spoiler-badge")).toBeVisible();
+  await expect(main.getByRole("button", { name: "Ver spoiler" })).toBeVisible();
+  await main.getByRole("button", { name: "Quitar spoiler" }).click();
+  await expect(main.locator(".spoiler-badge")).toHaveCount(0);
+});
+
+test("an image in a comment can be hidden as spoiler", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/submit?c=noticias");
+  await expect(page.getByRole("textbox", { name: "Texto" })).toBeVisible();
+  await page.getByLabel("Título").fill("Comentario con imagen tapada");
+  await page.getByRole("button", { name: "Publicar", exact: true }).last().click();
+  await expect(page).toHaveURL(/\/post\/\d+$/);
+  const main = page.locator("main");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpEHgAAAABJRU5ErkJggg==", "base64");
+  await main.locator('input[type="file"]').setInputFiles({ name: "final.png", mimeType: "image/png", buffer: png });
+  await main.getByLabel("Imagen con spoiler").check();
+  await main.getByRole("button", { name: "Comentar", exact: true }).click();
+  await expect(main.getByRole("button", { name: "Ver spoiler" })).toBeVisible();
+  await main.getByRole("button", { name: "Ver spoiler" }).click();
+  await expect(main.getByRole("img", { name: "Imagen del comentario" })).toBeVisible();
+});

@@ -385,7 +385,9 @@ html[data-theme="dark"] .policy-eyebrow, html[data-theme="dark"] .policy-links .
 .spoiler { border-radius: 4px; padding: 0 2px; background: var(--hover); }
 .spoiler-hidden { background: var(--color-muted); cursor: pointer; user-select: none; }
 .spoiler-hidden > span { visibility: hidden; }
-.spoiler-badge { border: 1px solid var(--color-line); border-radius: 4px; padding: 0 6px; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .04em; }
+.spoiler-badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 4px; padding: 1px 7px; background: var(--color-ink); color: var(--color-paper); font-weight: 800; text-transform: uppercase; font-size: 11px; letter-spacing: .04em; }
+.tag-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; border: 1px solid var(--color-line); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.tag-chip:has(input:checked) { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-paper); }
 .spoiler-cover { position: relative; margin-top: 8px; min-height: 5rem; overflow: hidden; border-radius: 8px; }
 .spoiler-blur { filter: blur(22px); pointer-events: none; user-select: none; }
 .spoiler-reveal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; width: 100%; }

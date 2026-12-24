@@ -95,6 +95,25 @@ def set_pinned(db: Session, user: User, post_id: int, pinned: bool) -> Post:
     return p
 
 
+def set_spoiler(db: Session, user: User, post_id: int, spoiler: bool) -> Post:
+    """Poner o quitar la etiqueta: el autor o quien modera la comunidad. No cuenta como edición."""
+    p = get_post(db, post_id)
+    moderates = can_moderate(db, user, p.community_id)
+    if p.author_id != user.id and not moderates:
+        raise Forbidden("Solo el autor o un moderador puede marcar el spoiler")
+    if not moderates:
+        site_settings.ensure_can_write(db, user)
+    if p.deleted:
+        raise BadRequest("La publicación fue eliminada")
+    if p.is_spoiler == spoiler:
+        return p
+    p.is_spoiler = spoiler
+    if p.author_id != user.id:
+        audit.record(db, user, "post.spoiler" if spoiler else "post.unspoiler", "post", p.id, f"c/{p.community.slug} · publicación #{p.id}", plain_title(p.title)[:100])
+    db.commit()
+    return p
+
+
 def delete_post(db: Session, user: User, post_id: int) -> None:
     p = get_post(db, post_id)
     if p.author_id != user.id and not can_moderate(db, user, p.community_id):

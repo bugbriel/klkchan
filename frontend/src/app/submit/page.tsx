@@ -94,6 +94,10 @@ function Form() {
       <label className="block font-bold">{t("Título")}
         <input className="field mt-1 font-normal" required minLength={3} maxLength={200} value={title} onChange={e => setTitle(e.target.value)} />
       </label>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <label className="tag-chip"><input type="checkbox" checked={spoiler} onChange={e => setSpoiler(e.target.checked)} /><Icon name="eyeOff" width={16} height={16} />{t("Marcar como spoiler")}</label>
+        <span className="text-sm text-muted">{t("Tapa el texto y la imagen hasta que alguien quiera verlos.")}</span>
+      </div>
       <div className="submit-tabs" role="tablist" aria-label={t("Tipo de publicación")}>
         {TABS.map(([id, label, icon]) => (
           <button type="button" role="tab" key={id} aria-selected={tab === id} onClick={() => setTab(id)}><Icon name={icon} width={16} height={16} />{t(label)}</button>
@@ -122,10 +126,6 @@ function Form() {
       {tab !== "link" && (
         <TextEditor label={t(tab === "text" ? "Texto" : "Descripción (opcional)")} rows={tab === "text" ? 7 : 3} maxLength={20000} counter value={body} onChange={setBody} />
       )}
-      <label className="flex items-start gap-2 font-bold">
-        <input type="checkbox" className="mt-1.5" checked={spoiler} onChange={e => setSpoiler(e.target.checked)} />
-        <span>{t("Marcar como spoiler")}<span className="block text-sm font-normal text-muted">{t("Se difumina hasta que alguien quiera verlo.")}</span></span>
-      </label>
       {community?.allow_anonymous && (
         <label className="flex items-center gap-2 font-bold">
           <input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} /> <Icon name="mask" width={18} height={18} /> {t("Publicar en anónimo")}
