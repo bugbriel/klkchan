@@ -13,7 +13,11 @@ const empty = (): Feed => ({ list: [], hasMore: false, loaded: false });
 
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  return <NotificationsState key={user?.id ?? "anonymous"}>{children}</NotificationsState>;
+  // Los avisos de una cuenta se descartan al salir o cambiar de cuenta. Cuando la sesión
+  // solo termina de cargar no se reinicia: la clave remonta toda la página y borraría lo escrito.
+  const [session, setSession] = useState({ id: user?.id, generation: 0 });
+  if (user?.id !== session.id) setSession({ id: user?.id, generation: session.generation + (session.id === undefined ? 0 : 1) });
+  return <NotificationsState key={session.generation}>{children}</NotificationsState>;
 }
 
 function NotificationsState({ children }: { children: React.ReactNode }) {

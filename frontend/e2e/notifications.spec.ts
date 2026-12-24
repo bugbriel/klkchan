@@ -59,7 +59,9 @@ test("unread pagination remains complete across refresh and new comments", async
   for (const notification of recent) expect((await request.post(`${origin}/notifications/${notification.id}/read`, { headers: headers(ana) })).status()).toBe(204);
   await page.addInitScript(t => localStorage.setItem("klk_token", t), ana);
   await page.goto("/notifications");
+  await expect(page.getByRole("button", { name: /Notificaciones, \d+ sin leer/ })).toBeVisible();
   await page.getByRole("button", { name: "No leídas" }).click();
+  await expect(page.getByRole("button", { name: "No leídas" })).toHaveAttribute("aria-pressed", "true");
   const main = page.locator("main");
   await expect(main.getByRole("button", { name: /Comentaron tu publicación/ })).toHaveCount(30);
   for (let i = 0; i < 3; i++) await main.getByRole("button", { name: "Cargar más" }).click();

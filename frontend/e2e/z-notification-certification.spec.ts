@@ -32,6 +32,7 @@ test("anonymous notifications expose no actor in API, page, panel or accessible 
   expect(notices[0]).not.toHaveProperty("actor_id");
   await start(page, owner);
   const main = page.locator("main");
+  await expect(page.getByRole("button", { name: /Notificaciones, \d+ sin leer/ })).toBeVisible();
   await main.getByRole("button", { name: "No leídas" }).click();
   await expect(main.getByRole("button", { name: /Comentaron tu publicación/ })).toHaveCount(1); // espera a que cargue el filtro
   expect((await main.innerText()).toLowerCase()).not.toContain("viewer_qa");
@@ -48,6 +49,7 @@ test("controlled polling preserves loaded pages and updates the count", async ({
   await page.clock.install();
   await start(page, owner);
   const main = page.locator("main");
+  await expect(page.getByRole("button", { name: /Notificaciones, \d+ sin leer/ })).toBeVisible();
   await main.getByRole("button", { name: "No leídas" }).click();
   await expect(main.getByRole("button", { name: /Comentaron tu publicación/ })).toHaveCount(30);
   await main.getByRole("button", { name: "Cargar más" }).click();
