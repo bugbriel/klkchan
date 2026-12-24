@@ -57,7 +57,7 @@ export default function PostPage() {
   return (
     <div className="space-y-6">
       {commentNotice && <p role="status" className="font-bold">{commentNotice}</p>}
-      <PostCard key={`${post.id}-${post.score}-${post.my_vote}-${post.saved}`} post={post} full />
+      <PostCard key={`${post.id}-${post.score}-${post.my_vote}-${post.saved}-${post.comment_count}`} post={post} full />
       {user && !post.deleted && !post.is_mine && <button onClick={report} className="post-action">⚑ Denunciar publicación</button>}
       <section className="panel">
         <h2 className="mb-3 text-base font-bold">{plural(post.comment_count, "comentario")}</h2>

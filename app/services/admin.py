@@ -11,6 +11,7 @@ from app.core.errors import BadRequest, Forbidden, NotFound
 from app.services import audit, communities, moderation, sessions
 from app.services.report_state import close_open_reports
 from app.services.reputation import user_stats
+from app.services.comment_state import set_comment_deleted
 from app.models import AdsCampaign, AuditLog, Comment, Community, Membership, Post, Report, User
 
 
@@ -293,11 +294,18 @@ def _slug_author(db: Session, kind: str, row):
     return slug or "", db.scalar(select(User.username).where(User.id == row.author_id))
 
 
+def _set_deleted(db: Session, kind: str, row, deleted: bool) -> None:
+    if kind == "post":
+        row.deleted = deleted
+    else:
+        set_comment_deleted(db, row, deleted)
+
+
 def remove_content(db: Session, actor: User, kind: str, target_id: int, reason: str) -> s.AdminContentOut:
     row = _content(db, kind, target_id)
     if row.deleted:
         raise BadRequest("Ese contenido ya está eliminado")
-    row.deleted = True
+    _set_deleted(db, kind, row, True)
     close_open_reports(db, kind, row.id, "removed")
     slug, author = _slug_author(db, kind, row)
     audit.record(db, actor, "content.remove", kind, row.id, f"c/{slug} · {kind} #{row.id}", reason.strip() or "Sin motivo indicado")
@@ -309,7 +317,7 @@ def restore_content(db: Session, actor: User, kind: str, target_id: int, reason:
     row = _content(db, kind, target_id)
     if not _restorable(db, kind, row.id, row.deleted):
         raise BadRequest("Solo se puede restaurar contenido eliminado por el personal, no el que borró su autor")
-    row.deleted = False
+    _set_deleted(db, kind, row, False)
     slug, author = _slug_author(db, kind, row)
     audit.record(db, actor, "content.restore", kind, row.id, f"c/{slug} · {kind} #{row.id}", reason.strip() or "Sin motivo indicado")
     db.commit()

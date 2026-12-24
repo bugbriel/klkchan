@@ -22,6 +22,8 @@ def test_only_the_author_gets_edit_and_delete(client):
     r = client.patch(f"{API}/comments/{c['id']}", headers=beto, json={"body": "cambiado"})
     assert r.json()["edited"] is True
     assert client.patch(f"{API}/comments/{c['id']}", headers=beto, json={"body": "   "}).status_code == 422
+    # Con una respuesta, el eliminado sigue en el hilo (sin permisos); sin ella desaparecería.
+    client.post(f"{API}/posts/{post['id']}/comments", headers=ana, json={"body": "respuesta", "parent_id": c["id"]})
     assert client.delete(f"{API}/comments/{c['id']}", headers=beto).status_code == 204
     gone = _get(client, f"/posts/{post['id']}/comments", beto)[0]
     assert (gone["deleted"], gone["is_mine"], gone["can_delete"]) == (True, False, False)

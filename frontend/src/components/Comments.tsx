@@ -50,7 +50,7 @@ export function CommentForm({
 }
 
 function countReplies(c: Comment): number {
-  return c.replies.reduce((n, r) => n + 1 + countReplies(r), 0);
+  return c.replies.reduce((n, r) => n + (r.deleted ? 0 : 1) + countReplies(r), 0);
 }
 
 function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId: number; allowAnon: boolean; depth: number; reload: () => void; op?: string }) {

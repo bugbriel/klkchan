@@ -7,6 +7,7 @@ from app.core.errors import BadRequest, Forbidden, NotFound
 from app.models import Comment, User, Post
 from app.schemas.comment import CommentCreate, CommentUpdate
 from app.services import audit, site_settings
+from app.services.comment_state import set_comment_deleted
 from app.services.report_state import close_open_reports
 from app.services.communities import can_moderate
 from app.services.notifications import notify
@@ -34,6 +35,11 @@ def comment_tree(db: Session, post_id: int, viewer: User | None) -> list[s.Comme
             nodes[c.parent_id].replies.append(node)
         else:
             roots.append(node)
+    # Un eliminado desaparece; solo queda si tiene respuestas, para no dejarlas colgando.
+    visible = lambda nodes: [n for n in nodes if not n.deleted or n.replies]
+    for c in reversed(rows):  # cada respuesta tiene un id mayor que su padre
+        nodes[c.id].replies = visible(nodes[c.id].replies)
+    roots = visible(roots)
     roots.sort(key=lambda n: (-n.score, n.id))
     return roots
 
@@ -92,7 +98,7 @@ def delete_comment(db: Session, user: User, comment_id: int) -> None:
         raise Forbidden("No puedes eliminar este comentario")
     if c.deleted:
         return  # ya estaba borrado: no registrar de nuevo ni volverlo restaurable
-    c.deleted = True
+    set_comment_deleted(db, c, True)
     if c.author_id != user.id:
         audit.record(db, user, "content.remove", "comment", c.id, f"Comentario #{c.id}", c.body[:100])
         close_open_reports(db, "comment", c.id, "removed")

@@ -12,6 +12,7 @@ from app.services.comments import get_comment
 from app.services import audit, site_settings
 from app.services.communities import can_moderate, get_by_slug
 from app.services.posts import get_post
+from app.services.comment_state import set_comment_deleted
 
 
 # Freno a las denuncias falsas. Los moderadores nunca ven quién denuncia, así que la
@@ -117,7 +118,10 @@ def resolve_report(db: Session, user: User, report_id: int, action: str) -> Repo
     if action == "remove":
         target = db.get(Post if r.target_type == "post" else Comment, r.target_id)
         if target and not target.deleted:
-            target.deleted = True
+            if r.target_type == "post":
+                target.deleted = True
+            else:
+                set_comment_deleted(db, target, True)
             removed_now = True
         r.status = "removed"
     else:

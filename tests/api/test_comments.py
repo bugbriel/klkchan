@@ -35,7 +35,7 @@ def test_only_author_can_delete_or_edit_a_comment(client):
     assert edited["body"] == "corregido" and edited["edited"] is True
 
     assert client.delete(f"{API}/comments/{c['id']}", headers=b).status_code == 204
-    assert client.get(f"{API}/posts/{post['id']}/comments").json()[0]["body"] == "[eliminado]"
+    assert client.get(f"{API}/posts/{post['id']}/comments").json() == []  # sin respuestas, desaparece
     assert client.patch(f"{API}/comments/{c['id']}", headers=b, json={"body": "zombi"}).status_code == 400
 
 
