@@ -3,6 +3,7 @@ import { plural } from "@/lib/plural";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import AuthorCard from "@/components/AuthorCard";
 import Comments, { CommentForm } from "@/components/Comments";
 import PostCard from "@/components/PostCard";
 import { api, type Comment, type Community, type Post } from "@/lib/api";
@@ -66,6 +67,7 @@ export default function PostPage() {
           : <CommentForm postId={post.id} allowAnon={allowAnon} onDone={load} />}
       </section>
       <section className="panel"><Comments comments={comments} postId={post.id} allowAnon={allowAnon} reload={load} op={post.author.username} /></section>
+      {!post.deleted && !post.author.anonymous && <AuthorCard username={post.author.username} />}
     </div>
   );
 }

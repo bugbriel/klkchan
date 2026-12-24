@@ -3,7 +3,7 @@ export const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ??
   (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
 const API = `${API_ORIGIN}/api/v1`;
 
-export type Author = { username: string; display_name?: string | null; avatar_url?: string | null; anonymous: boolean };
+export type Author = { username: string; display_name?: string | null; avatar_url?: string | null; anonymous: boolean; is_verified?: boolean; role?: "admin" | "mod" | null };
 export type Post = {
   id: number; community: string; title: string; body: string; kind: string;
   url: string | null; image_url: string | null; author: Author; score: number;
@@ -24,7 +24,7 @@ export type CommunityTeam = { members: { username: string; role: "moderator" | "
 export type User = {
   id: number; username: string; display_name?: string | null; bio?: string | null; avatar_url?: string | null;
   karma: number; post_count: number; comment_count: number; level: string; badges: string[];
-  created_at: string; email?: string; is_admin?: boolean;
+  created_at: string; email?: string; is_admin?: boolean; is_verified?: boolean;
 };
 export type Notification = { id: number; kind: "comment" | "reply"; post_id: number; comment_id: number | null; read: boolean; created_at: string; post_title?: string; excerpt?: string };
 export type ModReport = {
@@ -38,7 +38,7 @@ export type AdminOverview = {
   last_7_days: { day: string; users: number; posts: number; comments: number }[];
 };
 export type AdminUser = {
-  id: number; username: string; email: string; display_name: string | null; is_admin: boolean;
+  id: number; username: string; email: string; display_name: string | null; is_admin: boolean; is_verified: boolean;
   suspended_at: string | null; suspended_reason: string | null; created_at: string;
   karma: number; post_count: number; comment_count: number; level: string;
   reports_against_confirmed: number; reports_against_dismissed: number; reports_against_open: number;

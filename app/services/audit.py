@@ -9,6 +9,7 @@ ACTIONS = {
     "user.suspend": "Suspendió a un usuario",
     "user.unsuspend": "Levantó una suspensión",
     "user.role": "Cambió un rol",
+    "user.verify": "Cambió una verificación",
     "report.remove": "Eliminó contenido denunciado",
     "report.close": "Cerró una denuncia de contenido ya borrado",
     "report.dismiss": "Descartó una denuncia",

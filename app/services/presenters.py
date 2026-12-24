@@ -14,11 +14,22 @@ from app.services.saved import is_saved
 from app.services.votes import my_vote
 
 
-def author_out(user: User, is_anonymous: bool, post_id: int) -> s.AuthorOut:
+def _role(db: Session, user: User, community_id: int) -> str | None:
+    if user.is_admin:
+        return "admin"
+    mem = community_service.get_membership(db, user, community_id)
+    return "mod" if mem and mem.role in ("moderator", "admin") else None
+
+
+def author_out(db: Session, user: User, is_anonymous: bool, post_id: int, community_id: int) -> s.AuthorOut:
     if is_anonymous:
         return s.AuthorOut(username=pseudonym(user.id, post_id), anonymous=True)
     return s.AuthorOut(
-        username=user.username, display_name=user.display_name, avatar_url=user.avatar_url
+        username=user.username,
+        display_name=user.display_name,
+        avatar_url=user.avatar_url,
+        is_verified=user.is_verified,
+        role=_role(db, user, community_id),
     )
 
 
@@ -38,7 +49,7 @@ def post_out(db: Session, post: Post, viewer: User | None) -> s.PostOut:
         kind=post.kind,
         url=None if post.deleted else post.url,
         image_url=None if post.deleted else post.image_url,
-        author=author_out(post.author, post.is_anonymous, post.id),
+        author=author_out(db, post.author, post.is_anonymous, post.id, post.community_id),
         score=post.score,
         comment_count=post.comment_count,
         my_vote=my_vote(db, viewer, "post", post.id),
@@ -62,7 +73,7 @@ def comment_out(db: Session, c: Comment, viewer: User | None) -> s.CommentOut:
         post_id=c.post_id,
         parent_id=c.parent_id,
         body="[eliminado]" if c.deleted else c.body,
-        author=s.AuthorOut(username="[eliminado]", anonymous=True) if c.deleted else author_out(c.author, c.is_anonymous, c.post_id),
+        author=s.AuthorOut(username="[eliminado]", anonymous=True) if c.deleted else author_out(db, c.author, c.is_anonymous, c.post_id, community_id),
         score=c.score,
         my_vote=my_vote(db, viewer, "comment", c.id),
         created_at=c.created_at,
@@ -96,6 +107,5 @@ def user_me(db: Session, user: User) -> s.UserMe:
     return s.UserMe(
         **s.UserOut.model_validate(user).model_dump(),
         email=user.email,
-        is_admin=user.is_admin,
         **user_stats(db, user),
     )

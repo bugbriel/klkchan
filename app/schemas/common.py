@@ -26,6 +26,9 @@ class AuthorOut(BaseModel):
     display_name: str | None = None
     avatar_url: str | None = None
     anonymous: bool = False
+    # Insignias públicas. Un autor anónimo nunca las lleva: lo delatarían.
+    is_verified: bool = False
+    role: Literal["admin", "mod"] | None = None
 
 
 class VoteIn(BaseModel):

@@ -29,6 +29,7 @@ class AdminUserOut(BaseModel):
     email: str
     display_name: str | None = None
     is_admin: bool
+    is_verified: bool = False
     suspended_at: UtcDatetime | None = None
     suspended_reason: str | None = None
     created_at: UtcDatetime
@@ -50,6 +51,10 @@ class SuspendIn(BaseModel):
 
 class RoleIn(BaseModel):
     is_admin: bool
+
+
+class VerifyIn(BaseModel):
+    verified: bool
 
 
 class AuditEntryOut(BaseModel):

@@ -94,7 +94,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         <main id="main-content" className="min-w-0"><SiteBanner />{children}</main>
         <aside className={wide ? "hidden" : "desktop-trends"}>
-          <div className="sticky top-24 space-y-4">{communitySlug && <CommunityAbout slug={communitySlug} />}<Trends /></div>
+          <div className="sticky top-24 max-h-[calc(100vh-7rem)] space-y-4 overflow-y-auto"><div id="aside-slot" className="empty:hidden" />{communitySlug && <CommunityAbout slug={communitySlug} />}<Trends /></div>
         </aside>
       </div>
 

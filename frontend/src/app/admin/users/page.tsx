@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { RoleBadge, VerifiedMark } from "@/components/Badges";
 import { useCallback, useEffect, useState } from "react";
 import { api, timeAgo, type AdminUser } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -78,7 +79,8 @@ export default function AdminUsers() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Link href={`/u/${u.username}`} className="font-bold hover:text-red">@{u.username}</Link>
-                  {u.is_admin && <span className="role-badge">Admin</span>}
+                  <RoleBadge kind={u.is_admin ? "admin" : null} />
+                  {u.is_verified && <VerifiedMark />}
                   {u.suspended_at && <span className="role-badge role-suspended">Suspendido</span>}
                   {self && <span className="text-xs text-muted">(tú)</span>}
                 </div>
@@ -99,16 +101,23 @@ export default function AdminUsers() {
                   </form>
                 )}
               </div>
-              {!self && suspending !== u.id && (
+              {suspending !== u.id && (
                 <div className="mod-actions">
-                  {u.suspended_at
-                    ? <button className="btn btn-white" disabled={busy === u.id} onClick={() => act(u, "unsuspend", undefined, `Se levantó la suspensión de @${u.username}.`)}>Levantar suspensión</button>
-                    : !u.is_admin && <button className="btn btn-white" disabled={busy === u.id} onClick={() => { setSuspending(u.id); setReason(""); }}>Suspender</button>}
-                  {!u.suspended_at && (
-                    <button className="btn btn-white" disabled={busy === u.id} onClick={() => {
-                      if (window.confirm(u.is_admin ? `¿Quitar el rol de administrador a @${u.username}?` : `¿Hacer administrador a @${u.username}? Tendrá acceso total al panel.`))
-                        void act(u, "role", { is_admin: !u.is_admin }, u.is_admin ? `@${u.username} ya no es administrador.` : `@${u.username} ahora es administrador.`);
-                    }}>{u.is_admin ? "Quitar admin" : "Hacer admin"}</button>
+                  <button className="btn btn-white" disabled={busy === u.id} onClick={() => act(u, "verify", { verified: !u.is_verified }, u.is_verified ? `@${u.username} ya no está verificado.` : `@${u.username} quedó verificado.`)}>
+                    {u.is_verified ? "Quitar verificación" : "Verificar"}
+                  </button>
+                  {!self && (
+                    <>
+                      {u.suspended_at
+                        ? <button className="btn btn-white" disabled={busy === u.id} onClick={() => act(u, "unsuspend", undefined, `Se levantó la suspensión de @${u.username}.`)}>Levantar suspensión</button>
+                        : !u.is_admin && <button className="btn btn-white" disabled={busy === u.id} onClick={() => { setSuspending(u.id); setReason(""); }}>Suspender</button>}
+                      {!u.suspended_at && (
+                        <button className="btn btn-white" disabled={busy === u.id} onClick={() => {
+                          if (window.confirm(u.is_admin ? `¿Quitar el rol de administrador a @${u.username}?` : `¿Hacer administrador a @${u.username}? Tendrá acceso total al panel.`))
+                            void act(u, "role", { is_admin: !u.is_admin }, u.is_admin ? `@${u.username} ya no es administrador.` : `@${u.username} ahora es administrador.`);
+                        }}>{u.is_admin ? "Quitar admin" : "Hacer admin"}</button>
+                      )}
+                    </>
                   )}
                 </div>
               )}

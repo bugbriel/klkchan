@@ -86,6 +86,7 @@ def _user_out(db: Session, u: User) -> s.AdminUserOut:
         email=u.email,
         display_name=u.display_name,
         is_admin=u.is_admin,
+        is_verified=u.is_verified,
         suspended_at=u.suspended_at,
         suspended_reason=u.suspended_reason,
         created_at=u.created_at,
@@ -135,6 +136,20 @@ def unsuspend(db: Session, actor: User, user_id: int) -> s.AdminUserOut:
     target.suspended_at = None
     target.suspended_reason = None
     audit.record(db, actor, "user.unsuspend", "user", target.id, f"@{target.username}")
+    db.commit()
+    return _user_out(db, target)
+
+
+def set_verified(db: Session, actor: User, user_id: int, verified: bool) -> s.AdminUserOut:
+    # A diferencia del rol o la suspensión, un admin sí puede verificar su propia cuenta.
+    target = db.get(User, user_id)
+    if not target:
+        raise NotFound("Usuario no encontrado")
+    target.is_verified = verified
+    audit.record(
+        db, actor, "user.verify", "user", target.id, f"@{target.username}",
+        "Cuenta verificada" if verified else "Se quitó la verificación",
+    )
     db.commit()
     return _user_out(db, target)
 

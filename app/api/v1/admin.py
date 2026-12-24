@@ -48,6 +48,12 @@ def set_user_role(user_id: int, data: s.RoleIn, user: User = Depends(get_current
     return admin.set_role(db, user, user_id, data.is_admin)
 
 
+@router.post("/users/{user_id}/verify", response_model=s.AdminUserOut)
+def set_user_verified(user_id: int, data: s.VerifyIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    admin.require_site_admin(user)
+    return admin.set_verified(db, user, user_id, data.verified)
+
+
 @router.get("/audit", response_model=list[s.AuditEntryOut], summary="Registro de auditoría (solo administradores)")
 def audit_log(
     action: str | None = None,

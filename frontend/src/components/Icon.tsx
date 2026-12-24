@@ -34,6 +34,10 @@ const paths = {
   trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5 M14 11v5",
   reply: "M9 14 4 9l5-5 M4 9h9a7 7 0 0 1 7 7v4",
   check: "m5 12 5 5 9-10",
+  shield: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z",
+  calendar: "M5 5h14v15H5Z M5 10h14 M9 3v4 M15 3v4",
+  sprout: "M12 21v-8 M12 13c0-4-3-6-8-6 0 5 3 7 8 6 M12 11c0-5 3-7 8-7 0 5-3 8-8 7",
+  heart: "M12 20C6 16 3 12.5 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3.500-3 7-9 11Z",
   mask: "M3 5c6-2.5 12-2.5 18 0v6c0 5-4 9-9 9s-9-4-9-9Z M8 10h2 M14 10h2 M9 14c2 1.5 4 1.5 6 0",
 } as const;
 export type IconName = keyof typeof paths;

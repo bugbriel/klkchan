@@ -10,7 +10,7 @@ from app.schemas.common import (
 )
 from app.schemas.settings import SitePublic, SiteSettings
 from app.schemas.community import CommunityCreate, CommunityOut, CommunityTeam, CommunityUpdate, TeamMember
-from app.schemas.admin import AdminOverview, AdminCommunityOut, AdminContentOut, ContentActionIn, AdminUserOut, AuditEntryOut, ModeratorIn, DayCount, RoleIn, SuspendIn
+from app.schemas.admin import AdminOverview, AdminCommunityOut, AdminContentOut, ContentActionIn, AdminUserOut, AuditEntryOut, ModeratorIn, DayCount, RoleIn, VerifyIn, SuspendIn
 from app.schemas.moderation import ModReportOut, ModStats, ReportCreate, ReportOut, ReportResolve
 from app.schemas.notification import NotificationOut
 from app.schemas.post import PostCreate, PostOut, PostUpdate

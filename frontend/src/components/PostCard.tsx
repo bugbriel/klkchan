@@ -15,11 +15,18 @@ import VoteButtons from "./VoteButtons";
 import Icon from "./Icon";
 import EditForm from "./EditForm";
 import AuthorAvatar from "./AuthorAvatar";
+import { RoleBadge, VerifiedMark } from "./Badges";
 import SpoilerCover from "./SpoilerCover";
 
 export function AuthorName({ a }: { a: Post["author"] }) {
   if (a.anonymous) return <span className="anonymous-author">{a.username} · Anónimo</span>;
-  return <Link href={`/u/${a.username}`} className="author-link font-bold hover:text-red"><AuthorAvatar name={a.username} url={a.avatar_url} />@{a.username}</Link>;
+  return (
+    <span className="author-line">
+      <Link href={`/u/${a.username}`} className="author-link font-bold hover:text-red"><AuthorAvatar name={a.username} url={a.avatar_url} />@{a.username}</Link>
+      {a.is_verified && <VerifiedMark />}
+      <RoleBadge kind={a.role} />
+    </span>
+  );
 }
 
 function domain(url: string | null) {

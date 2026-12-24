@@ -7,6 +7,7 @@ const ACTIONS: { id: string; label: string }[] = [
   { id: "user.suspend", label: "Suspensiones" },
   { id: "user.unsuspend", label: "Suspensiones levantadas" },
   { id: "user.role", label: "Cambios de rol" },
+  { id: "user.verify", label: "Verificaciones" },
   { id: "report.remove", label: "Contenido eliminado" },
   { id: "report.close", label: "Denuncias de contenido ya borrado" },
   { id: "report.dismiss", label: "Denuncias descartadas" },

@@ -24,6 +24,8 @@ class UserOut(ORM):
     bio: str | None = None
     avatar_url: str | None = None
     created_at: UtcDatetime
+    is_verified: bool = False
+    is_admin: bool = False
 
 
 class UserProfile(UserOut):
@@ -36,7 +38,6 @@ class UserProfile(UserOut):
 
 class UserMe(UserProfile):
     email: str
-    is_admin: bool = False
 
 
 class Token(BaseModel):
