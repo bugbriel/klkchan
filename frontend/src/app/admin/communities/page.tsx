@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { contar } from "@/lib/plural";
 import { api, type AdminCommunity } from "@/lib/api";
 import { notifyCommunitiesChanged } from "@/lib/communities";
 
@@ -78,7 +79,7 @@ export default function AdminCommunities() {
                 <span className="text-sm text-muted">{c.name}</span>
                 {c.archived_at && <span className="role-badge role-suspended">Archivada</span>}
               </div>
-              <p className="text-sm text-muted"><span className="capitalize">{c.kind}</span> · {c.member_count} miembros · {c.post_count} publicaciones</p>
+              <p className="text-sm text-muted"><span className="capitalize">{c.kind}</span> · {contar(c.member_count, "miembro", "miembros")} · {contar(c.post_count, "publicación", "publicaciones")}</p>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <span className="text-sm font-bold">Moderadores:</span>
                 {c.moderators.length === 0 && <span className="text-sm text-muted">ninguno</span>}

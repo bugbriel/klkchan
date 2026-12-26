@@ -9,7 +9,6 @@ import PostCard from "@/components/PostCard";
 import { api, type Comment, type Community, type Post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { getPreview, takePost } from "@/lib/prefetch";
-import Icon from "@/components/Icon";
 
 export default function PostPage() {
   const { id } = useParams<{ id: string }>();
@@ -47,13 +46,6 @@ export default function PostPage() {
     return () => { clearTimeout(timer); target.classList.remove("notification-target"); };
   }, [commentsLoaded, comments]);
 
-  async function report() {
-    const reason = window.prompt(t("¿Por qué denuncias esta publicación?"));
-    if (!reason || reason.trim().length < 3) return;
-    try { await api(`/posts/${id}/report`, { method: "POST", json: { reason } }); window.alert(t("Gracias, los moderadores la revisarán.")); }
-    catch (e) { window.alert((e as Error).message); }
-  }
-
   if (missing) return <p className="font-bold">{t("No encontramos esa publicación.")} <Link href="/" className="text-red underline">{t("Volver al inicio")}</Link></p>;
   if (!post) return <div className="h-40 animate-pulse rounded-2xl border-2 border-line bg-white" />;
 
@@ -61,7 +53,6 @@ export default function PostPage() {
     <div className="space-y-6">
       {commentNotice && <p role="status" className="font-bold">{t(commentNotice)}</p>}
       <PostCard key={`${post.id}-${post.score}-${post.my_vote}-${post.saved}-${post.comment_count}`} post={post} full />
-      {user && !post.deleted && !post.is_mine && <button onClick={report} className="post-action"><Icon name="flag" />{t("Denunciar publicación")}</button>}
       <section className="panel">
         <h2 className="mb-3 text-base font-bold">{tn(post.comment_count, "comentario", "comentarios")}</h2>
         {post.deleted ? <p className="text-sm text-muted">{t("Esta publicación fue eliminada y ya no admite comentarios.")}</p>

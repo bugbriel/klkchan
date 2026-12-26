@@ -160,6 +160,8 @@ export const EN: Record<string, string> = {
   "Tapa el texto y la imagen hasta que alguien quiera verlos.": "Hides the text and image until someone chooses to see them.",
   "Solo el autor o un moderador puede marcar el spoiler": "Only the author or a moderator can change the spoiler tag",
 
+  "punto": "point", "Publicación": "Post", "Medalla": "Medal", "Insignia": "Badge", "Miembro": "Member", "Más opciones": "More options", "Opciones de la publicación": "Post options", "Opciones del comentario": "Comment options",
+
   // Mensajes del servidor
   "Usuario o correo ya registrado": "Username or email already registered", "Credenciales incorrectas": "Wrong username or password",
   "Contraseña actual incorrecta": "Current password is wrong", "Enlace inválido o expirado": "Invalid or expired link", "Tu cuenta está suspendida": "Your account is suspended",

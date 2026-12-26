@@ -44,14 +44,14 @@ export default function ProfileCard({ user: u, page = false, children }: { user:
         </div>
       </div>
       <p className="profile-meta">
-        <span className="profile-points"><strong>{u.karma}</strong> {t("puntos")}</span>
+        <span className="profile-points"><strong>{u.karma}</strong> {t(u.karma === 1 ? "punto" : "puntos")}</span>
         <span className="profile-since"><Icon name="calendar" width={14} height={14} />{t("Se unió en {date}", { date: MONTH[lang].format(new Date(u.created_at)) })}</span>
       </p>
       {u.bio && <p className="profile-bio">{u.bio}</p>}
       <dl className="profile-counts">
-        <div><dt>{t("Publicaciones")}</dt><dd>{u.post_count}</dd></div>
-        <div><dt>{t("Comentarios")}</dt><dd>{u.comment_count}</dd></div>
-        <div><dt>{t("Medallas")}</dt><dd>{u.badges.length}</dd></div>
+        <div><dt>{t(u.post_count === 1 ? "Publicación" : "Publicaciones")}</dt><dd>{u.post_count}</dd></div>
+        <div><dt>{t(u.comment_count === 1 ? "Comentario" : "Comentarios")}</dt><dd>{u.comment_count}</dd></div>
+        <div><dt>{t(u.badges.length === 1 ? "Medalla" : "Medallas")}</dt><dd>{u.badges.length}</dd></div>
       </dl>
       {u.badges.length > 0 && (
         <ul id={page ? "insignias" : undefined} className="profile-medals" aria-label={t("Medallas")}>

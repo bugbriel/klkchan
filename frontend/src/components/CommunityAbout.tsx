@@ -35,7 +35,7 @@ export default function CommunityAbout({ slug }: { slug: string }) {
         <h2>{t("Acerca de c/{slug}", { slug: c.slug })}</h2>
         <p className="mt-2 text-sm">{c.description || c.name}</p>
         <dl className="about-stats">
-          <div><dt>{t("Miembros")}</dt><dd>{c.member_count}</dd></div>
+          <div><dt>{t(c.member_count === 1 ? "Miembro" : "Miembros")}</dt><dd>{c.member_count}</dd></div>
           <div><dt>{t("Tipo")}</dt><dd>{t(KINDS[c.kind] ?? c.kind)}</dd></div>
           <div><dt>{t("Anónimos")}</dt><dd>{t(c.allow_anonymous ? "Sí" : "No")}</dd></div>
         </dl>

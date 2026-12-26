@@ -18,13 +18,15 @@ test("a deleted comment leaves the page and the count", async ({ page }) => {
   const main = page.locator("main");
   await expect(main.getByRole("heading", { name: "2 comentarios" })).toBeVisible();
 
-  await main.getByRole("listitem").filter({ hasText: "respuesta que se borra" }).last().getByRole("button", { name: /Eliminar/ }).click();
+  await main.getByRole("listitem").filter({ hasText: "respuesta que se borra" }).last().getByRole("button", { name: "Opciones del comentario" }).first().click();
+  await page.getByRole("menuitem", { name: "Eliminar" }).click();
   await expect(main.getByText("respuesta que se borra")).toHaveCount(0);
   await expect(main.getByText("[eliminado]")).toHaveCount(0);
   await expect(main.getByRole("heading", { name: "1 comentario" })).toBeVisible();
   await expect(main.getByRole("link", { name: "1 comentario" })).toBeVisible();
 
-  await main.getByRole("listitem").filter({ hasText: "comentario raíz" }).getByRole("button", { name: /Eliminar/ }).click();
+  await main.getByRole("listitem").filter({ hasText: "comentario raíz" }).getByRole("button", { name: "Opciones del comentario" }).first().click();
+  await page.getByRole("menuitem", { name: "Eliminar" }).click();
   await expect(main.getByText("comentario raíz")).toHaveCount(0);
   await expect(main.getByText("Nadie ha comentado todavía")).toBeVisible();
   await expect(main.getByRole("heading", { name: "0 comentarios" })).toBeVisible();

@@ -25,7 +25,8 @@ test("a moderator pins a post, a pasted image goes into a comment and posts earn
   await expect(cards.first()).toContainText("La más nueva");
   const old = cards.filter({ hasText: "La más vieja" });
   await expect(old.getByRole("list", { name: "Medallas de la publicación" })).toContainText("Conversada");
-  await old.getByRole("button", { name: "Fijar" }).click();
+  await old.getByRole("button", { name: "Opciones de la publicación" }).click();
+  await page.getByRole("menuitem", { name: "Fijar" }).click();
   await expect(cards.first()).toContainText("La más vieja");
   await expect(cards.first()).toContainText("Fijada");
 

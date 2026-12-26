@@ -51,7 +51,7 @@ export default function ProfileMenu({ user, open, setOpen }: { user: User; open:
         <span className="profile-identity"><strong>{user.display_name || user.username}</strong><span>@{user.username}</span></span>
       </Link>
       <div className="profile-level"><span>{t(user.level)}</span><strong>{user.karma} karma</strong></div>
-      <dl className="profile-stats"><div><dt>{t("Publicaciones")}</dt><dd>{user.post_count}</dd></div><div><dt>{t("Comentarios")}</dt><dd>{user.comment_count}</dd></div><div><dt>{t("Insignias")}</dt><dd>{user.badges.length}</dd></div></dl>
+      <dl className="profile-stats"><div><dt>{t(user.post_count === 1 ? "Publicación" : "Publicaciones")}</dt><dd>{user.post_count}</dd></div><div><dt>{t(user.comment_count === 1 ? "Comentario" : "Comentarios")}</dt><dd>{user.comment_count}</dd></div><div><dt>{t(user.badges.length === 1 ? "Insignia" : "Insignias")}</dt><dd>{user.badges.length}</dd></div></dl>
       <nav aria-label={t("Opciones de perfil")}>
         <div className="profile-section"><p>{t("MI CUENTA")}</p>{item(profile, t("Mi perfil"), "user")}{item(`${profile}?editar=1`, t("Editar perfil"), "key")}{item(`${profile}#publicaciones`, t("Mis publicaciones"), "comment")}{user.badges.length > 0 && item(`${profile}#insignias`, t("Mis insignias"), "up")}</div>
         <div className="profile-section"><p>{t("MI ACTIVIDAD")}</p>{item("/saved", t("Guardados"), "bookmark")}{item("/notifications", t("Notificaciones"), "bell")}{item("/ads", "KLKCHAN Ads", "megaphone")}{user.is_admin ? item("/admin", t("Panel de administración"), "explore") : modOpen !== null && item("/admin/moderation", modOpen > 0 ? t("Moderación ({n})", { n: modOpen }) : t("Moderación"), "flag")}</div>

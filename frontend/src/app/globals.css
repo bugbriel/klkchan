@@ -493,3 +493,15 @@ html[data-i18n="pending"] body { visibility: hidden; }
   /* Deja la caja de escribir por encima del menú inferior. */
   .chat-messages { height: max(10rem, calc(100dvh - 28rem)); }
 }
+
+/* Menú de tres puntos */
+.card-head { display: flex; align-items: flex-start; gap: 8px; }
+.action-menu { position: relative; margin-left: auto; flex: none; }
+.action-menu-trigger { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin: -8px 0; border-radius: 999px; color: var(--color-muted); }
+.action-menu-trigger:hover, .action-menu-trigger[aria-expanded="true"] { background: var(--hover); color: var(--color-ink); }
+.action-menu-trigger svg { stroke-width: 3; }
+.action-menu-list { position: absolute; top: 100%; right: 0; z-index: 30; display: flex; flex-direction: column; min-width: 13rem; margin-top: 10px; padding: 6px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--surface); box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
+.action-menu-list button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border-radius: 8px; color: var(--color-ink); font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; }
+.action-menu-list button:hover, .action-menu-list button:focus-visible { background: var(--hover); }
+.action-menu-list button.is-danger { color: var(--accent-text); }
+.post-compact .action-menu-trigger { width: 32px; height: 32px; }

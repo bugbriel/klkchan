@@ -12,6 +12,7 @@ import Icon from "./Icon";
 import EditForm from "./EditForm";
 import TextEditor from "./TextEditor";
 import SpoilerCover from "./SpoilerCover";
+import ActionMenu from "./ActionMenu";
 import { useTranslated } from "@/lib/translate";
 import TranslationToggle from "./TranslationToggle";
 
@@ -127,12 +128,19 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
           {!collapsed && <button className="thread-line" aria-label={t("Contraer hilo")} tabIndex={-1} onClick={() => setCollapsed(true)} />}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <div className="card-head">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-sm text-muted">
             {deleted ? <span>{t("[eliminado]")}</span> : <AuthorName a={c.author} />}
             {!deleted && op && c.author.username === op && <span className="op-badge" title={t("Autor de la publicación")}>OP</span>}
             <span>· {timeAgo(c.created_at, lang)}</span>
             {c.edited && !deleted && <span>· {t("editado")}</span>}
             {collapsed && <span>· {countReplies(c) > 0 ? tn(countReplies(c), "respuesta oculta", "respuestas ocultas") : t("contraído")}</span>}
+            </div>
+            {!deleted && !collapsed && <ActionMenu label={t("Opciones del comentario")} actions={[
+              user && c.is_mine && !editing && { label: t("Editar"), icon: "pencil", run: () => setEditing(true) },
+              user && !c.is_mine && !reported && { label: t("Denunciar"), icon: "flag", run: report },
+              user && c.can_delete && { label: t(c.is_mine ? "Eliminar" : "Quitar"), icon: "trash", run: remove, danger: true },
+            ]} />}
           </div>
           {!collapsed && (<>
           {deleted ? <p className="mt-0.5 italic text-muted">{t(c.body)}</p>
@@ -150,9 +158,7 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
             <div className="comment-actions">
               <VoteButtons horizontal kind="comments" id={c.id} score={c.score} myVote={c.my_vote} />
               <button onClick={() => setReplying(!replying)} className="comment-action"><Icon name="reply" width={16} height={16} />{t("Responder")}</button>
-              {user && !c.is_mine && (reported ? <span className="comment-action"><Icon name="check" width={16} height={16} />{t("Denunciado")}</span> : <button onClick={report} className="comment-action"><Icon name="flag" width={16} height={16} />{t("Denunciar")}</button>)}
-              {user && c.is_mine && !editing && <button onClick={() => setEditing(true)} className="comment-action"><Icon name="pencil" width={16} height={16} />{t("Editar")}</button>}
-              {user && c.can_delete && <button onClick={remove} className="comment-action"><Icon name="trash" width={16} height={16} />{t(c.is_mine ? "Eliminar" : "Quitar")}</button>}
+              {reported && <span className="comment-action"><Icon name="check" width={16} height={16} />{t("Denunciado")}</span>}
               {error && <span role="alert" className="font-bold text-red">{error}</span>}
             </div>
           )}

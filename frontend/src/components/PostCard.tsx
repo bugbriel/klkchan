@@ -20,6 +20,7 @@ import SpoilerCover from "./SpoilerCover";
 import { postMedals } from "@/lib/medals";
 import { useTranslated } from "@/lib/translate";
 import TranslationToggle from "./TranslationToggle";
+import ActionMenu from "./ActionMenu";
 
 export function AuthorName({ a }: { a: Post["author"] }) {
   const { t } = useI18n();
@@ -78,7 +79,7 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
 
   // En las listas, tocar cualquier parte libre de la tarjeta abre la publicación.
   function openPost(e: MouseEvent<HTMLElement>) {
-    if (full || e.defaultPrevented || (e.target as HTMLElement).closest("a, button, input, textarea, label, form, .post-rail")) return;
+    if (full || e.defaultPrevented || (e.target as HTMLElement).closest("a, button, input, textarea, label, form, .post-rail, .action-menu")) return;
     if (window.getSelection()?.toString()) return; // está seleccionando texto
     if (e.ctrlKey || e.metaKey) window.open(`/post/${post.id}`, "_blank", "noopener");
     else router.push(`/post/${post.id}`);
@@ -129,6 +130,13 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
     } catch (e) { setShareStatus((e as Error).message); }
   }
 
+  async function report() {
+    const reason = window.prompt(t("¿Por qué denuncias esta publicación?"));
+    if (!reason || reason.trim().length < 3) return;
+    try { await api(`/posts/${post.id}/report`, { method: "POST", json: { reason } }); setShareStatus(t("Gracias, los moderadores la revisarán.")); }
+    catch (e) { setShareStatus((e as Error).message); }
+  }
+
   async function toggleSave() {
     if (!user) { window.location.href = "/login"; return; }
     const next = !saved;
@@ -156,7 +164,8 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
         </Link>
       )}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+        <div className="card-head">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
           <Link href={`/c/${post.community}`} className="community-chip">c/{post.community}</Link>
           <span aria-hidden="true">•</span>
           <span><span className="sr-only sm:not-sr-only">{t("Publicado por ")}</span><AuthorName a={post.author} /></span>
@@ -164,6 +173,14 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
           {post.edited && !post.deleted && <span>· {t("editado")}</span>}
           {post.is_spoiler && <span className="spoiler-badge"><Icon name="eyeOff" width={12} height={12} />Spoiler</span>}
           {post.pinned && <span className="pinned-badge"><Icon name="pin" width={12} height={12} />{t("Fijada")}</span>}
+          </div>
+          <ActionMenu label={t("Opciones de la publicación")} actions={[
+            user && post.is_mine && !post.deleted && !editing && { label: t("Editar"), icon: "pencil", run: () => setEditing(true) },
+            user && post.can_delete && !post.deleted && { label: t(post.is_spoiler ? "Quitar spoiler" : "Marcar spoiler"), icon: "eyeOff", run: toggleSpoiler },
+            post.can_pin && { label: t(post.pinned ? "Desfijar" : "Fijar"), icon: "pin", run: togglePin },
+            user && !post.is_mine && !post.deleted && { label: t("Denunciar"), icon: "flag", run: report },
+            user && post.can_delete && !post.deleted && { label: t(post.is_mine ? "Eliminar" : "Quitar"), icon: "trash", run: remove, danger: true },
+          ]} />
         </div>
         <h2 className="post-title">
           {full ? formatTitle(title) : <Link href={`/post/${post.id}`} className="hover:text-red">{formatTitle(title)}</Link>}
@@ -213,10 +230,6 @@ export default function PostCard({ post: initial, full = false, onPinned }: { po
           <Link href={`/post/${post.id}`} className="post-action"><Icon name="comment" /><span>{tn(post.comment_count, "comentario", "comentarios")}</span></Link>
           <button onClick={share} className="post-action"><Icon name="share" />{t("Compartir")}</button>
           <button onClick={toggleSave} className="post-action" aria-pressed={saved}><Icon name="bookmark" fill={saved ? "currentColor" : "none"} />{t(saved ? "Guardado" : "Guardar")}</button>
-          {post.can_pin && <button onClick={togglePin} className="post-action"><Icon name="pin" />{t(post.pinned ? "Desfijar" : "Fijar")}</button>}
-          {user && post.is_mine && !editing && <button onClick={() => setEditing(true)} className="post-action"><Icon name="pencil" />{t("Editar")}</button>}
-          {user && post.can_delete && !post.deleted && <button onClick={toggleSpoiler} className="post-action"><Icon name="eyeOff" />{t(post.is_spoiler ? "Quitar spoiler" : "Marcar spoiler")}</button>}
-          {user && post.can_delete && <button onClick={remove} className="post-action"><Icon name="trash" />{t(post.is_mine ? "Eliminar" : "Quitar")}</button>}
         </div>
         {shareStatus && <p role="status" className="mt-2 text-sm text-muted">{shareStatus}</p>}
         {shareUrl && <label className="mt-2 block text-sm">{t("Enlace de la publicación")}<input className="field mt-1" readOnly value={shareUrl} onFocus={e => e.target.select()} /></label>}

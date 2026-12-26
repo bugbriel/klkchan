@@ -121,7 +121,8 @@ test("typing shortcuts apply the format and editing keeps it", async ({ page }) 
   await expect(published.locator("li")).toHaveCount(2);
   await expect(published).toContainText("2 * 3");
 
-  await page.getByRole("button", { name: /Editar/ }).click();
+  await page.locator("main").getByRole("button", { name: "Opciones de la publicación" }).click();
+  await page.getByRole("menuitem", { name: "Editar" }).click();
   const editing = page.getByRole("textbox", { name: "Texto" });
   await expect(editing.locator("strong")).toHaveText("fuerte");
   await expect(editing.locator("[data-spoiler]")).toHaveText("secreto");
@@ -143,10 +144,12 @@ test("reddit style typing hides the text and the tag can be added from the post"
   await expect(main.getByRole("button", { name: /Spoiler: pulsa/ })).toBeVisible();
   await expect(main.locator(".post-body")).not.toContainText(">!");
 
-  await main.getByRole("button", { name: "Marcar spoiler" }).click();
+  await main.getByRole("button", { name: "Opciones de la publicación" }).click();
+  await page.getByRole("menuitem", { name: "Marcar spoiler" }).click();
   await expect(main.locator(".spoiler-badge")).toBeVisible();
   await expect(main.getByRole("button", { name: "Ver spoiler" })).toBeVisible();
-  await main.getByRole("button", { name: "Quitar spoiler" }).click();
+  await main.getByRole("button", { name: "Opciones de la publicación" }).click();
+  await page.getByRole("menuitem", { name: "Quitar spoiler" }).click();
   await expect(main.locator(".spoiler-badge")).toHaveCount(0);
 });
 

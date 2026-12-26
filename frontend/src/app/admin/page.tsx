@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { contar } from "@/lib/plural";
 import { api, timeAgo, type AdminOverview, type AuditEntry } from "@/lib/api";
 
 function Stat({ label, value, hint, href, alert = false }: { label: string; value: number; hint?: string; href?: string; alert?: boolean }) {
@@ -28,23 +29,23 @@ export default function AdminHome() {
       <h1 className="mb-1 text-3xl font-bold tracking-tight">Resumen</h1>
       <p className="mb-5 text-sm text-muted">Estado general de KLKChan.</p>
       <div className="stat-grid">
-        <Stat label="Denuncias abiertas" value={o.open_reports} href="/admin/moderation" alert />
-        <Stat label="Campañas pendientes" value={o.pending_campaigns} href="/admin/ads" alert />
-        <Stat label="Usuarios" value={o.users} hint={`+${o.users_7d} en 7 días`} />
-        <Stat label="Comunidades" value={o.communities} />
-        <Stat label="Publicaciones" value={o.posts} hint={`+${o.posts_24h} en 24 h`} />
-        <Stat label="Comentarios" value={o.comments} hint={`+${o.comments_24h} en 24 h`} />
+        <Stat label={o.open_reports === 1 ? "Denuncia abierta" : "Denuncias abiertas"} value={o.open_reports} href="/admin/moderation" alert />
+        <Stat label={o.pending_campaigns === 1 ? "Campaña pendiente" : "Campañas pendientes"} value={o.pending_campaigns} href="/admin/ads" alert />
+        <Stat label={o.users === 1 ? "Usuario" : "Usuarios"} value={o.users} hint={`+${o.users_7d} en 7 días`} />
+        <Stat label={o.communities === 1 ? "Comunidad" : "Comunidades"} value={o.communities} />
+        <Stat label={o.posts === 1 ? "Publicación" : "Publicaciones"} value={o.posts} hint={`+${o.posts_24h} en 24 h`} />
+        <Stat label={o.comments === 1 ? "Comentario" : "Comentarios"} value={o.comments} hint={`+${o.comments_24h} en 24 h`} />
       </div>
       <section className="panel mt-5" aria-label="Actividad de los últimos 7 días">
         <h2 className="mb-3 text-base font-bold">Actividad de los últimos 7 días</h2>
         <div className="chart-legend"><span><i className="dot dot-posts" />Publicaciones</span><span><i className="dot dot-comments" />Comentarios</span><span><i className="dot dot-users" />Usuarios nuevos</span></div>
-        <div className="chart" role="img" aria-label={o.last_7_days.map(d => `${d.day}: ${d.posts} publicaciones, ${d.comments} comentarios, ${d.users} usuarios`).join(". ")}>
+        <div className="chart" role="img" aria-label={o.last_7_days.map(d => `${d.day}: ${contar(d.posts, "publicación", "publicaciones")}, ${contar(d.comments, "comentario", "comentarios")}, ${contar(d.users, "usuario", "usuarios")}`).join(". ")}>
           {o.last_7_days.map(d => (
             <div key={d.day} className="chart-col">
               <div className="chart-bars">
-                <span className="bar bar-posts" style={{ height: `${(d.posts / max) * 100}%` }} title={`${d.posts} publicaciones`} />
-                <span className="bar bar-comments" style={{ height: `${(d.comments / max) * 100}%` }} title={`${d.comments} comentarios`} />
-                <span className="bar bar-users" style={{ height: `${(d.users / max) * 100}%` }} title={`${d.users} usuarios`} />
+                <span className="bar bar-posts" style={{ height: `${(d.posts / max) * 100}%` }} title={contar(d.posts, "publicación", "publicaciones")} />
+                <span className="bar bar-comments" style={{ height: `${(d.comments / max) * 100}%` }} title={contar(d.comments, "comentario", "comentarios")} />
+                <span className="bar bar-users" style={{ height: `${(d.users / max) * 100}%` }} title={contar(d.users, "usuario", "usuarios")} />
               </div>
               <span className="chart-day">{d.day.slice(5)}</span>
             </div>
