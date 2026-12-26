@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { RoleBadge, VerifiedMark } from "@/components/Badges";
 import { useCallback, useEffect, useState } from "react";
-import { contar } from "@/lib/plural";
+import { plural } from "@/lib/plural";
 import { api, timeAgo, type AdminUser } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -87,7 +87,7 @@ export default function AdminUsers() {
                 </div>
                 <p className="text-sm text-muted">{u.email} · {u.level} · {u.karma} karma · {u.post_count} pub. · {u.comment_count} com. · se unió {timeAgo(u.created_at)}</p>
                 <p className="text-sm" data-testid="report-history">
-                  <strong>Denuncias contra este usuario:</strong> {contar(u.reports_against_confirmed, "confirmada", "confirmadas")} · {contar(u.reports_against_dismissed, "descartada", "descartadas")} · {contar(u.reports_against_open, "abierta", "abiertas")}
+                  <strong>Denuncias contra este usuario:</strong> {plural(u.reports_against_confirmed, "confirmada", "confirmadas")} · {plural(u.reports_against_dismissed, "descartada", "descartadas")} · {plural(u.reports_against_open, "abierta", "abiertas")}
                   {u.reports_filed_resolved > 0 && <> · <strong>Las que hizo este usuario:</strong> {u.reports_filed_dismissed} de {u.reports_filed_resolved} {u.reports_filed_dismissed === 1 ? "descartada" : "descartadas"}</>}
                 </p>
                 {u.reports_against_confirmed === 0 && u.reports_against_dismissed + u.reports_against_open > 0 && !u.suspended_at && (

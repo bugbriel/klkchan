@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { contar } from "@/lib/plural";
+import { plural } from "@/lib/plural";
 import { api, timeAgo, type AdminOverview, type AuditEntry } from "@/lib/api";
 
 function Stat({ label, value, hint, href, alert = false }: { label: string; value: number; hint?: string; href?: string; alert?: boolean }) {
@@ -39,13 +39,13 @@ export default function AdminHome() {
       <section className="panel mt-5" aria-label="Actividad de los últimos 7 días">
         <h2 className="mb-3 text-base font-bold">Actividad de los últimos 7 días</h2>
         <div className="chart-legend"><span><i className="dot dot-posts" />Publicaciones</span><span><i className="dot dot-comments" />Comentarios</span><span><i className="dot dot-users" />Usuarios nuevos</span></div>
-        <div className="chart" role="img" aria-label={o.last_7_days.map(d => `${d.day}: ${contar(d.posts, "publicación", "publicaciones")}, ${contar(d.comments, "comentario", "comentarios")}, ${contar(d.users, "usuario", "usuarios")}`).join(". ")}>
+        <div className="chart" role="img" aria-label={o.last_7_days.map(d => `${d.day}: ${plural(d.posts, "publicación", "publicaciones")}, ${plural(d.comments, "comentario", "comentarios")}, ${plural(d.users, "usuario", "usuarios")}`).join(". ")}>
           {o.last_7_days.map(d => (
             <div key={d.day} className="chart-col">
               <div className="chart-bars">
-                <span className="bar bar-posts" style={{ height: `${(d.posts / max) * 100}%` }} title={contar(d.posts, "publicación", "publicaciones")} />
-                <span className="bar bar-comments" style={{ height: `${(d.comments / max) * 100}%` }} title={contar(d.comments, "comentario", "comentarios")} />
-                <span className="bar bar-users" style={{ height: `${(d.users / max) * 100}%` }} title={contar(d.users, "usuario", "usuarios")} />
+                <span className="bar bar-posts" style={{ height: `${(d.posts / max) * 100}%` }} title={plural(d.posts, "publicación", "publicaciones")} />
+                <span className="bar bar-comments" style={{ height: `${(d.comments / max) * 100}%` }} title={plural(d.comments, "comentario", "comentarios")} />
+                <span className="bar bar-users" style={{ height: `${(d.users / max) * 100}%` }} title={plural(d.users, "usuario", "usuarios")} />
               </div>
               <span className="chart-day">{d.day.slice(5)}</span>
             </div>
