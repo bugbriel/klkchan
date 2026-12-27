@@ -505,3 +505,155 @@ html[data-i18n="pending"] body { visibility: hidden; }
 .action-menu-list button:hover, .action-menu-list button:focus-visible { background: var(--hover); }
 .action-menu-list button.is-danger { color: var(--accent-text); }
 .post-compact .action-menu-trigger { width: 32px; height: 32px; }
+
+/* =====================================================================
+   VISTAS POR TAMAÑO DE PANTALLA
+   Se agrupan por tramo de ancho para ajustar uno sin tocar los demás:
+     0. Todos los anchos   texto largo que no puede ensanchar la página
+     1. Pantalla ancha     desde 1600px
+     2. Tablet             641 a 1023px
+     3. Celular            hasta 640px
+     4. Celular angosto    hasta 430px
+     5. Celular pequeño    hasta 359px
+     6. Celular acostado   poca altura
+     7. Pantallas táctiles sea cual sea su ancho
+   El escritorio (1024 a 1599px) usa las reglas base de arriba.
+   La prueba e2e/responsive.spec.ts falla si alguna página se desborda.
+   ===================================================================== */
+
+/* ---- 0. Todos los anchos ---- */
+body { overflow-wrap: break-word; }
+/* Nombres, títulos, enlaces o palabras sin espacios se parten donde haga falta. */
+#main-content, .desktop-trends, .profile-panel, .notification-panel { overflow-wrap: anywhere; }
+/* Los rótulos cortos no se parten letra a letra. */
+#main-content :is(.btn, .chip, .scope-button, .tag-chip, .feed-tabs button, .submit-tabs button, .view-toggle, .post-action, .comment-action, .nav-item, .chart-day, .roles-table) { overflow-wrap: break-word; }
+.badge-role, .role-badge, .op-badge, .pinned-badge, .spoiler-badge, .medal, .profile-rank, .verified-mark { flex: none; white-space: nowrap; }
+.site-layout > *, #main-content .grid > *, fieldset { min-width: 0; }
+input, select, textarea { max-width: 100%; }
+.author-line { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.author-link { min-width: 0; max-width: 100%; }
+.action-menu-list { max-width: calc(100vw - 32px); }
+.comment-sort-select, .comment-sort select { min-width: 0; max-width: 100%; }
+/* Panel: las barras de filtros y las filas bajan de línea antes de aplastar el texto. */
+.admin-content .feed-bar, .admin-content .feed-bar .feed-tabs { flex-wrap: wrap; }
+.admin-content .user-search { min-width: min(200px, 100%); }
+.user-row > .min-w-0 { flex: 1 1 260px; }
+.audit-row > .min-w-0, .admin-content .panel.flex > .min-w-0 { flex: 1 1 220px; }
+.stat-grid { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
+.settings-grid { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.settings-grid label { align-content: space-between; }
+
+/* ---- 1. Pantalla ancha ---- */
+@media (min-width: 1600px) {
+  .site-shell { max-width: 1560px; }
+  .site-layout { grid-template-columns: 220px minmax(0, 1fr) 340px; gap: 32px; }
+  .admin-shell { grid-template-columns: 220px minmax(0, 1fr); gap: 32px; }
+}
+
+/* Escritorio angosto y tablet acostada: la cabecera se aprieta para que el buscador respire. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .site-header { gap: 10px; }
+  .profile-trigger { max-width: 150px; }
+}
+
+/* ---- 2. Tablet ---- */
+@media (min-width: 641px) and (max-width: 1023px) {
+  /* Una sola columna centrada: las líneas de texto no se estiran de lado a lado. */
+  .site-layout:not(.ads-layout), .mobile-policy-links { max-width: 800px; margin-inline: auto; }
+  .mobile-nav { justify-content: center; }
+  .mobile-nav .nav-item { max-width: 160px; }
+}
+
+/* ---- 3. Celular ---- */
+@media (max-width: 640px) {
+  .link-full { display: none; }
+
+  /* Hilos: tres niveles con sangría normal, dos más con muy poca y de ahí en adelante ninguna. */
+  [id^="comment-"] > .flex { gap: 6px; }
+  .comment-gutter { width: 20px; }
+  .collapse-btn { position: relative; z-index: 1; background: var(--surface); }
+  [id^="comment-"] [id^="comment-"] [id^="comment-"] > div > div > ul { margin-left: -22px; }
+  [id^="comment-"] [id^="comment-"] [id^="comment-"] [id^="comment-"] [id^="comment-"] > div > div > ul { margin-left: -26px; }
+
+  .community-head-row { padding: 0 14px 14px; }
+  .community-head-row > .flex { flex: 1 1 100%; }
+  .community-head-row > .flex > * { flex: 1 1 auto; }
+
+  /* Menú del panel: cuatro por fila con el icono arriba, como la barra inferior. */
+  .admin-nav ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .admin-nav .nav-item { flex-direction: column; justify-content: center; gap: 4px; height: 100%; padding: 8px 2px; font-size: 11px; text-align: center; }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .stat-card { padding: 12px; }
+  .admin-content .user-search { flex-basis: 100%; max-width: none; }
+}
+
+/* ---- 4. Celular angosto ---- */
+@media (max-width: 430px) {
+  /* Comentarios, compartir y guardar en una sola fila. */
+  .post-actions { gap: 0; }
+  .post-action { gap: 4px; padding: 0 4px; }
+  .post-action svg { width: 16px; height: 16px; }
+  /* La marca y las acciones caben en una fila. */
+  .header-actions { flex-wrap: nowrap; }
+  .header-actions > .btn, .header-actions > .relative > .btn { min-width: 40px; }
+  .profile-trigger { justify-content: center; gap: 0; min-width: 40px; padding: 1px; }
+  .profile-trigger > svg { display: none; }
+  .roles-table { font-size: 13px; }
+  .roles-table th, .roles-table td { padding: 8px 4px; }
+}
+
+/* ---- 5. Celular pequeño ---- */
+@media (max-width: 359px) {
+  .site-shell { padding-inline: 12px; }
+  .site-header { column-gap: 4px; }
+  .site-header .font-display { font-size: 16px; }
+  .header-actions { gap: 2px; }
+  .header-actions .icon-btn { width: 34px; }
+  .header-actions > .btn, .header-actions > .relative > .btn { padding-inline: 6px; }
+  /* Sin sesión hay dos botones con texto: si no caben, bajan de línea. */
+  .header-actions { flex-wrap: wrap; }
+
+  .scope-button, .chip { padding: 0 10px; font-size: 13px; }
+  .feed-bar .feed-tabs button { padding: 8px 3px; font-size: 12px; }
+  .view-toggle { gap: 0; }
+  .view-toggle button { min-width: 28px; padding: 6px 4px; }
+  .post-card { grid-template-columns: 36px minmax(0, 1fr); gap: 4px; padding-right: 10px; }
+  .post-compact { grid-template-columns: 36px 52px minmax(0, 1fr); }
+  .post-thumb { width: 52px; height: 48px; }
+  .post-card h2.post-title { font-size: 17px; }
+  #main-content .panel { padding: 12px; }
+  .profile-name h1 { font-size: 20px; }
+  [id^="comment-"] > .flex { gap: 4px; }
+  .comment-gutter { width: 18px; }
+  [id^="comment-"] [id^="comment-"] [id^="comment-"] > div > div > ul { margin-left: -18px; }
+  [id^="comment-"] [id^="comment-"] [id^="comment-"] [id^="comment-"] [id^="comment-"] > div > div > ul { margin-left: -22px; }
+  .mobile-nav .nav-item, .admin-nav .nav-item { padding-inline: 0; font-size: 10.5px; }
+  .submit-tabs button { padding-inline: 4px; }
+}
+
+/* ---- 6. Celular acostado ---- */
+@media (max-width: 1023px) and (max-height: 500px) {
+  .site-shell { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .mobile-nav .nav-item { flex-direction: row; justify-content: center; gap: 6px; padding-block: 8px; }
+  .update-notice { bottom: calc(56px + env(safe-area-inset-bottom)); }
+}
+
+/* ---- 7. Pantallas táctiles ---- */
+@media (pointer: coarse) {
+  /* Con menos de 16px, iPhone amplía la página al tocar un campo y la deja ampliada. */
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, [contenteditable="true"]) { font-size: 16px; }
+  /* Zona de toque de unos 40px. */
+  .btn, .chip, .scope-button, .tag-chip, .attach-button, .post-action, .comment-action, .notice-read, .editor-tool, .view-toggle button, .feed-bar .feed-tabs button, .comment-sort select, .comment-sort-select { min-height: 40px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .editor-tool { min-width: 40px; }
+  .vote-button, .comment-actions .vote-button { width: 40px; height: 40px; }
+  .action-menu-trigger, .post-compact .action-menu-trigger { width: 40px; height: 40px; margin-block: -10px; }
+  .chat-back { min-width: 40px; min-height: 40px; line-height: 40px; }
+  /* El botón de contraer se ve igual, pero se toca en un área mayor. */
+  .collapse-btn { position: relative; z-index: 1; }
+  .collapse-btn::after { content: ""; position: absolute; inset: -8px -6px; }
+}
+@media (pointer: coarse) and (max-width: 359px) {
+  .header-actions .icon-btn { width: 34px; }
+  .view-toggle button { min-width: 28px; }
+}
