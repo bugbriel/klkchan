@@ -85,7 +85,7 @@ export default function AdminUsers() {
                   {u.suspended_at && <span className="role-badge role-suspended">Suspendido</span>}
                   {self && <span className="text-xs text-muted">(tú)</span>}
                 </div>
-                <p className="text-sm text-muted">{u.email} · {u.level} · {u.karma} karma · {u.post_count} pub. · {u.comment_count} com. · se unió {timeAgo(u.created_at)}</p>
+                <p className="text-sm text-muted">{u.email} · {u.level} · {plural(u.karma, "punto")} · {u.post_count} pub. · {u.comment_count} com. · se unió {timeAgo(u.created_at)}</p>
                 <p className="text-sm" data-testid="report-history">
                   <strong>Denuncias contra este usuario:</strong> {plural(u.reports_against_confirmed, "confirmada", "confirmadas")} · {plural(u.reports_against_dismissed, "descartada", "descartadas")} · {plural(u.reports_against_open, "abierta", "abiertas")}
                   {u.reports_filed_resolved > 0 && <> · <strong>Las que hizo este usuario:</strong> {u.reports_filed_dismissed} de {u.reports_filed_resolved} {u.reports_filed_dismissed === 1 ? "descartada" : "descartadas"}</>}

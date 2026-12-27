@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { plural } from "@/lib/plural";
 import { api, ApiError, type Community } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { type Campaign, type Company, type Metrics, statusLabel } from "@/lib/ads";
@@ -74,7 +75,7 @@ export default function AdsManager() {
         <label className="block">Nombre de empresa<input className="field" required minLength={2} maxLength={80} value={name} onChange={e => setName(e.target.value)} /></label>
         <button className="btn btn-red" disabled={busy}>Crear empresa</button>
       </form> : <>
-      <p className="sticker rounded-xl bg-sun p-4 font-bold">{company.name} · Saldo de prueba: {company.balance_credits} créditos. Empresa #{company.id}</p>
+      <p className="sticker rounded-xl bg-sun p-4 font-bold">{company.name} · Saldo de prueba: {plural(company.balance_credits, "crédito")}. Empresa #{company.id}</p>
       <p className="text-sm text-muted">Solicita una recarga de prueba a un administrador QA. No hay cobros reales.</p>
       <form onSubmit={save} className="sticker grid gap-4 rounded-2xl bg-white p-5 sm:grid-cols-2">
         <h2 className="text-xl font-bold sm:col-span-2">{editing ? `Editar campaña #${editing.id}` : "Nueva campaña"}</h2>
@@ -93,7 +94,7 @@ export default function AdsManager() {
       <h2 className="font-display text-2xl">Campañas guardadas</h2>
       {campaigns.length === 0 && <p>Aún no tienes campañas.</p>}
       {campaigns.map(c => <article key={c.id} className="sticker space-y-3 rounded-2xl bg-white p-5">
-        <h3 className="text-xl font-bold">{c.title}</h3><p>{statusLabel[c.status]} · Revisión {c.revision} · Consumo {c.spent_credits}/{c.budget_credits} créditos</p>
+        <h3 className="text-xl font-bold">{c.title}</h3><p>{statusLabel[c.status]} · Revisión {c.revision} · Consumo {c.spent_credits}/{plural(c.budget_credits, "crédito")}</p>
         {c.review_note && <p>Revisión: {c.review_note}</p>}
         <div className="flex flex-wrap gap-3">
           <button className="btn btn-white" disabled={busy} onClick={() => edit(c)}>Editar campaña #{c.id}</button>
