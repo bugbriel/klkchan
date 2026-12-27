@@ -55,7 +55,7 @@ test("menu reflects real account and coordinates with notifications", async ({ p
   const panel = page.locator("#profile-panel");
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(panel).toContainText("@advertiser_qa");
-  await expect(panel).toContainText(`${user.karma} karma`);
+  await expect(panel).toContainText(`${user.karma} ${user.karma === 1 ? "punto" : "puntos"}`);
   await expect(panel).toContainText(user.level);
   await expect(panel.locator("dl")).toContainText(String(user.post_count));
   await expect(panel.locator("dl")).toContainText(String(user.comment_count));

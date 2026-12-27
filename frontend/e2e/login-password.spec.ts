@@ -116,7 +116,7 @@ test("change password fields are independent and hide on submit", async ({ page 
   await expect(confirm).toHaveAttribute("type", "password");
   await expect(old).toHaveAttribute("autocomplete", "current-password");
   await expect(next).toHaveAttribute("autocomplete", "new-password");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("no coinciden");
   await expect(old).toHaveAttribute("type", "password"); await expect(next).toHaveAttribute("type", "password");
 });
@@ -129,7 +129,7 @@ test("reset password fields toggle independently and retain validation", async (
   await page.getByRole("button", { name: "Mostrar nueva contraseña" }).click();
   await expect(next).toHaveAttribute("type", "text"); await expect(confirm).toHaveAttribute("type", "password");
   await expect(confirm).toHaveAttribute("autocomplete", "new-password");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Guardar contraseña" }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("no coinciden");
   await expect(next).toHaveAttribute("type", "password");
 });

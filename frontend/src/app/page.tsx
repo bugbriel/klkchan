@@ -7,6 +7,7 @@ import ForYou from "@/components/ForYou";
 import { useAuth } from "@/lib/auth";
 import { useCommunitiesVersion } from "@/lib/communities";
 import Icon from "@/components/Icon";
+import { mediaUrl } from "@/lib/api";
 
 export default function Home() {
   const { user } = useAuth();
@@ -20,7 +21,9 @@ export default function Home() {
       <h1 className="mb-5 text-3xl font-bold tracking-tight">{t("Inicio")}</h1>
       {user && (
         <Link href="/submit" className="composer" aria-label={t("Crear publicación")}>
-          <span className="composer-avatar" aria-hidden="true">{user.username[0].toUpperCase()}</span>
+          <span className="composer-avatar overflow-hidden" aria-hidden="true">{user.avatar_url
+            ? <img src={mediaUrl(user.avatar_url) ?? ""} alt="" className="h-full w-full object-cover" />
+            : user.username[0].toUpperCase()}</span>
           <span className="composer-input">{t("Crear publicación")}</span>
           <Icon name="image" aria-hidden="true" /><Icon name="link" aria-hidden="true" />
         </Link>

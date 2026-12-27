@@ -185,7 +185,7 @@ def serve(db, user, community_id):
         .where(AdsTarget.community_id == community_id, AdsCompany.owner_id != user.id,
             AdsCompany.balance_credits > 0, AdsCampaign.status == "approved",
             AdsCampaign.starts_at <= timestamp, AdsCampaign.ends_at > timestamp,
-            AdsCampaign.spent_credits < AdsCampaign.budget_credits).order_by(AdsCampaign.id).limit(1))
+            AdsCampaign.spent_credits < AdsCampaign.budget_credits).order_by(func.random()).limit(1))
     if campaign_id is None:
         return None
     campaign, company = campaign_for(db, user, campaign_id, admin=True, lock=True)

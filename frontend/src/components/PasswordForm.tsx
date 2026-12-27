@@ -45,17 +45,22 @@ export default function PasswordForm({ mode }: { mode: "forgot" | "reset" | "cha
   return <form onSubmit={submit} className="sticker mx-auto max-w-md space-y-3 rounded-2xl bg-white p-6">
     <h1 className="font-display text-2xl">{t(mode === "forgot" ? "Recuperar acceso" : mode === "reset" ? "Restablecer contraseña" : "Cambiar contraseña")}</h1>
     {!done && <>
-      {mode === "forgot" ? <label className="block font-bold">{t("Correo")}<input className="field" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label> : <>
-        {mode === "change" && <div><label className="block font-bold" htmlFor="old-password">{t("Contraseña actual")}</label><PasswordInput id="old-password" description="contraseña actual" className="field" autoComplete="current-password" required value={old} onChange={e => setOld(e.target.value)} /></div>}
-        <div><label className="block font-bold" htmlFor="new-password">{t("Nueva contraseña")}</label><PasswordInput id="new-password" description="nueva contraseña" className="field" autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
-        <div><label className="block font-bold" htmlFor="confirm-password">{t("Confirmar contraseña")}</label><PasswordInput id="confirm-password" description="confirmar contraseña" className="field" autoComplete="new-password" required minLength={8} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
+      {mode === "forgot" ? <label className="block font-bold">{t("Correo")}<input className="field mt-1 font-normal" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label> : <>
+        {mode === "change" && <div><label className="block font-bold" htmlFor="old-password">{t("Contraseña actual")}</label><PasswordInput id="old-password" description="contraseña actual" className="field mt-1 font-normal" autoComplete="current-password" required value={old} onChange={e => setOld(e.target.value)} /></div>}
+        <div><label className="block font-bold" htmlFor="new-password">{t("Nueva contraseña")}</label><PasswordInput id="new-password" description="nueva contraseña" className="field mt-1 font-normal" autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
+        <div><label className="block font-bold" htmlFor="confirm-password">{t("Confirmar contraseña")}</label><PasswordInput id="confirm-password" description="confirmar contraseña" className="field mt-1 font-normal" autoComplete="new-password" required minLength={8} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
       </>}
       {mode === "reset" && !token && <p role="alert">{t("El enlace no contiene un token. Solicita otro enlace de recuperación.")}</p>}
-      <button className="btn btn-red w-full" disabled={busy || (mode === "reset" && !token)}>{t(busy ? "Enviando…" : "Continuar")}</button>
+      <button className="btn btn-red w-full" disabled={busy || (mode === "reset" && !token)}>{t(busy ? "Enviando…" : mode === "forgot" ? "Enviar enlace" : "Guardar contraseña")}</button>
     </>}
     {error && <p role="alert" className="text-red">{t(error)}</p>}
     {message && <p role="status">{t(message)}</p>}
-    <Link href="/login" className="block underline">{t("Volver al login")}</Link>
-    <Link href="/forgot-password" className="block underline">{t("Solicitar un enlace de recuperación")}</Link>
+    <div className="flex flex-wrap justify-between gap-x-4 text-sm font-bold">
+      {mode === "change" && !done
+        ? <>{user && <Link href={`/u/${user.username}`} className="py-1.5 underline">{t("Volver a mi perfil")}</Link>}
+            <Link href="/forgot-password" className="py-1.5 underline">{t("Olvidé mi contraseña")}</Link></>
+        : <Link href="/login" className="py-1.5 underline">{t("Volver a Entrar")}</Link>}
+      {mode === "reset" && !done && <Link href="/forgot-password" className="py-1.5 underline">{t("Pedir otro enlace")}</Link>}
+    </div>
   </form>;
 }

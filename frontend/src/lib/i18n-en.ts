@@ -162,6 +162,27 @@ export const EN: Record<string, string> = {
 
   "punto": "point", "Publicación": "Post", "Medalla": "Medal", "Insignia": "Badge", "Miembro": "Member", "Más opciones": "More options", "Opciones de la publicación": "Post options", "Opciones del comentario": "Comment options",
 
+  "Enviar enlace": "Send link",
+  "Guardar contraseña": "Save password",
+  "Volver a mi perfil": "Back to my profile",
+  "Volver a Entrar": "Back to log in",
+  "Pedir otro enlace": "Request a new link",
+  "La recuperación por correo todavía no está disponible.": "Email recovery isn't available yet.",
+  "Mis medallas": "My medals",
+  "Anuncia tu negocio en las comunidades de KLKCHAN": "Advertise your business in KLKCHAN communities",
+  "Tu negocio también tiene algo que contar. Acércate a las comunidades que comparten tus intereses.": "Your business has a story too. Reach the communities that share your interests.",
+  "Tu comunidad. Tu próximo cliente.": "Your community. Your next customer.",
+  "Accede a KLKCHAN Ads con tu cuenta de siempre.": "Use your usual account to access KLKCHAN Ads.",
+  "Comprobando tu sesión…": "Checking your session…",
+  "Continuar como @{name}": "Continue as @{name}",
+  "Tu sesión está lista. La creación de campañas todavía no está disponible. No se ha publicado ningún anuncio ni realizado ningún cobro.": "You're signed in. Creating campaigns isn't available yet. No ad was published and nothing was charged.",
+  "Iniciar sesión": "Log in",
+  "Así podría verse tu anuncio · ejemplo": "How your ad could look · example",
+  "Piloto exclusivo QA. Campañas con revisión y créditos de prueba; sin pagos reales.": "QA-only pilot. Reviewed campaigns and test credits; no real payments.",
+  "Conoce la vista previa de Ads. La publicación de campañas y los pagos aún no están disponibles.": "Preview of Ads. Publishing campaigns and payments aren't available yet.",
+  "Una pausa con sabor a lo nuestro.": "A break that tastes like home.",
+  "Ilustración de una taza de café junto a granos sobre una mesa amarilla": "Illustration of a cup of coffee and beans on a yellow table",
+
   // Mensajes del servidor
   "Usuario o correo ya registrado": "Username or email already registered", "Credenciales incorrectas": "Wrong username or password",
   "Contraseña actual incorrecta": "Current password is wrong", "Enlace inválido o expirado": "Invalid or expired link", "Tu cuenta está suspendida": "Your account is suspended",

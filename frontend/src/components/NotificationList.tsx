@@ -17,7 +17,7 @@ export function NotificationList({ items, close }: { items: Notification[]; clos
     <button className="w-full text-left" onClick={() => void open(n)} disabled={busy}>
       <span className="block font-bold">{!n.read && <span className="notice-dot"><span className="sr-only">{t("No leída: ")}</span></span>}{t(n.kind === "reply" ? "Respondieron tu comentario" : n.kind === "mention" ? "Te mencionaron" : "Comentaron tu publicación")}</span>
       {n.post_title && <span className="block truncate text-sm">{t("en «{title}»", { title: n.post_title })}</span>}
-      {n.excerpt && <span className="line-clamp-2 text-sm text-muted">{n.excerpt === "[imagen]" || n.excerpt === "[eliminado]" ? t(n.excerpt) : n.excerpt}</span>}
+      {n.excerpt && <span className="line-clamp-2 break-words text-sm text-muted">{n.excerpt === "[imagen]" || n.excerpt === "[eliminado]" ? t(n.excerpt) : n.excerpt}</span>}
       <span className="block text-xs text-muted">{timeAgo(n.created_at, lang)}</span>
     </button>
     {!n.read && <button className="notice-read" disabled={busy} onClick={() => void read(n.id)}>{t("Marcar como leída")}</button>}

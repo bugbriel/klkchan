@@ -1,4 +1,4 @@
-﻿from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse, parse_qs
 
 import pytest
@@ -228,3 +228,13 @@ def test_sensitive_routes_rate_limited(client, monkeypatch):
     for _ in range(5):
         assert client.post(AUTH + '/forgot-password', json={'email': 'absent@example.com'}).status_code == 202
     assert client.post(AUTH + '/forgot-password', json={'email': 'absent@example.com'}).status_code == 429
+
+
+def test_recovery_without_mail_server_in_production_does_not_promise_an_email(client, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "smtp_host", "localhost")
+    reply = client.post(AUTH + "/forgot-password", json={"email": "cualquiera@example.com"})
+    assert reply.status_code == 202
+    assert "todavía no está disponible" in reply.json()["message"]

@@ -35,7 +35,7 @@ test("long username and earned badge navigate to the actual profile sections", a
   await expect(panel).toContainText(`@${username}`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath("long-user.png") });
-  await panel.getByRole("link", { name: "Mis insignias" }).click();
+  await panel.getByRole("link", { name: "Mis medallas" }).click();
   await expect(page).toHaveURL(new RegExp(`/u/${username}#insignias$`));
   await expect(page.locator("#insignias")).toContainText("Fundador");
   await trigger.click();

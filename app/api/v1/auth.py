@@ -112,8 +112,14 @@ def change_password(data: ChangePassword, response: Response, user: User = Depen
 PUBLIC_RECOVERY = {"message": "Si la cuenta existe, recibirás un enlace para restablecer la contraseña."}
 
 
+NO_MAIL = {"message": "La recuperación por correo todavía no está disponible."}
+
+
 @router.post("/forgot-password", status_code=202, dependencies=[Depends(by_ip("forgot-password", 5, 60))])
 def forgot_password(data: ForgotPassword, db: Session = Depends(get_db)):
+    # En producción sin servidor de correo el enlace nunca llegaría: se dice claro.
+    if settings.app_env == "production" and settings.smtp_host == "localhost":
+        return NO_MAIL
     user = db.scalar(select(User).where(func.lower(User.email) == str(data.email).lower()))
     if user:
         raw = "reset_" + secrets.token_urlsafe(48)

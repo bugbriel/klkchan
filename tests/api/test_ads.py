@@ -1,4 +1,4 @@
-﻿"""QA ads API, ownership and file-backed DB concurrency (no shared connection)."""
+"""QA ads API, ownership and file-backed DB concurrency (no shared connection)."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -316,3 +316,14 @@ def test_openapi_contracts(qa):
     assert operation['security']
     assert {'401', '403', '404', '409', '422', '429'} <= set(operation['responses'])
     assert schema['components']['schemas']['CampaignInput']['additionalProperties'] is False
+
+
+def test_serving_rotates_between_approved_campaigns(qa):
+    _, _, factory, _, _, _ = qa
+    first, second = campaign(qa), campaign(qa)
+    seen = set()
+    for _ in range(30):
+        delivery = serve(qa)
+        with factory() as db:
+            seen.add(db.get(AdsDelivery, delivery).campaign_id)
+    assert seen == {first['id'], second['id']}
