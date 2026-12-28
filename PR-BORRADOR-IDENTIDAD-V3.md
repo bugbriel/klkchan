@@ -1,0 +1,11 @@
+# Identidad dominicana: mensajes, recuperación y pruebas de interfaz
+
+La interfaz podía mostrar detalles técnicos de errores, confundir fallos de carga con páginas inexistentes y perder contexto durante el retorno a una publicación. Este cambio integra mensajes localizados y seguros, recuperación de conexión, estados vacíos y de carga, navegación 404 y retorno de autenticación, preservando los menús y ajustes responsive de la base actual.
+
+La prueba de comentarios registra el texto editado, el payload, la respuesta y el contenido tras recargar. Se comprueba también el boundary ante un error de render con datos privados. `QA-RECONCILIACION-V3.md` contiene la matriz y las limitaciones de la evidencia.
+
+Validación posterior a la corrección del editor: backend SQLite QA 221/221, unitarias 43/43 y TypeScript según checkpoint; CI 101/101 (`frontend/qa-artifacts/v3-editorfix-ci-1.log`); compilación de producción para QA local aprobada (`frontend/qa-artifacts/v3-session-production-build-attempt2.log`); estabilidad del menú y edición por teclado y `fill` 24/24 dirigidas. La matriz multinavegador ampliada y la reconciliación integral siguen pendientes. PostgreSQL no se ejecutó.
+
+Dos pasadas consecutivas de la suite CI completa por navegador, con base temporal independiente: en cada pasada Chromium 101/101, Firefox 98/101, WebKit 93/101 y Pixel 5 100/101 (392/404). Hay fallos de foco, un evento de pegado sintético, timeouts responsive y otros escenarios de autenticación y perfil; la prueba móvil fallida exige una barra lateral de escritorio. Las causas no están completamente determinadas. Los dos métodos de edición mantuvieron texto exacto en editor, PATCH, respuesta y recarga en los cuatro perfiles y ambas pasadas; esto no demuestra la causa de la concatenación histórica. Resultados y trazas detallados en `QA-RECONCILIACION-V3.md` y `frontend/qa-artifacts/`.
+
+**No listo para revisión final ni fusión:** quedan 14 casos originales sin demostrar íntegramente y la concatenación intermitente al editar comentarios no tiene causa demostrada. El modo administrativo de solo lectura no ofrece el callback de reintento del estado de mantenimiento histórico. Ninguna de las dos matrices completas pasó. Este archivo prepara la descripción; no crea ni publica un pull request.

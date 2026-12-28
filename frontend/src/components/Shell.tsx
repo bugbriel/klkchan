@@ -14,6 +14,7 @@ import PolicyLinks from "./PolicyLinks";
 import { usePrefs } from "@/lib/prefs";
 import ProfileMenu from "./ProfileMenu";
 import SiteBanner from "./SiteBanner";
+import OfflineBanner from "./OfflineBanner";
 import { useEffect, useState } from "react";
 
 export function Logo() {
@@ -42,7 +43,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const { theme, toggleTheme } = usePrefs();
   const communitySlug = /^\/c\/([^/]+)/.exec(path)?.[1];
   const [panel, setPanel] = useState<"profile" | "notifications" | null>(null);
+  const [postCreated, setPostCreated] = useState(false);
   useEffect(() => { setPanel(null); }, [path, user?.id]);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const created = () => { setPostCreated(true); if (timer) clearTimeout(timer); timer = setTimeout(() => setPostCreated(false), 6000); };
+    window.addEventListener("klk:post-created", created);
+    return () => { window.removeEventListener("klk:post-created", created); if (timer) clearTimeout(timer); };
+  }, []);
 
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -97,7 +105,10 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <PolicyLinks path={path} />
           </div>
         </nav>
-        <main id="main-content" className="min-w-0"><SiteBanner />{children}</main>
+        <main id="main-content" className="min-w-0"><OfflineBanner /><SiteBanner />
+          {postCreated && <div role="status" className="site-banner"><p>{t("Tu publicación se creó correctamente.")}</p><button type="button" className="btn btn-white mt-2" onClick={() => setPostCreated(false)}>{t("Cerrar")}</button></div>}
+          {children}
+        </main>
         <aside className={wide ? "hidden" : "desktop-trends"}>
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] space-y-4 overflow-y-auto"><div id="aside-slot" className="empty:hidden" />{communitySlug && <CommunityAbout slug={communitySlug} />}<Trends /></div>
         </aside>

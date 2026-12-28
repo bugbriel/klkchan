@@ -22,6 +22,8 @@ export function pickLang(choice?: string | null, accept?: string | null): Lang {
 
 // Mensajes del servidor con una parte variable.
 const PATTERNS: [RegExp, string][] = [
+  [/^Demasiadas solicitudes\. Intenta de nuevo en (\d+) s\.$/, "Too many requests. Try again in $1 s."],
+  [/^Tu cuenta está suspendida: ([\s\S]*)$/, "Your account is suspended: $1"],
   [/^Solo se pueden fijar (\d+) publicaciones por comunidad\. Desfija otra primero\.$/, "You can only pin $1 posts per community. Unpin another one first."],
   [/^La imagen pesa (\S+) MB y el máximo es 4 MB\. Un GIF no se puede reducir aquí\.$/, "The image is $1 MB and the limit is 4 MB. A GIF can't be shrunk here."],
   [/^La imagen pesa (\S+) MB y el máximo es 4 MB\. No pudimos reducirla\.$/, "The image is $1 MB and the limit is 4 MB. We couldn't shrink it."],
@@ -36,4 +38,9 @@ export function translate(lang: Lang, text: string, vars?: Record<string, string
     out = pattern ? out.replace(pattern[0], pattern[1]) : EN[out] ?? out;
   }
   return vars ? out.replace(/\{(\w+)\}/g, (whole, key) => String(vars[key] ?? whole)) : out;
+}
+
+/** Formatea un contador en el idioma activo. */
+export function translateCount(lang: Lang, n: number, one: string, many: string): string {
+  return `${n} ${translate(lang, n === 1 ? one : many)}`;
 }

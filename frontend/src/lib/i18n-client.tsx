@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { setErrorTranslator } from "./api";
-import { LANG_KEY, pickLang, TITLES, translate, type Lang } from "./i18n";
+import { LANG_KEY, pickLang, TITLES, translate, translateCount, type Lang } from "./i18n";
 
 const Ctx = createContext<{ lang: Lang; setLang: (lang: Lang) => void }>({ lang: "es", setLang: () => {} });
 
@@ -52,6 +52,6 @@ export function useI18n() {
     setLang,
     t: (text: string, vars?: Record<string, string | number>) => translate(lang, text, vars),
     /** «1 comentario», «2 comentarios». */
-    tn: (n: number, one: string, many: string) => `${n} ${translate(lang, n === 1 ? one : many)}`,
+    tn: (n: number, one: string, many: string) => translateCount(lang, n, one, many),
   }), [lang, setLang]);
 }

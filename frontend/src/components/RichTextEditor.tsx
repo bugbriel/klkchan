@@ -118,7 +118,7 @@ export default function TextEditor({ label, value, onChange, hideLabel = false, 
             onClick={() => editor && tool.run(editor.chain().focus(), editor).run()}>{tool.face}</button>
         ))}
       </div>
-      <div className="field editor-box">
+      <div className="field editor-box" style={{ minHeight: `calc(${rows * 1.5}em + 1.2rem + 2px)` }}>
         {placeholder && (state?.empty ?? !value) && <span className="editor-placeholder" aria-hidden="true">{placeholder}</span>}
         <EditorContent editor={editor} />
       </div>

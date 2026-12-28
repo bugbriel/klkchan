@@ -16,7 +16,7 @@ export default function Register() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [loginHref, setLoginHref] = useState("/login");
-  useEffect(() => { if (authDestination("/") === "/ads") setLoginHref("/login?next=/ads"); }, []);
+  useEffect(() => { const next = authDestination(""); if (next) setLoginHref(`/login?next=${next}`); }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);

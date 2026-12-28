@@ -7,6 +7,7 @@ async function signIn(page: Page, username: string) {
   await page.getByLabel("Usuario o correo").fill(username);
   await page.getByLabel("Contraseña", { exact: true }).fill(syntheticPassword);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL("http://localhost:3100/");
   await expect(page.getByRole("button", { name: `Menú de perfil de ${username}` })).toBeVisible();
 }
 async function createFounder(request: APIRequestContext) {

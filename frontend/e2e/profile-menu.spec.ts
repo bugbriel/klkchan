@@ -22,8 +22,9 @@ test("account avatar uses the image from the real profile and falls back on fail
   const token = (await signed.json()).access_token as string;
   const headers = { Authorization: `Bearer ${token}` };
   try {
-    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpiIQAAAABJRU5ErkJggg==", "base64");
-    const uploaded = await request.post(`${origin}/uploads`, { headers, multipart: { file: { name: "foto.png", mimeType: "image/png", buffer: png } } });
+    const gif = Buffer.from("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==", "base64");
+    const uploaded = await request.post(`${origin}/uploads`, { headers, multipart: { file: { name: "avatar.gif", mimeType: "image/gif", buffer: gif } } });
+    expect(uploaded.status()).toBe(201);
     const { url } = await uploaded.json() as { url: string };
     expect((await request.patch(`${origin}/users/me`, { headers, data: { avatar_url: url } })).status()).toBe(200);
     await page.addInitScript(value => localStorage.setItem("klk_token", value), token);
@@ -33,7 +34,7 @@ test("account avatar uses the image from the real profile and falls back on fail
     await expect.poll(() => trigger.locator("img").evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
     await trigger.click();
     await expect(page.locator("#profile-panel img")).toHaveCount(1);
-    await page.route("**/media/**", route => route.abort());
+    await page.route(`**${url}`, route => route.abort());
     await page.reload();
     await expect(trigger).toContainText("V");
     await expect(trigger.locator("img")).toHaveCount(0);
