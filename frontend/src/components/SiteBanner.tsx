@@ -14,7 +14,8 @@ export default function SiteBanner() {
     const load = () => { api<Site>("/site").then(setSite).catch(() => {}); };
     load();
     window.addEventListener("klk:site-changed", load); // Ajustes avisa al guardar
-    return () => window.removeEventListener("klk:site-changed", load);
+    window.addEventListener("klk:retry-network", load);
+    return () => { window.removeEventListener("klk:site-changed", load); window.removeEventListener("klk:retry-network", load); };
   }, [path]);
   if (!site) return null;
   const notes = [

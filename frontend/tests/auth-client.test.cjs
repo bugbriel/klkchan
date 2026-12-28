@@ -99,3 +99,47 @@ test('a late refresh cannot overwrite a newer session', async()=>{
   await renewal;
   assert.equal(api.getToken(),'new-account');
 });
+
+test('untrusted server details never reach the user and status and retry metadata survive', async()=>{
+  for (const status of [400,401,403,404,409,422,429,500,502,503]) {
+    const api=setup(async()=>({ ...response(status,{detail:'Traceback SQL password=secret /private/file'}), headers:{get:name=>name==='Retry-After'?'30':null} }));
+    await assert.rejects(api.api('/auth/token'), error=>{
+      assert.equal(error.status,status);
+      assert.equal(error.retryAfter,'30');
+      assert.doesNotMatch(error.message,/Traceback|SQL|secret|private/);
+      return true;
+    });
+  }
+});
+
+test('known validation details are translated; unknown or malformed details use safe fallback',async()=>{
+  for (const [detail, expected] of [
+    ['Credenciales incorrectas','EN:Credenciales incorrectas'],
+    [[{msg:'Value error, Escribe algo o adjunta una imagen'}],'EN:Escribe algo o adjunta una imagen'],
+    [[{msg:'Value error, Escribe algo o adjunta una imagen'},{msg:'La URL es demasiado larga'}],'EN:Escribe algo o adjunta una imagen. EN:La URL es demasiado larga'],
+    [[{msg:'La URL es demasiado larga'},{msg:'secret /private'}],'EN:La URL es demasiado larga. EN:Revisa los datos e inténtalo de nuevo.'],
+    [[{msg:'secret'}],'EN:Revisa los datos e inténtalo de nuevo.'],
+    [[null],'EN:Revisa los datos e inténtalo de nuevo.'],
+    [{password:'secret'},'EN:Revisa los datos e inténtalo de nuevo.'],
+  ]) {
+    const api=setup(async()=>response(422,{detail}));
+    api.setErrorTranslator(message=>'EN:'+message);
+    await assert.rejects(api.api('/auth/token'),{message:expected,status:422});
+  }
+});
+
+test('suspension reasons cannot inject private details and are localized', async()=>{
+  const api=setup(async()=>response(403,{detail:'Tu cuenta está suspendida: secret /private'}));
+  api.setErrorTranslator(message=>'EN:'+message);
+  await assert.rejects(api.api('/auth/token'),{message:'EN:Tu cuenta está suspendida',status:403});
+});
+
+test('network failures have safe localized messages and cancellation is preserved',async()=>{
+  const api=setup(async()=>{throw new TypeError('secret network diagnostic')});
+  api.setErrorTranslator(message=>'EN:'+message);
+  await assert.rejects(api.api('/auth/token'),{status:0,message:'EN:No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.'});
+  const cancelled=setup(async()=>{throw new DOMException('cancelled','AbortError')});
+  await assert.rejects(cancelled.api('/auth/token'),{name:'AbortError'});
+  const timedOut=setup(async()=>{throw new DOMException('private timeout details','TimeoutError')});
+  await assert.rejects(timedOut.api('/auth/token'),{status:0,message:'La conexión tardó demasiado. Inténtalo de nuevo.'});
+});

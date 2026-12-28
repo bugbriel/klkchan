@@ -94,8 +94,8 @@ function NotificationsState({ children }: { children: React.ReactNode }) {
     let stopped = false;
     const schedule = () => { const delay = Math.max(Math.min(INTERVAL * 2 ** failures.current, 300000), retryAt.current - Date.now()); timer = setTimeout(async () => { if (!document.hidden) await refresh(); if (!stopped) schedule(); }, delay); };
     const focus = () => { if (!document.hidden) void refresh(); };
-    window.addEventListener("focus", focus); document.addEventListener("visibilitychange", focus); schedule();
-    return () => { stopped = true; alive.current = false; cancelReads(); controllers.current.forEach(c => c.abort()); clearTimeout(timer); window.removeEventListener("focus", focus); document.removeEventListener("visibilitychange", focus); };
+    window.addEventListener("focus", focus); window.addEventListener("klk:retry-network", focus); document.addEventListener("visibilitychange", focus); schedule();
+    return () => { stopped = true; alive.current = false; cancelReads(); controllers.current.forEach(c => c.abort()); clearTimeout(timer); window.removeEventListener("focus", focus); window.removeEventListener("klk:retry-network", focus); document.removeEventListener("visibilitychange", focus); };
   }, [user?.id, refresh]);
 
   const ensure = (unread: boolean) => {

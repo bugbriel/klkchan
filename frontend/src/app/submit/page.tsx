@@ -65,6 +65,7 @@ function Form() {
           is_spoiler: spoiler,
         },
       });
+      window.dispatchEvent(new Event("klk:post-created"));
       router.push(`/post/${post.id}`);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Error al publicar");

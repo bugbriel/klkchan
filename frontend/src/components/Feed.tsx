@@ -26,6 +26,11 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
   const [retry, setRetry] = useState(0);
   const generation = useRef(0);
   const pageController = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const retryNetwork = () => setRetry(n => n + 1);
+    window.addEventListener("klk:retry-network", retryNetwork);
+    return () => window.removeEventListener("klk:retry-network", retryNetwork);
+  }, []);
   const url = useCallback((offset: number) => `${path}${path.includes("?") ? "&" : "?"}${search ? "" : `sort=${sort}&`}limit=${PAGE}&offset=${offset}`, [path, sort, search]);
   useEffect(() => {
     if (!ready) return;
@@ -71,7 +76,7 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  return <div>
+  return <div id="feed-start">
     <div className="feed-bar">
       {!search ? <div className="feed-tabs" role="group" aria-label={t("Orden de publicaciones")}>
         {SORTS.map(s => <button key={s.id} aria-pressed={sort === s.id} onClick={() => setSort(s.id)}><Icon name={s.icon} width={16} height={16} />{t(s.label)}</button>)}
@@ -88,5 +93,6 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
     <div className="feed-list">{posts?.map(p => <PostCard key={p.id} post={p} onPinned={() => setRetry(n => n + 1)} />)}</div>
     {pageError && <p role="alert" className="mt-4 text-red">{t("No pudimos cargar más publicaciones. Inténtalo de nuevo.")}</p>}
     {more && <button onClick={loadMore} disabled={loadingMore} className="btn btn-white mx-auto mt-5 block">{t(loadingMore ? "Cargando…" : pageError ? "Reintentar más publicaciones" : "Ver más")}</button>}
+    {posts && posts.length > 0 && !more && !loadingMore && !pageError && <div className="feed-state"><p>{t("Ya llegaste al final.")}</p><a href="#feed-start" className="btn btn-white mt-3">{t("Volver arriba")}</a></div>}
   </div>;
 }

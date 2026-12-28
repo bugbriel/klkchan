@@ -12,7 +12,21 @@ function load(file, modules = {}) {
   return sandbox.exports;
 }
 const dictionary = load('src/lib/i18n-en.ts');
-const { pickLang, translate, LANG_SCRIPT } = load('src/lib/i18n.ts', { './i18n-en': dictionary });
+const { pickLang, translate, translateCount, LANG_SCRIPT } = load('src/lib/i18n.ts', { './i18n-en': dictionary });
+
+test('counts use singular only for one in both languages', () => {
+  for (const [n, es, en] of [[0, 'puntos', 'points'], [1, 'punto', 'point'], [2, 'puntos', 'points'], [10, 'puntos', 'points']]) {
+    assert.equal(translateCount('es', n, 'punto', 'puntos'), `${n} ${es}`);
+    assert.equal(translateCount('en', n, 'punto', 'puntos'), `${n} ${en}`);
+  }
+});
+
+test('English translations preserve interpolation placeholders', () => {
+  const placeholders = text => (text.match(/\{\w+\}/g) || []).sort().join(',');
+  for (const [spanish, english] of Object.entries(dictionary.EN)) {
+    assert.equal(placeholders(english), placeholders(spanish), spanish);
+  }
+});
 
 test('the chosen language wins, then the browser, and Spanish without clues', () => {
   assert.equal(pickLang('es', 'en-US'), 'es');

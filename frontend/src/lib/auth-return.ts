@@ -1,4 +1,5 @@
-// Only the explicitly supported destination is accepted, never an external URL.
+// Solo destinos internos explícitos; nunca aceptar URLs externas ni rutas arbitrarias.
 export function authDestination(fallback: string): string {
-  return new URLSearchParams(window.location.search).get("next") === "/ads" ? "/ads" : fallback;
+  const next = new URLSearchParams(window.location.search).get("next");
+  return next === "/ads" || (next !== null && /^\/post\/[1-9][0-9]*$/.test(next)) ? next! : fallback;
 }

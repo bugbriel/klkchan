@@ -37,7 +37,7 @@ export function CommentForm({
   }
 
   if (!user) {
-    return <p className="text-sm font-bold"><Link href="/login" className="text-red underline">{t("Inicia sesión")}</Link> {t("para comentar.")}</p>;
+    return <p className="text-sm font-bold"><Link href={`/login?next=${encodeURIComponent(`/post/${postId}`)}`} className="text-red underline">{t("Inicia sesión")}</Link> {t("para comentar.")}</p>;
   }
 
   async function submit(e: React.FormEvent) {
@@ -50,7 +50,7 @@ export function CommentForm({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2" onPasteCapture={e => {
+    <form id={parentId ? undefined : `comment-form-${postId}`} onSubmit={submit} className="space-y-2" onPasteCapture={e => {
       const file = pastedImage(e);
       if (!file) return;
       e.preventDefault(); e.stopPropagation();
@@ -88,7 +88,7 @@ function countReplies(c: Comment): number {
   return c.replies.reduce((n, r) => n + (r.deleted ? 0 : 1) + countReplies(r), 0);
 }
 
-function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId: number; allowAnon: boolean; depth: number; reload: () => void; op?: string }) {
+function Node({ c, postId, allowAnon, depth, reload, op, readOnly }: { c: Comment; postId: number; allowAnon: boolean; depth: number; reload: () => void; op?: string; readOnly?: boolean }) {
   const { user } = useAuth();
   const { t, tn, lang } = useI18n();
   const [collapsed, setCollapsed] = useState(false);
@@ -137,7 +137,7 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
             {collapsed && <span>· {countReplies(c) > 0 ? tn(countReplies(c), "respuesta oculta", "respuestas ocultas") : t("contraído")}</span>}
             </div>
             {!deleted && !collapsed && <ActionMenu label={t("Opciones del comentario")} actions={[
-              user && c.is_mine && !editing && { label: t("Editar"), icon: "pencil", run: () => setEditing(true) },
+              user && c.is_mine && !editing && !readOnly && { label: t("Editar"), icon: "pencil", run: () => setEditing(true) },
               user && !c.is_mine && !reported && { label: t("Denunciar"), icon: "flag", run: report },
               user && c.can_delete && { label: t(c.is_mine ? "Eliminar" : "Quitar"), icon: "trash", run: remove, danger: true },
             ]} />}
@@ -157,19 +157,19 @@ function Node({ c, postId, allowAnon, depth, reload, op }: { c: Comment; postId:
           {!deleted && (
             <div className="comment-actions">
               <VoteButtons horizontal kind="comments" id={c.id} score={c.score} myVote={c.my_vote} />
-              <button onClick={() => setReplying(!replying)} className="comment-action"><Icon name="reply" width={16} height={16} />{t("Responder")}</button>
+              {!readOnly && <button onClick={() => setReplying(!replying)} className="comment-action"><Icon name="reply" width={16} height={16} />{t("Responder")}</button>}
               {reported && <span className="comment-action"><Icon name="check" width={16} height={16} />{t("Denunciado")}</span>}
               {error && <span role="alert" className="font-bold text-red">{error}</span>}
             </div>
           )}
-          {replying && (
+          {replying && !readOnly && (
             <div className="mt-2">
               <CommentForm postId={postId} parentId={c.id} allowAnon={allowAnon} autoFocus onDone={() => { setReplying(false); reload(); }} />
             </div>
           )}
           {c.replies.length > 0 && (
             <ul className={`mt-3 space-y-3 ${depth < 5 ? "" : "comment-deep"}`}>
-              {c.replies.map((r) => <Node key={r.id} c={r} postId={postId} allowAnon={allowAnon} depth={depth + 1} reload={reload} op={op} />)}
+                {c.replies.map((r) => <Node key={r.id} c={r} postId={postId} allowAnon={allowAnon} depth={depth + 1} reload={reload} op={op} readOnly={readOnly} />)}
             </ul>
           )}
           </>)}
@@ -190,11 +190,34 @@ function sortTree(list: Comment[], mode: CSort): Comment[] {
   return [...list].sort(cmp).map((c) => ({ ...c, replies: sortTree(c.replies, mode) }));
 }
 
-export default function Comments({ comments, postId, allowAnon, reload, op }: { comments: Comment[]; postId: number; allowAnon: boolean; reload: () => void; op?: string }) {
+export default function Comments({ comments, postId, allowAnon, reload, op, readOnly }: { comments: Comment[]; postId: number; allowAnon: boolean; reload: () => void; op?: string; readOnly?: boolean }) {
   const { t } = useI18n();
+  const { user } = useAuth();
   const [mode, setMode] = useState<CSort>("best");
   const sorted = useMemo(() => sortTree(comments, mode), [comments, mode]);
-  if (comments.length === 0) return <p className="font-bold text-muted">{t("Nadie ha comentado todavía. ¡Rompe el hielo!")}</p>;
+  const focusComposer = () => {
+    const focus = () => {
+      const form = document.getElementById(`comment-form-${postId}`);
+      const editor = form?.querySelector<HTMLElement>('[role="textbox"]');
+      if (!editor) return false;
+      editor.focus();
+      if (document.activeElement !== editor) return false;
+      editor.scrollIntoView({ block: "center" });
+      return true;
+    };
+    // Esperar a que termine el clic evita que el navegador devuelva el foco al enlace.
+    requestAnimationFrame(() => {
+      if (focus()) return;
+      const observer = new MutationObserver(() => { if (focus()) observer.disconnect(); });
+      observer.observe(document.querySelector("main") ?? document.body, { childList: true, subtree: true, attributes: true });
+      window.setTimeout(() => observer.disconnect(), 10000);
+    });
+  };
+  if (comments.length === 0) return <div><p className="font-bold text-muted">{t("Nadie ha comentado todavía. ¡Rompe el hielo!")}</p>
+    {!readOnly && (user
+      ? <a href={`#comment-form-${postId}`} className="btn btn-white mt-3" onClick={event => { event.preventDefault(); focusComposer(); }}>{t("Escribir un comentario")}</a>
+      : <Link href={`/login?next=${encodeURIComponent(`/post/${postId}`)}`} className="btn btn-white mt-3">{t("Escribir un comentario")}</Link>)}
+  </div>;
   return (
     <div>
       <label className="comment-sort">{t("Ordenar por")}
@@ -203,7 +226,7 @@ export default function Comments({ comments, postId, allowAnon, reload, op }: { 
         </select>
       </label>
       <ul className="space-y-4">
-        {sorted.map((c) => <Node key={c.id} c={c} postId={postId} allowAnon={allowAnon} depth={0} reload={reload} op={op} />)}
+        {sorted.map((c) => <Node key={c.id} c={c} postId={postId} allowAnon={allowAnon} depth={0} reload={reload} op={op} readOnly={readOnly} />)}
       </ul>
     </div>
   );

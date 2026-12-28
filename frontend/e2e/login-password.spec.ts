@@ -134,7 +134,7 @@ test("reset password fields toggle independently and retain validation", async (
   await expect(next).toHaveAttribute("type", "password");
 });
 
-test("password control fits five viewports", async ({ page }) => {
+test("password control fits five viewports", async ({ page }, testInfo) => {
   await page.goto("/login");
   await page.getByLabel("Usuario o correo").fill("usuario_prueba");
   const input = page.getByLabel("Contraseña", { exact: true });
@@ -147,6 +147,6 @@ test("password control fits five viewports", async ({ page }) => {
     expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(inputBox.x + inputBox.width + 1);
     expect(await input.evaluate(el => parseFloat(getComputedStyle(el).paddingRight))).toBeGreaterThanOrEqual(buttonBox.width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-    await page.screenshot({ path: `qa-artifacts/password-after-${width}.png`, fullPage: true });
+    await page.screenshot({ path: testInfo.outputPath(`password-after-${width}.png`), fullPage: true });
   }
 });

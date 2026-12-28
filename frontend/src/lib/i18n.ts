@@ -37,3 +37,8 @@ export function translate(lang: Lang, text: string, vars?: Record<string, string
   }
   return vars ? out.replace(/\{(\w+)\}/g, (whole, key) => String(vars[key] ?? whole)) : out;
 }
+
+/** Formatea un contador en el idioma activo. */
+export function translateCount(lang: Lang, n: number, one: string, many: string): string {
+  return `${n} ${translate(lang, n === 1 ? one : many)}`;
+}
