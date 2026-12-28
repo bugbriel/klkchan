@@ -1,2 +1,4 @@
-﻿import PasswordForm from '@/components/PasswordForm';
-export default function Page() { return <PasswordForm mode="change" />; }
+import { redirect } from "next/navigation";
+
+// Enlace antiguo: el formulario vive en Ajustes.
+export default function Page() { redirect("/settings/account"); }

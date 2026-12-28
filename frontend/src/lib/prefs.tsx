@@ -1,35 +1,66 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from "react";
 
 export type Theme = "light" | "dark";
+export type ThemeChoice = Theme | "auto";
 export type ViewMode = "card" | "compact";
 
-type Prefs = { theme: Theme; toggleTheme: () => void; view: ViewMode; setView: (v: ViewMode) => void };
-const Ctx = createContext<Prefs>({ theme: "light", toggleTheme: () => {}, view: "card", setView: () => {} });
+const THEME_KEY = "klk_theme", VIEW_KEY = "klk_view";
+const DARK = "(prefers-color-scheme: dark)";
+
+/** `theme` es el que se ve; `choice`, lo elegido. Los cambios devuelven false si el navegador no los guardó. */
+type Prefs = {
+  theme: Theme; choice: ThemeChoice; setTheme: (choice: ThemeChoice) => boolean; toggleTheme: () => void;
+  view: ViewMode; setView: (v: ViewMode) => boolean;
+};
+const Ctx = createContext<Prefs>({ theme: "light", choice: "auto", setTheme: () => false, toggleTheme: () => {}, view: "card", setView: () => false });
+
+function read(key: string) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function write(key: string, value: string | null) {
+  try {
+    if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+    return true;
+  } catch { return false; }
+}
+// Automático es no tener nada guardado, como siempre ha sido para quien no elige.
+const storedTheme = (): ThemeChoice => { const v = read(THEME_KEY); return v === "light" || v === "dark" ? v : "auto"; };
+const storedView = (): ViewMode => (read(VIEW_KEY) === "compact" ? "compact" : "card");
 
 export function PrefsProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [choice, setChoice] = useState<ThemeChoice>("auto");
+  const [systemDark, setSystemDark] = useState(false);
   const [view, setViewState] = useState<ViewMode>("card");
-  useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-    try { if (localStorage.getItem("klk_view") === "compact") setViewState("compact"); } catch { /* sin almacenamiento */ }
+  const [loaded, setLoaded] = useState(false);
+  const theme: Theme = choice === "auto" ? (systemDark ? "dark" : "light") : choice;
+
+  // Antes de pintar: así los controles nunca muestran un valor que no es.
+  useLayoutEffect(() => {
+    const system = matchMedia(DARK);
+    const load = () => { setChoice(storedTheme()); setViewState(storedView()); };
+    const onSystem = () => setSystemDark(system.matches);
+    // Otra pestaña cambió algo (sin clave: se vació el almacenamiento).
+    const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === THEME_KEY || e.key === VIEW_KEY) load(); };
+    load(); onSystem(); setLoaded(true);
+    system.addEventListener("change", onSystem);
+    window.addEventListener("storage", onStorage);
+    return () => { system.removeEventListener("change", onSystem); window.removeEventListener("storage", onStorage); };
   }, []);
-  const toggleTheme = useCallback(() => {
-    setTheme((t) => {
-      const next: Theme = t === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem("klk_theme", next); } catch { /* sin almacenamiento */ }
-      return next;
-    });
-  }, []);
-  const setView = useCallback((v: ViewMode) => {
-    setViewState(v);
-    try { localStorage.setItem("klk_view", v); } catch { /* sin almacenamiento */ }
-  }, []);
-  return <Ctx.Provider value={{ theme, toggleTheme, view, setView }}>{children}</Ctx.Provider>;
+  useLayoutEffect(() => {
+    if (!loaded) return;
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.prefs = "ready";
+  }, [loaded, theme]);
+
+  const setTheme = useCallback((next: ThemeChoice) => { setChoice(next); return write(THEME_KEY, next === "auto" ? null : next); }, []);
+  const setView = useCallback((next: ViewMode) => { setViewState(next); return write(VIEW_KEY, next); }, []);
+  const toggleTheme = useCallback(() => { setTheme(theme === "dark" ? "light" : "dark"); }, [theme, setTheme]);
+  const value = useMemo(() => ({ theme, choice, setTheme, toggleTheme, view, setView }), [theme, choice, setTheme, toggleTheme, view, setView]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
 export const usePrefs = () => useContext(Ctx);
 
-/** Se ejecuta antes de pintar para evitar el parpadeo del tema. */
-export const THEME_SCRIPT = `try{var t=localStorage.getItem("klk_theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
+/** Se ejecuta antes de pintar para evitar el parpadeo del tema. Decide igual que PrefsProvider. */
+export const THEME_SCRIPT = `var t=null;try{t=localStorage.getItem("klk_theme")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("${DARK}").matches?"dark":"light";document.documentElement.dataset.theme=t`;

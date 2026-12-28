@@ -1,4 +1,5 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api, ApiError, type Notification } from "./api";
 import { useAuth } from "./auth";
@@ -16,7 +17,11 @@ export function NotificationsProvider({ children }: { children: React.ReactNode 
   // Los avisos de una cuenta se descartan al salir o cambiar de cuenta. Cuando la sesión
   // solo termina de cargar no se reinicia: la clave remonta toda la página y borraría lo escrito.
   const [session, setSession] = useState({ id: user?.id, generation: 0 });
-  if (user?.id !== session.id) setSession({ id: user?.id, generation: session.generation + (session.id === undefined ? 0 : 1) });
+  // En Ajustes se espera a salir de la página o a que entre otra cuenta: ahí se confirma el cambio de contraseña
+  // (que cierra la sesión) y no se borra un formulario a medias.
+  const path = usePathname();
+  const waiting = !user && path.startsWith("/settings/");
+  if (user?.id !== session.id && !waiting) setSession({ id: user?.id, generation: session.generation + (session.id === undefined ? 0 : 1) });
   return <NotificationsState key={session.generation}>{children}</NotificationsState>;
 }
 
