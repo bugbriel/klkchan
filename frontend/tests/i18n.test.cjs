@@ -77,3 +77,8 @@ test('every text passed to the translator has an English version', () => {
   }
   assert.deepStrictEqual(missing, []);
 });
+
+test('the rate limit and the suspension reason are also said in English', () => {
+  assert.strictEqual(translate('en', 'Demasiadas solicitudes. Intenta de nuevo en 37 s.'), 'Too many requests. Try again in 37 s.');
+  assert.strictEqual(translate('en', 'Tu cuenta está suspendida: spam'), 'Your account is suspended: spam');
+});

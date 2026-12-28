@@ -198,3 +198,19 @@ test("failed post keeps the draft and never shows success", async ({ page }) => 
   await expect(page.getByText("Tu publicación se creó correctamente.")).toHaveCount(0);
   await expect(page.getByLabel("Título")).toHaveValue("Borrador QA");
 });
+
+test("retrying while still offline does not wipe the posts already on screen", async ({ page, context }) => {
+  await page.route("**/api/v1/timelines/public?*", async route => {
+    if (!(await page.evaluate(() => navigator.onLine))) return route.abort("internetdisconnected");
+    return route.fulfill({ headers: cors, json: [fixture(1), fixture(2)] });
+  });
+  await page.goto("/");
+  await expect(page.getByText("Publicación QA 2")).toBeVisible();
+  await context.setOffline(true);
+  const failed = page.waitForEvent("requestfailed", request => request.url().includes("/timelines/public?"));
+  await page.getByRole("status").filter({ hasText: "No tienes conexión." }).getByRole("button", { name: "Reintentar" }).click();
+  await failed;
+  await expect(page.getByText("Publicación QA 2")).toBeVisible();
+  await expect(page.locator("main").getByText("No pudimos cargar las publicaciones")).toHaveCount(0);
+  await context.setOffline(false);
+});

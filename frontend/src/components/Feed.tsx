@@ -26,12 +26,22 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
   const [retry, setRetry] = useState(0);
   const generation = useRef(0);
   const pageController = useRef<AbortController | null>(null);
+  const url = useCallback((offset: number) => `${path}${path.includes("?") ? "&" : "?"}${search ? "" : `sort=${sort}&`}limit=${PAGE}&offset=${offset}`, [path, sort, search]);
+  const shown = useRef(false);
+  shown.current = !!posts?.length;
   useEffect(() => {
-    const retryNetwork = () => setRetry(n => n + 1);
+    const retryNetwork = () => {
+      if (!shown.current) { setRetry(n => n + 1); return; }
+      // Con publicaciones a la vista se refrescan sin borrarlas: ni se pierde lo cargado ni el sitio donde se iba.
+      const current = generation.current;
+      api<Post[]>(url(0)).then(fresh => {
+        if (current !== generation.current) return;
+        setPosts(previous => [...fresh, ...(previous ?? []).filter(p => !fresh.some(q => q.id === p.id))]);
+      }).catch(() => {});
+    };
     window.addEventListener("klk:retry-network", retryNetwork);
     return () => window.removeEventListener("klk:retry-network", retryNetwork);
-  }, []);
-  const url = useCallback((offset: number) => `${path}${path.includes("?") ? "&" : "?"}${search ? "" : `sort=${sort}&`}limit=${PAGE}&offset=${offset}`, [path, sort, search]);
+  }, [url]);
   useEffect(() => {
     if (!ready) return;
     const current = ++generation.current;

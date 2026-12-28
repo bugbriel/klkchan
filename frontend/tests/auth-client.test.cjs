@@ -1,4 +1,4 @@
-﻿const { test } = require('node:test');
+const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
@@ -128,10 +128,10 @@ test('known validation details are translated; unknown or malformed details use 
   }
 });
 
-test('suspension reasons cannot inject private details and are localized', async()=>{
-  const api=setup(async()=>response(403,{detail:'Tu cuenta está suspendida: secret /private'}));
+test('a suspended user still sees the reason the staff wrote', async()=>{
+  const api=setup(async()=>response(403,{detail:'Tu cuenta está suspendida: spam repetido'}));
   api.setErrorTranslator(message=>'EN:'+message);
-  await assert.rejects(api.api('/auth/token'),{message:'EN:Tu cuenta está suspendida',status:403});
+  await assert.rejects(api.api('/auth/token'),{message:'EN:Tu cuenta está suspendida: spam repetido',status:403});
 });
 
 test('network failures have safe localized messages and cancellation is preserved',async()=>{
@@ -142,4 +142,14 @@ test('network failures have safe localized messages and cancellation is preserve
   await assert.rejects(cancelled.api('/auth/token'),{name:'AbortError'});
   const timedOut=setup(async()=>{throw new DOMException('private timeout details','TimeoutError')});
   await assert.rejects(timedOut.api('/auth/token'),{status:0,message:'La conexión tardó demasiado. Inténtalo de nuevo.'});
+});
+
+test('the rate limit keeps telling how long to wait', async()=>{
+  const api=setup(async()=>response(429,{detail:'Demasiadas solicitudes. Intenta de nuevo en 37 s.'}));
+  await assert.rejects(api.api('/auth/token'),{message:'Demasiadas solicitudes. Intenta de nuevo en 37 s.',status:429});
+});
+
+test('a failure that is not the network keeps its own message', async()=>{
+  const api=setup(async()=>{throw new Error('Este navegador no permite coordinar la sesión entre pestañas.')});
+  await assert.rejects(api.api('/posts'),{message:'Este navegador no permite coordinar la sesión entre pestañas.'});
 });

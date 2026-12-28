@@ -132,13 +132,19 @@ const SAFE_DETAILS = new Set([
   "Ads solo está disponible en QA", "Cuenta fuera del piloto QA", "Se requiere un administrador global autorizado",
 ]);
 
+// Mensajes con una cifra: el límite de fijadas y la espera del límite de solicitudes.
+const SAFE_PATTERNS = [
+  /^Solo se pueden fijar \d+ publicaciones por comunidad\. Desfija otra primero\.$/,
+  /^Demasiadas solicitudes\. Intenta de nuevo en \d+ s\.$/,
+];
+
 function safeApiMessages(status: number, detail: unknown): string[] {
   if (status < 500) {
-    // El motivo puede contener datos aportados por terceros; no se refleja.
-    if (typeof detail === "string" && detail.startsWith("Tu cuenta está suspendida:")) return ["Tu cuenta está suspendida"];
+    // El motivo lo escribe la administración para esa persona; solo llega tras acertar su contraseña.
+    if (status === 403 && typeof detail === "string" && detail.startsWith("Tu cuenta está suspendida:")) return [detail];
     const entries = typeof detail === "string" ? [detail] : Array.isArray(detail) ? detail.map(item => item?.msg) : [];
     const known = entries.map(item => typeof item === "string" ? item.replace(/^Value error, /, "") : "")
-      .filter(item => SAFE_DETAILS.has(item) || /^Solo se pueden fijar \d+ publicaciones por comunidad\. Desfija otra primero\.$/.test(item));
+      .filter(item => SAFE_DETAILS.has(item) || SAFE_PATTERNS.some(pattern => pattern.test(item)));
     if (known.length) return known.length === entries.length ? known : [...known, "Revisa los datos e inténtalo de nuevo."];
   }
   if (status === 401) return ["Tu sesión no es válida. Inicia sesión de nuevo."];
@@ -229,7 +235,8 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
     if ((init.signal?.aborted && init.signal.reason?.name === "TimeoutError") || (typeof error === "object" && error !== null && "name" in error && error.name === "TimeoutError")) {
       throw new ApiError(0, translateError("La conexión tardó demasiado. Inténtalo de nuevo."));
     }
-    if (init.signal?.aborted || (typeof error === "object" && error !== null && "name" in error && error.name === "AbortError")) throw error;
+    // Solo un TypeError es un fallo de red; lo demás (cancelación, navegador sin soporte) conserva su mensaje.
+    if (init.signal?.aborted || !(typeof error === "object" && error !== null && "name" in error && error.name === "TypeError")) throw error;
     throw new ApiError(0, translateError("No pudimos conectar. Revisa tu conexión e inténtalo de nuevo."));
   }
   if (init.signal?.aborted) throw new DOMException("Cancelada", "AbortError");
