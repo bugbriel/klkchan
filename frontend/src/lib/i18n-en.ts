@@ -183,6 +183,9 @@ export const EN: Record<string, string> = {
   "Una pausa con sabor a lo nuestro.": "A break that tastes like home.",
   "Ilustración de una taza de café junto a granos sobre una mesa amarilla": "Illustration of a cup of coffee and beans on a yellow table",
 
+  "Elegir foto": "Choose photo",
+  "Cambiar foto": "Change photo",
+
   // Mensajes del servidor
   "Usuario o correo ya registrado": "Username or email already registered", "Credenciales incorrectas": "Wrong username or password",
   "Contraseña actual incorrecta": "Current password is wrong", "Enlace inválido o expirado": "Invalid or expired link", "Tu cuenta está suspendida": "Your account is suspended",

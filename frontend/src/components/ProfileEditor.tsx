@@ -3,6 +3,7 @@ import { useI18n } from "@/lib/i18n-client";
 import { useState } from "react";
 import { api, mediaUrl, type User } from "@/lib/api";
 import { uploadImage } from "@/lib/upload";
+import Icon from "./Icon";
 
 export default function ProfileEditor({ user, onSaved, onClose }: { user: User; onSaved: () => void; onClose: () => void }) {
   const { t } = useI18n();
@@ -10,14 +11,15 @@ export default function ProfileEditor({ user, onSaved, onClose }: { user: User; 
   const [bio, setBio] = useState(user.bio ?? "");
   const [avatar, setAvatar] = useState(user.avatar_url ?? "");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
   const upload = async (file?: File) => {
     if (!file) return;
-    setBusy(true); setError("");
+    setBusy(true); setUploading(true); setError("");
     try { setAvatar(await uploadImage(file)); }
     catch (e) { setError(e instanceof Error ? e.message : "No pudimos subir la foto"); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setUploading(false); }
   };
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -32,7 +34,15 @@ export default function ProfileEditor({ user, onSaved, onClose }: { user: User; 
     <form onSubmit={save} className="panel mb-5 space-y-3" aria-label={t("Editar perfil")}>
       <div className="flex flex-wrap items-center gap-3">
         {avatar && <img src={mediaUrl(avatar) ?? ""} alt={t("Tu foto")} className="h-14 w-14 rounded-full object-cover" />}
-        <label className="text-sm font-bold">{t("Foto de perfil")}<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={busy} onChange={e => upload(e.target.files?.[0])} className="mt-1 block text-sm font-normal" /></label>
+        {/* El selector nativo usa el idioma del navegador, no el de la página. */}
+        <div>
+          <p className="text-sm font-bold">{t("Foto de perfil")}</p>
+          <label className="attach-button mt-1">
+            <Icon name="image" width={18} height={18} />{t(uploading ? "Subiendo…" : avatar ? "Cambiar foto" : "Elegir foto")}
+            <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" disabled={busy}
+              onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; void upload(file); }} />
+          </label>
+        </div>
         {avatar && <button type="button" className="btn btn-white" onClick={() => setAvatar("")}>{t("Quitar foto")}</button>}
       </div>
       <label className="block text-sm font-bold">{t("Nombre visible")}<input className="field mt-1 font-normal" maxLength={50} value={name} onChange={e => setName(e.target.value)} /></label>

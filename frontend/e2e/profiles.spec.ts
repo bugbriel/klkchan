@@ -43,3 +43,21 @@ test("verified and admin badges, the author card, and nothing on anonymous posts
   await page.goto(`/post/${post.id}`);
   await expect(page.locator(".author-card-inline .profile-card")).toBeVisible();
 });
+
+test("the profile photo picker speaks the page language, not the browser's", async ({ page }) => {
+  const api = "http://127.0.0.1:8100/api/v1";
+  const name = `foto_${Date.now() % 1000000}`;
+  await page.request.post(`${api}/auth/register`, { headers: { "X-KLK-CSRF": "1" }, data: { username: name, email: `${name}@example.com`, password: "QA-test-password-1" } });
+  const auth = await page.request.post(`${api}/auth/token`, { form: { username: name, password: "QA-test-password-1" }, headers: { "X-KLK-CSRF": "1" } });
+  const { access_token } = await auth.json() as { access_token: string };
+  await page.addInitScript(token => localStorage.setItem("klk_token", token), access_token);
+  await page.goto(`/u/${name}?editar=1`);
+  const form = page.getByRole("form", { name: "Editar perfil" });
+  await expect(form.getByText("Elegir foto")).toBeVisible();
+  // El control nativo («Choose File», en el idioma del navegador) no se ve.
+  await expect(form.locator('input[type="file"]')).toHaveClass("sr-only");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpemQAAAABJRU5ErkJggg==", "base64");
+  await form.locator('input[type="file"]').setInputFiles({ name: "yo.png", mimeType: "image/png", buffer: png });
+  await expect(form.getByRole("img", { name: "Tu foto" })).toBeVisible();
+  await expect(form.getByText("Cambiar foto")).toBeVisible();
+});
