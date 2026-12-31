@@ -73,7 +73,9 @@ test("a server error is not shown as offline and the feed can be retried", async
 test("pagination failure never shows the end and retry recovers", async ({ page }) => {
   let fail = true;
   await page.route("**/api/v1/timelines/public?*", route => {
-    const offset = Number(new URL(route.request().url()).searchParams.get("offset"));
+    const query = new URL(route.request().url()).searchParams;
+    // La página siguiente se pide por posición o, en «Recientes», desde la última vista.
+    const offset = Number(query.get("offset")) || Number(query.get("max_id"));
     if (offset && fail) return route.fulfill({ status: 500, headers: cors, json: { detail: "QA" } });
     return route.fulfill({ headers: cors, json: offset ? [] : Array.from({ length: 15 }, (_, index) => fixture(index + 1)) });
   });

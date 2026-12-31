@@ -248,6 +248,9 @@ export const EN: Record<string, string> = {
   "Imagen no válida: usa un enlace http(s) o sube un archivo": "Invalid image: use an http(s) link or upload a file", "La foto debe subirse desde KLKChan": "The photo must be uploaded through KLKChan",
   "Solo se pueden adjuntar imágenes subidas a KLKChan": "Only images uploaded to KLKChan can be attached", "Solo se permiten enlaces http(s)": "Only http(s) links are allowed",
   "No se permiten credenciales en enlaces": "Links can't contain credentials", "La URL es demasiado larga": "The URL is too long", "Datos no válidos": "Invalid data",
+  // Comentarios por páginas
+  "Ver más comentarios": "Show more comments",
+  "No pudimos cargar más comentarios. Inténtalo de nuevo.": "We couldn't load more comments. Try again.",
   // Entrada y registro
   "Continuar con {name}": "Continue with {name}",
   "o con tu usuario": "or with your username",

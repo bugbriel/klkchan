@@ -25,7 +25,7 @@ def list_communities(
     rows = communities.list_communities(db, kind, q, limit, offset, member=viewer if mine else None)
     if mine and viewer is None:
         rows = []
-    return [presenters.community_out(db, c, viewer) for c in rows]
+    return presenters.communities_out(db, rows, viewer)
 
 
 @router.post("", response_model=s.CommunityOut, status_code=201, dependencies=[Depends(by_user("community", 5, 3600))])

@@ -15,10 +15,11 @@ import SpoilerCover from "./SpoilerCover";
 import ActionMenu from "./ActionMenu";
 import { useTranslated } from "@/lib/translate";
 import TranslationToggle from "./TranslationToggle";
+import type { CommentSort } from "@/lib/prefetch";
 
 export function CommentForm({
   postId, parentId, allowAnon, onDone, autoFocus,
-}: { postId: number; parentId?: number; allowAnon: boolean; onDone: () => void; autoFocus?: boolean }) {
+}: { postId: number; parentId?: number; allowAnon: boolean; onDone: (created: number) => void; autoFocus?: boolean }) {
   const { user } = useAuth();
   const { t } = useI18n();
   const [body, setBody] = useState("");
@@ -43,8 +44,8 @@ export function CommentForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
     try {
-      await api(`/posts/${postId}/comments`, { method: "POST", json: { body, parent_id: parentId ?? null, is_anonymous: anon, image_url: image, image_spoiler: !!image && imageSpoiler } });
-      setBody(""); setImage(null); setImageSpoiler(false); onDone();
+      const created = await api<Comment>(`/posts/${postId}/comments`, { method: "POST", json: { body, parent_id: parentId ?? null, is_anonymous: anon, image_url: image, image_spoiler: !!image && imageSpoiler } });
+      setBody(""); setImage(null); setImageSpoiler(false); onDone(created.id);
     } catch (e) { setErr((e as Error).message); }
     setBusy(false);
   }
@@ -88,7 +89,7 @@ function countReplies(c: Comment): number {
   return c.replies.reduce((n, r) => n + (r.deleted ? 0 : 1) + countReplies(r), 0);
 }
 
-function Node({ c, postId, allowAnon, depth, reload, op, readOnly }: { c: Comment; postId: number; allowAnon: boolean; depth: number; reload: () => void; op?: string; readOnly?: boolean }) {
+function Node({ c, postId, allowAnon, depth, reload, op, readOnly, onCreated }: { onCreated: (id: number) => void; c: Comment; postId: number; allowAnon: boolean; depth: number; reload: () => void; op?: string; readOnly?: boolean }) {
   const { user } = useAuth();
   const { t, tn, lang } = useI18n();
   const [collapsed, setCollapsed] = useState(false);
@@ -164,12 +165,12 @@ function Node({ c, postId, allowAnon, depth, reload, op, readOnly }: { c: Commen
           )}
           {replying && !readOnly && (
             <div className="mt-2">
-              <CommentForm postId={postId} parentId={c.id} allowAnon={allowAnon} autoFocus onDone={() => { setReplying(false); reload(); }} />
+              <CommentForm postId={postId} parentId={c.id} allowAnon={allowAnon} autoFocus onDone={created => { setReplying(false); onCreated(created); reload(); }} />
             </div>
           )}
           {c.replies.length > 0 && (
             <ul className={`mt-3 space-y-3 ${depth < 5 ? "" : "comment-deep"}`}>
-                {c.replies.map((r) => <Node key={r.id} c={r} postId={postId} allowAnon={allowAnon} depth={depth + 1} reload={reload} op={op} readOnly={readOnly} />)}
+                {c.replies.map((r) => <Node key={r.id} c={r} postId={postId} allowAnon={allowAnon} depth={depth + 1} reload={reload} op={op} readOnly={readOnly} onCreated={onCreated} />)}
             </ul>
           )}
           </>)}
@@ -179,21 +180,19 @@ function Node({ c, postId, allowAnon, depth, reload, op, readOnly }: { c: Commen
   );
 }
 
-type CSort = "best" | "new" | "old";
-const CSORTS: { id: CSort; label: string }[] = [
+const CSORTS: { id: CommentSort; label: string }[] = [
   { id: "best", label: "Mejores" }, { id: "new", label: "Más nuevos" }, { id: "old", label: "Más antiguos" },
 ];
-function sortTree(list: Comment[], mode: CSort): Comment[] {
+function sortTree(list: Comment[], mode: CommentSort): Comment[] {
   const t = (c: Comment) => new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(c.created_at) ? c.created_at : c.created_at + "Z").getTime();
   const cmp = mode === "best" ? (a: Comment, b: Comment) => b.score - a.score || t(a) - t(b)
     : mode === "new" ? (a: Comment, b: Comment) => t(b) - t(a) : (a: Comment, b: Comment) => t(a) - t(b);
   return [...list].sort(cmp).map((c) => ({ ...c, replies: sortTree(c.replies, mode) }));
 }
 
-export default function Comments({ comments, postId, allowAnon, reload, op, readOnly }: { comments: Comment[]; postId: number; allowAnon: boolean; reload: () => void; op?: string; readOnly?: boolean }) {
+export default function Comments({ comments, postId, allowAnon, reload, op, readOnly, sort: mode, onSort, onCreated }: { sort: CommentSort; onSort: (sort: CommentSort) => void; onCreated: (id: number) => void; comments: Comment[]; postId: number; allowAnon: boolean; reload: () => void; op?: string; readOnly?: boolean }) {
   const { t } = useI18n();
   const { user } = useAuth();
-  const [mode, setMode] = useState<CSort>("best");
   const sorted = useMemo(() => sortTree(comments, mode), [comments, mode]);
   const focusComposer = () => {
     const focus = () => {
@@ -221,12 +220,12 @@ export default function Comments({ comments, postId, allowAnon, reload, op, read
   return (
     <div>
       <label className="comment-sort">{t("Ordenar por")}
-        <select value={mode} onChange={(e) => setMode(e.target.value as CSort)}>
+        <select value={mode} onChange={(e) => onSort(e.target.value as CommentSort)}>
           {CSORTS.map((o) => <option key={o.id} value={o.id}>{t(o.label)}</option>)}
         </select>
       </label>
       <ul className="space-y-4">
-        {sorted.map((c) => <Node key={c.id} c={c} postId={postId} allowAnon={allowAnon} depth={0} reload={reload} op={op} readOnly={readOnly} />)}
+        {sorted.map((c) => <Node key={c.id} c={c} postId={postId} allowAnon={allowAnon} depth={0} reload={reload} op={op} readOnly={readOnly} onCreated={onCreated} />)}
       </ul>
     </div>
   );

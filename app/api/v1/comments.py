@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app import schemas as s
@@ -15,8 +17,12 @@ def list_comments(
     post_id: int,
     db: Session = Depends(get_db),
     viewer: User | None = Depends(get_current_user_optional),
+    sort: Literal["best", "new", "old"] = "best",
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    focus: list[int] = Query(default=[], max_length=20),
 ):
-    return comments.comment_tree(db, post_id, viewer)
+    return comments.comment_tree(db, post_id, viewer, sort, limit, offset, focus)
 
 
 @router.post(

@@ -31,7 +31,7 @@ def search_communities(
     viewer: User | None = Depends(get_current_user_optional),
 ):
     rows = search_service.search_communities(db, q, limit)
-    return [presenters.community_out(db, c, viewer) for c in rows]
+    return presenters.communities_out(db, rows, viewer)
 
 
 @router.get("/users", response_model=list[s.UserOut])

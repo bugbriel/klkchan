@@ -54,6 +54,15 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
     }).catch(() => { if (!controller.signal.aborted && current === generation.current) setError(true); });
     return () => { controller.abort(); pageController.current?.abort(); generation.current++; };
   }, [url, ready, user?.id, retry]);
+  // «Recientes» avanza desde la última publicación vista: si entran nuevas, no se repiten ni se saltan.
+  function nextUrl(list: Post[]) {
+    if (!search && sort === "new" && !path.startsWith("/users/")) {
+      // En una comunidad las fijadas van aparte, así que no sirven de referencia.
+      const ids = list.filter(p => !(communityId && p.pinned)).map(p => p.id);
+      if (ids.length) return `${url(0)}&max_id=${Math.min(...ids)}`;
+    }
+    return url(list.length);
+  }
   async function loadMore() {
     if (!posts || loadingMore) return;
     const current = generation.current;
@@ -61,7 +70,7 @@ export default function Feed({ path, defaultSort = "hot", empty, communityId, se
     pageController.current = controller;
     setLoadingMore(true); setPageError(false);
     try {
-      const r = await api<Post[]>(url(posts.length), { signal: controller.signal });
+      const r = await api<Post[]>(nextUrl(posts), { signal: controller.signal });
       if (current === generation.current && !controller.signal.aborted) {
         // Un ranking que cambia entre páginas puede repetir publicaciones.
         setPosts(previous => [...(previous ?? []), ...r.filter(p => !previous?.some(q => q.id === p.id))]); setMore(r.length === PAGE);

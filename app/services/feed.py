@@ -38,9 +38,15 @@ def query_posts(
         stmt = stmt.order_by(Post.score.desc(), Post.id.desc())
         return list(db.scalars(stmt.limit(limit).offset(offset)))
     # hot: candidatas recientes ordenadas por ranking con decaimiento
-    candidates = list(db.scalars(stmt.order_by(Post.id.desc()).limit(HOT_CANDIDATES)))
-    candidates.sort(key=lambda p: hot_rank(p.score, p.created_at), reverse=True)
-    return candidates[offset : offset + limit]
+    # Para ordenar bastan tres columnas; el texto solo se carga de las que se van a mostrar.
+    ranked = db.execute(stmt.with_only_columns(Post.id, Post.score, Post.created_at)
+                        .order_by(Post.id.desc()).limit(HOT_CANDIDATES)).all()
+    ranked.sort(key=lambda row: hot_rank(row.score, row.created_at), reverse=True)
+    ids = [row.id for row in ranked[offset : offset + limit]]
+    if not ids:
+        return []
+    found = {p.id: p for p in db.scalars(select(Post).where(Post.id.in_(ids)))}
+    return [found[i] for i in ids if i in found]
 
 
 def public_timeline(db: Session, **page) -> list[Post]:

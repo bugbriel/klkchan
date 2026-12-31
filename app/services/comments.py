@@ -13,7 +13,7 @@ from app.services.communities import can_moderate
 from app.services.mentions import notify_mentions
 from app.services.notifications import notify
 from app.services.posts import get_post
-from app.services.presenters import comment_out
+from app.services.presenters import comments_out
 from app.services.votes import apply_vote
 
 
@@ -24,25 +24,48 @@ def get_comment(db: Session, comment_id: int) -> Comment:
     return c
 
 
-def comment_tree(db: Session, post_id: int, viewer: User | None) -> list[s.CommentOut]:
-    """Árbol de comentarios anidados (respuestas dentro de `replies`), mejores primero."""
+def comment_tree(
+    db: Session, post_id: int, viewer: User | None, sort: str = "best",
+    limit: int = 50, offset: int = 0, focus: list[int] | None = None,
+) -> list[s.CommentOut]:
+    """Árbol de comentarios anidados. Se pagina por hilos: cada página son `limit` comentarios
+    de primer nivel con todas sus respuestas. Los hilos de `focus` se incluyen siempre."""
     get_post(db, post_id)
-    rows = db.scalars(select(Comment).where(Comment.post_id == post_id).order_by(Comment.id)).all()
-    nodes = {c.id: comment_out(db, c, viewer) for c in rows}
-    roots: list[s.CommentOut] = []
-    for c in rows:
-        node = nodes[c.id]
-        if c.parent_id and c.parent_id in nodes:
-            nodes[c.parent_id].replies.append(node)
-        else:
-            roots.append(node)
+    rows = db.execute(select(Comment.id, Comment.parent_id, Comment.score, Comment.deleted)
+                      .where(Comment.post_id == post_id).order_by(Comment.id)).all()
+    parent = {r.id: r.parent_id for r in rows}
     # Un eliminado desaparece; solo queda si tiene respuestas, para no dejarlas colgando.
-    visible = lambda nodes: [n for n in nodes if not n.deleted or n.replies]
-    for c in reversed(rows):  # cada respuesta tiene un id mayor que su padre
-        nodes[c.id].replies = visible(nodes[c.id].replies)
-    roots = visible(roots)
-    roots.sort(key=lambda n: (-n.score, n.id))
-    return roots
+    visible: set[int] = set()
+    for r in reversed(rows):  # cada respuesta tiene un id mayor que su padre
+        if not r.deleted or r.id in visible:
+            visible.add(r.id)
+            if r.parent_id in parent:
+                visible.add(r.parent_id)
+    root_of: dict[int, int] = {}
+    for r in rows:
+        root_of[r.id] = root_of.get(r.parent_id, r.id)
+    roots = [r for r in rows if r.parent_id not in parent and r.id in visible]
+    if sort == "best":
+        roots.sort(key=lambda r: (-r.score, r.id))
+    elif sort == "new":
+        roots.reverse()
+    page = [r.id for r in roots[offset : offset + limit]]
+    shown = {r.id for r in roots}
+    for wanted in focus or []:
+        root = root_of.get(wanted)
+        if root in shown and root not in page:
+            page.append(root)
+
+    chosen = set(page)
+    ids = [r.id for r in rows if r.id in visible and root_of[r.id] in chosen]
+    if not ids:
+        return []
+    comments = list(db.scalars(select(Comment).where(Comment.id.in_(ids)).order_by(Comment.id)))
+    nodes = {node.id: node for node in comments_out(db, comments, viewer)}
+    for c in comments:
+        if c.parent_id in nodes:
+            nodes[c.parent_id].replies.append(nodes[c.id])
+    return [nodes[i] for i in page]
 
 
 def create_comment(db: Session, user: User, post_id: int, data: CommentCreate) -> Comment:
