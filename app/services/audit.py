@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.models import AuditLog, User
 
 ACTIONS = {
+    "user.delete_self": "Eliminó su propia cuenta",
     "user.suspend": "Suspendió a un usuario",
     "user.unsuspend": "Levantó una suspensión",
     "user.role": "Cambió un rol",

@@ -22,4 +22,8 @@ class User(Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     suspended_reason: Mapped[str | None] = mapped_column(String(200))
+    # Cuenta borrada por su dueño: la fila queda para que sus publicaciones no se rompan.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Huella del nombre que tenía, para que nadie lo tome y se haga pasar por esa persona.
+    former_username_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

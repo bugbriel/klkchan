@@ -3,7 +3,7 @@ export const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ??
   (process.env.NODE_ENV === "production" ? "" : "http://localhost:8000");
 const API = `${API_ORIGIN}/api/v1`;
 
-export type Author = { username: string; display_name?: string | null; avatar_url?: string | null; anonymous: boolean; is_verified?: boolean; role?: "admin" | "mod" | null };
+export type Author = { username: string; display_name?: string | null; avatar_url?: string | null; anonymous: boolean; removed?: boolean; is_verified?: boolean; role?: "admin" | "mod" | null };
 export type Post = {
   id: number; community: string; title: string; body: string; kind: string;
   url: string | null; image_url: string | null; author: Author; score: number;
@@ -105,6 +105,7 @@ export class ApiError extends Error {
 const SAFE_DETAILS = new Set([
   "Tu registro con Google o Facebook caducó. Vuelve a empezar.", "Escribe tu correo", "No puedes desconectar tu única forma de entrar",
   "Esa forma de entrar no está disponible",
+  "Escribe tu nombre de usuario para confirmar", "Pide a otro administrador que te quite el rol antes de eliminar la cuenta", "Esa cuenta fue eliminada",
   "Usuario o correo ya registrado", "Credenciales incorrectas", "Contraseña actual incorrecta", "Enlace inválido o expirado", "Tu cuenta está suspendida",
   "Sesión expirada o revocada", "La contraseña cambió; inicia sesión de nuevo", "El registro está cerrado por ahora", "El sitio está en modo solo lectura por ahora",
   "Publicación no encontrada", "La publicación fue eliminada", "Comentario no encontrado", "El comentario fue eliminado", "El comentario no puede quedar vacío",

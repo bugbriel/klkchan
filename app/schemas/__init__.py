@@ -16,6 +16,7 @@ from app.schemas.moderation import ModReportOut, ModStats, ReportCreate, ReportO
 from app.schemas.notification import NotificationOut
 from app.schemas.post import PostCreate, PostOut, PostUpdate
 from app.schemas.user import (
+    AccountDelete,
     Token,
     UserCreate,
     UserMe,
@@ -45,6 +46,7 @@ __all__ = [
     "ReportCreate",
     "ReportOut",
     "ReportResolve",
+    "AccountDelete",
     "Token",
     "TrendingCommunity",
     "TrendingTag",

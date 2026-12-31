@@ -5,12 +5,12 @@ from app.core.errors import BadRequest, Conflict, Forbidden, NotFound, Unauthori
 from app.core.security import hash_password, verify_password
 from app.models import User
 from app.schemas.user import UserCreate, UserUpdate
-from app.services import image_cleanup, site_settings, uploads
+from app.services import accounts, image_cleanup, site_settings, uploads
 
 
 def get_by_username(db: Session, username: str) -> User:
     user = db.scalar(select(User).where(func.lower(User.username) == username.lower()))
-    if not user:
+    if not user or user.deleted_at is not None:
         raise NotFound("Usuario no encontrado")
     return user
 
@@ -26,7 +26,7 @@ def register(db: Session, data: UserCreate) -> User:
             )
         )
     )
-    if exists:
+    if exists or accounts.was_used(db, data.username):
         raise Conflict("Usuario o correo ya registrado")
     user = User(
         username=data.username,

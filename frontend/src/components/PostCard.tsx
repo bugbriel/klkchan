@@ -24,6 +24,7 @@ import ActionMenu from "./ActionMenu";
 
 export function AuthorName({ a }: { a: Post["author"] }) {
   const { t } = useI18n();
+  if (a.removed) return <span className="anonymous-author">{t("usuario eliminado")}</span>;
   if (a.anonymous) return <span className="anonymous-author">{a.username} · {t("Anónimo")}</span>;
   return (
     <span className="author-line">

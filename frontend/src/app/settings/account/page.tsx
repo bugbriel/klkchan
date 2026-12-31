@@ -1,5 +1,6 @@
 "use client";
 import ConnectedAccounts from "@/components/ConnectedAccounts";
+import DeleteAccount from "@/components/DeleteAccount";
 import PasswordForm from "@/components/PasswordForm";
 import { useI18n } from "@/lib/i18n-client";
 import { useAuth } from "@/lib/auth";
@@ -21,6 +22,7 @@ export default function AccountSettings() {
       {user?.has_password === false
         ? <p className="panel text-sm text-muted">{t("Entras con Google o Facebook, así que esta cuenta no tiene contraseña.")}</p>
         : <PasswordForm mode="change" />}
+      {user && <DeleteAccount user={user} />}
     </>
   );
 }

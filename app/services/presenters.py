@@ -40,6 +40,8 @@ class _Page:
     def author(self, user: User, is_anonymous: bool, post_id: int, community_id: int) -> s.AuthorOut:
         if is_anonymous:
             return s.AuthorOut(username=pseudonym(user.id, post_id), anonymous=True)
+        if user.deleted_at is not None:
+            return s.AuthorOut(username=user.username, anonymous=True, removed=True)
         return s.AuthorOut(
             username=user.username,
             display_name=user.display_name,

@@ -93,7 +93,7 @@ def send(db: Session, me: User, username: str, body: str) -> s.MessageOut:
     body = body.strip()
     if not body:
         raise BadRequest("El mensaje no puede quedar vacío")
-    if other.suspended_at is not None or _blocked(db, other.id, me.id) or _blocked(db, me.id, other.id):
+    if other.suspended_at is not None or other.deleted_at is not None or _blocked(db, other.id, me.id) or _blocked(db, me.id, other.id):
         raise Forbidden("No puedes enviar mensajes a esta persona")  # sin decir quién bloqueó a quién
     if not me.is_admin and not db.scalar(select(Message.id).where(_between(me.id, other.id)).limit(1)):
         since = utcnow() - timedelta(days=1)

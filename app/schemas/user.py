@@ -17,6 +17,11 @@ class UserUpdate(BaseModel):
     avatar_url: str | None = Field(default=None, max_length=500)
 
 
+class AccountDelete(BaseModel):
+    username: str = Field(max_length=24)  # escrito a mano, para confirmar
+    password: str | None = Field(default=None, max_length=128)
+
+
 class UserOut(ORM):
     id: int
     username: str

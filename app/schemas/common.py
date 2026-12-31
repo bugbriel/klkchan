@@ -26,6 +26,7 @@ class AuthorOut(BaseModel):
     display_name: str | None = None
     avatar_url: str | None = None
     anonymous: bool = False
+    removed: bool = False  # la cuenta se eliminó
     # Insignias públicas. Un autor anónimo nunca las lleva: lo delatarían.
     is_verified: bool = False
     role: Literal["admin", "mod"] | None = None

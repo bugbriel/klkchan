@@ -59,7 +59,7 @@ def search_users(db: Session, q: str, limit: int = 20) -> list[User]:
     return list(
         db.scalars(
             select(User)
-            .where(contains(User.username, like_pattern(q)))
+            .where(contains(User.username, like_pattern(q)), User.deleted_at.is_(None))
             .order_by(User.username)
             .limit(min(limit, 50))
         )

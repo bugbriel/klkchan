@@ -251,6 +251,13 @@ export const EN: Record<string, string> = {
   // Comentarios por páginas
   "Ver más comentarios": "Show more comments",
   "Ver más respuestas": "Show more replies",
+  "usuario eliminado": "deleted user",
+  "Eliminar mi cuenta": "Delete my account",
+  "Se borran tu correo, tu perfil y los mensajes que enviaste. Tus publicaciones y comentarios se quedan como «usuario eliminado»; si no los quieres, bórralos antes. No se puede deshacer.": "Your email, profile and the messages you sent are erased. Your posts and comments stay as “deleted user”; if you do not want that, delete them first. This cannot be undone.",
+  "Escribe tu nombre de usuario para confirmar": "Type your username to confirm",
+  "Eliminar para siempre": "Delete forever",
+  "Pide a otro administrador que te quite el rol antes de eliminar la cuenta": "Ask another administrator to remove your role before deleting the account",
+  "Esa cuenta fue eliminada": "That account was deleted",
   "No pudimos cargar más comentarios. Inténtalo de nuevo.": "We couldn't load more comments. Try again.",
   // Entrada y registro
   "Continuar con {name}": "Continue with {name}",

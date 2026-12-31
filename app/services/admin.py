@@ -116,6 +116,8 @@ def _target(db: Session, actor: User, user_id: int) -> User:
         raise NotFound("Usuario no encontrado")
     if target.id == actor.id:
         raise BadRequest("No puedes hacerte esto a ti mismo")
+    if target.deleted_at is not None:
+        raise BadRequest("Esa cuenta fue eliminada")
     return target
 
 

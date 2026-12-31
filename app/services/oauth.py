@@ -24,7 +24,7 @@ from app.core.config import settings
 from app.core.errors import BadRequest, Conflict, Forbidden
 from app.core.security import ALGORITHM, NO_PASSWORD
 from app.models import OAuthIdentity, User
-from app.services import site_settings
+from app.services import accounts, site_settings
 
 PROVIDERS = ("google", "facebook")
 # Los mismos destinos internos que acepta la web (lib/auth-return).
@@ -152,7 +152,7 @@ def create_user(db: Session, pending: dict, username: str, email: str) -> User:
         raise Forbidden("El registro está cerrado por ahora")
     email = email.lower()
     exists = db.scalar(select(User.id).where(or_(func.lower(User.username) == username.lower(), func.lower(User.email) == email)))
-    if exists is not None or linked_user(db, pending["provider"], pending["subject"]):
+    if exists is not None or accounts.was_used(db, username) or linked_user(db, pending["provider"], pending["subject"]):
         raise Conflict("Usuario o correo ya registrado")
     user = User(username=username, email=email, password_hash=NO_PASSWORD)
     db.add(user)
