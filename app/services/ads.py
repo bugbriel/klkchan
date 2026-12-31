@@ -164,7 +164,7 @@ def grant(db, admin, company_id, data):
         company.balance_credits += data.credits
         from app.services import audit
 
-        audit.record(db, admin, "ads.credit", "company", company_id, f"Empresa #{company_id}", f"+{data.credits} créditos de prueba")
+        audit.record(db, admin, "ads.credit", "company", company_id, f"Empresa #{company_id}", f"+{data.credits} crédito{'' if data.credits == 1 else 's'} de prueba")
     db.commit()
     return company
 
