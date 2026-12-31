@@ -5,8 +5,8 @@ const FRESH_MS = 20_000;
 /** Hilos (comentarios de primer nivel con sus respuestas) por página. */
 export const THREADS = 30;
 export type CommentSort = "best" | "new" | "old";
-export function commentsPath(post: number | string, sort: CommentSort = "best", limit = THREADS, offset = 0, focus: number[] = []) {
-  return `/posts/${post}/comments?sort=${sort}&limit=${limit}${offset ? `&offset=${offset}` : ""}${focus.map(id => `&focus=${id}`).join("")}`;
+export function commentsPath(post: number | string, sort: CommentSort = "best", limit = THREADS, offset = 0, focus: number[] = [], full: number[] = []) {
+  return `/posts/${post}/comments?sort=${sort}&limit=${limit}${offset ? `&offset=${offset}` : ""}${focus.map(id => `&focus=${id}`).join("")}${full.map(id => `&full=${id}`).join("")}`;
 }
 type Loaded = [Post, Comment[]] | null;
 const cache = new Map<number, { at: number; token: string | null; data: Promise<Loaded> }>();

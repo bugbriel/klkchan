@@ -21,8 +21,9 @@ def list_comments(
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
     focus: list[int] = Query(default=[], max_length=20),
+    full: list[int] = Query(default=[], max_length=20),
 ):
-    return comments.comment_tree(db, post_id, viewer, sort, limit, offset, focus)
+    return comments.comment_tree(db, post_id, viewer, sort, limit, offset, focus, full)
 
 
 @router.post(

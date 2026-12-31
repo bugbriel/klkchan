@@ -51,3 +51,30 @@ def test_comments_are_paged_by_thread(client):
     last = client.get(f"{API}/posts/{post}/comments?limit=2&focus={reply}").json()[-1]
     assert [r["id"] for r in last["replies"]] == [reply]
     assert client.get(f"{API}/posts/{post}/comments?limit=0").status_code == 422
+
+
+def test_long_threads_send_the_first_replies_and_the_rest_on_demand(client):
+    a = signup(client, "ana")
+    post = make_post(client, a)["id"]
+    root = comment(client, post, a, "hilo")
+    parent, replies = root, []
+    for i in range(20):  # el límite de 30 comentarios por minuto es por persona
+        parent = comment(client, post, a, f"respuesta {i}", parent=parent if i % 2 else root)
+        replies.append(parent)
+    b = signup(client, "beto")
+    replies += [comment(client, post, b, f"otra {i}", parent=root) for i in range(15)]
+
+    def thread(query=""):
+        [top] = client.get(f"{API}/posts/{post}/comments?{query}").json()
+        found, pending = [], list(top["replies"])
+        while pending:
+            node = pending.pop()
+            found.append(node["id"])
+            pending += node["replies"]
+        return sorted(found), top["hidden_replies"]
+
+    assert thread() == (replies[:30], 5)
+    assert thread(f"full={root}") == (replies, 0)
+    # Una respuesta enlazada se trae aunque quede después del corte.
+    assert thread(f"focus={replies[-1]}") == (replies[:30] + [replies[-1]], 4)
+

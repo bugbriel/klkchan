@@ -1,7 +1,7 @@
 "use client";
 import { useI18n } from "@/lib/i18n-client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { api, mediaUrl, timeAgo, type Comment } from "@/lib/api";
 import { pastedImage, uploadImage } from "@/lib/upload";
 import { useAuth } from "@/lib/auth";
@@ -190,7 +190,7 @@ function sortTree(list: Comment[], mode: CommentSort): Comment[] {
   return [...list].sort(cmp).map((c) => ({ ...c, replies: sortTree(c.replies, mode) }));
 }
 
-export default function Comments({ comments, postId, allowAnon, reload, op, readOnly, sort: mode, onSort, onCreated }: { sort: CommentSort; onSort: (sort: CommentSort) => void; onCreated: (id: number) => void; comments: Comment[]; postId: number; allowAnon: boolean; reload: () => void; op?: string; readOnly?: boolean }) {
+export default function Comments({ comments, postId, allowAnon, reload, op, readOnly, sort: mode, onSort, onCreated, onExpand }: { onExpand: (root: number) => void; sort: CommentSort; onSort: (sort: CommentSort) => void; onCreated: (id: number) => void; comments: Comment[]; postId: number; allowAnon: boolean; reload: () => void; op?: string; readOnly?: boolean }) {
   const { t } = useI18n();
   const { user } = useAuth();
   const sorted = useMemo(() => sortTree(comments, mode), [comments, mode]);
@@ -225,7 +225,12 @@ export default function Comments({ comments, postId, allowAnon, reload, op, read
         </select>
       </label>
       <ul className="space-y-4">
-        {sorted.map((c) => <Node key={c.id} c={c} postId={postId} allowAnon={allowAnon} depth={0} reload={reload} op={op} readOnly={readOnly} onCreated={onCreated} />)}
+        {sorted.map((c) => <Fragment key={c.id}>
+          <Node c={c} postId={postId} allowAnon={allowAnon} depth={0} reload={reload} op={op} readOnly={readOnly} onCreated={onCreated} />
+          {!!c.hidden_replies && <li className="!mt-2 pl-7"><button type="button" className="comment-action" onClick={() => onExpand(c.id)}>
+            <Icon name="plus" width={16} height={16} />{t("Ver más respuestas")} ({c.hidden_replies})
+          </button></li>}
+        </Fragment>)}
       </ul>
     </div>
   );

@@ -46,3 +46,4 @@ class CommentOut(BaseModel):
     is_mine: bool = False
     can_delete: bool = False
     replies: list[CommentOut] = []
+    hidden_replies: int = 0  # respuestas del hilo que no viajaron (solo en el primer nivel)

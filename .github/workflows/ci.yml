@@ -104,3 +104,8 @@ jobs:
       # Usa el Google Chrome que ya trae la máquina de GitHub.
       - run: npx playwright test -c playwright.ci.config.ts
         working-directory: frontend
+      # Lo básico en Firefox y Safari.
+      - run: npx playwright install --with-deps firefox webkit
+        working-directory: frontend
+      - run: npx playwright test -c playwright.cross.config.ts
+        working-directory: frontend

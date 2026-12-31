@@ -59,3 +59,19 @@ test("«Ver más» on recent posts continues after the last one even if new post
   await expect(cards.getByText("Cursor QA 4", { exact: true })).toHaveCount(1);
   await expect(cards.nth(15)).toContainText("Cursor QA 4");
 });
+
+test("a very long thread shows its first replies and loads the rest on request", async ({ page }) => {
+  const me = await session(page.request);
+  const post = await create(page.request, me.headers, "/communities/noticias/posts", { title: "Muchas respuestas QA" });
+  const root = await create(page.request, me.headers, `/posts/${post}/comments`, { body: "Raíz" });
+  for (let i = 0; i < 33; i++) await create(page.request, me.headers, `/posts/${post}/comments`, { body: `Respuesta ${i}`, parent_id: root });
+  await page.addInitScript(token => localStorage.setItem("klk_token", token), me.token);
+
+  await page.goto(`/post/${post}`);
+  const items = page.locator('li[id^="comment-"]');
+  await expect(items).toHaveCount(31);
+  await page.getByRole("button", { name: "Ver más respuestas (3)" }).click();
+  await expect(items).toHaveCount(34);
+  await expect(page.getByRole("button", { name: /Ver más respuestas/ })).toHaveCount(0);
+});
+

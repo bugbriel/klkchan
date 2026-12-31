@@ -14,6 +14,7 @@ export type Post = {
 export type Comment = {
   id: number; post_id: number; parent_id: number | null; body: string; author: Author;
   score: number; my_vote: number; created_at: string; replies: Comment[];
+  hidden_replies?: number;
   edited?: boolean; deleted?: boolean; is_mine?: boolean; can_delete?: boolean; image_url?: string | null; image_spoiler?: boolean;
 };
 export type Community = {

@@ -26,8 +26,8 @@ export default function PostPage() {
   const [more, setMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   // En referencias: recargar tras comentar o borrar no debe perder lo que ya se había abierto.
-  const view = useRef({ post: id, sort: "best" as CommentSort, pages: 1, focus: [] as number[], request: 0 });
-  if (view.current.post !== id) view.current = { post: id, sort: view.current.sort, pages: 1, focus: [], request: view.current.request + 1 };
+  const view = useRef({ post: id, sort: "best" as CommentSort, pages: 1, focus: [] as number[], full: [] as number[], request: 0 });
+  if (view.current.post !== id) view.current = { post: id, sort: view.current.sort, pages: 1, focus: [], full: [], request: view.current.request + 1 };
 
   const addFocus = (comment: number) => {
     const v = view.current;
@@ -37,7 +37,7 @@ export default function PostPage() {
     const v = view.current;
     const request = ++v.request;
     const limit = Math.min(v.pages * THREADS, 500);
-    const list = early ?? await api<Comment[]>(commentsPath(id, v.sort, limit, 0, v.focus));
+    const list = early ?? await api<Comment[]>(commentsPath(id, v.sort, limit, 0, v.focus, v.full));
     if (view.current !== v || request !== v.request) return;
     setComments(list); setMore(list.length >= limit);
   }, [id]);
@@ -54,7 +54,7 @@ export default function PostPage() {
       if (linked) addFocus(Number(linked[1]));
       const v = view.current;
       // Lo precargado solo sirve para la primera página, con el orden de siempre.
-      await loadComments(!linked && !v.focus.length && v.pages === 1 && v.sort === "best" ? early?.[1] : undefined);
+      await loadComments(!linked && !v.focus.length && !v.full.length && v.pages === 1 && v.sort === "best" ? early?.[1] : undefined);
       const c = await api<Community>(`/communities/${p.community}`);
       setAllowAnon(c.allow_anonymous);
       setCommentsClosed(!!c.archived);
@@ -66,7 +66,7 @@ export default function PostPage() {
     const request = ++v.request;
     setLoadingMore(true);
     try {
-      const next = await api<Comment[]>(commentsPath(id, v.sort, THREADS, v.pages * THREADS));
+      const next = await api<Comment[]>(commentsPath(id, v.sort, THREADS, v.pages * THREADS, [], v.full));
       if (view.current === v && request === v.request) {
         v.pages += 1;
         setComments(previous => [...previous, ...next.filter(c => !previous.some(p => p.id === c.id))]);
@@ -74,6 +74,12 @@ export default function PostPage() {
       }
     } catch { setCommentNotice("No pudimos cargar más comentarios. Inténtalo de nuevo."); }
     setLoadingMore(false);
+  }
+  function expandThread(root: number) {
+    const v = view.current;
+    v.full = [...v.full.filter(n => n !== root), root].slice(-20);
+    setCommentNotice("");
+    loadComments().catch(() => setCommentNotice("No pudimos cargar más comentarios. Inténtalo de nuevo."));
   }
   function changeSort(value: CommentSort) {
     setSort(value);
@@ -118,7 +124,7 @@ export default function PostPage() {
           : <CommentForm postId={post.id} allowAnon={allowAnon} onDone={created => { addFocus(created); load(); }} />}
       </section>
       {commentsLoaded && (!commentsClosed || comments.length > 0) && <section className="panel"><Comments comments={comments} postId={post.id} allowAnon={allowAnon} reload={load} op={post.author.username} readOnly={!!commentsClosed || !!post.deleted}
-        sort={sort} onSort={changeSort} onCreated={addFocus} />
+        sort={sort} onSort={changeSort} onCreated={addFocus} onExpand={expandThread} />
         {more && <button type="button" onClick={loadMore} disabled={loadingMore} className="btn btn-white mx-auto mt-4 block">{t(loadingMore ? "Cargando…" : "Ver más comentarios")}</button>}
       </section>}
       {!post.deleted && !post.author.anonymous && <AuthorCard username={post.author.username} />}

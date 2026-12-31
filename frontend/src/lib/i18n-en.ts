@@ -250,6 +250,7 @@ export const EN: Record<string, string> = {
   "No se permiten credenciales en enlaces": "Links can't contain credentials", "La URL es demasiado larga": "The URL is too long", "Datos no válidos": "Invalid data",
   // Comentarios por páginas
   "Ver más comentarios": "Show more comments",
+  "Ver más respuestas": "Show more replies",
   "No pudimos cargar más comentarios. Inténtalo de nuevo.": "We couldn't load more comments. Try again.",
   // Entrada y registro
   "Continuar con {name}": "Continue with {name}",

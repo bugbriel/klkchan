@@ -24,12 +24,18 @@ def get_comment(db: Session, comment_id: int) -> Comment:
     return c
 
 
+# Respuestas que viajan con cada hilo; el resto se pide con «Ver más respuestas».
+REPLIES = 30
+
+
 def comment_tree(
     db: Session, post_id: int, viewer: User | None, sort: str = "best",
     limit: int = 50, offset: int = 0, focus: list[int] | None = None,
+    full: list[int] | None = None,
 ) -> list[s.CommentOut]:
     """Árbol de comentarios anidados. Se pagina por hilos: cada página son `limit` comentarios
-    de primer nivel con todas sus respuestas. Los hilos de `focus` se incluyen siempre."""
+    de primer nivel con sus primeras `REPLIES` respuestas; los hilos de `full` van enteros.
+    Los hilos y comentarios de `focus` se incluyen siempre."""
     get_post(db, post_id)
     rows = db.execute(select(Comment.id, Comment.parent_id, Comment.score, Comment.deleted)
                       .where(Comment.post_id == post_id).order_by(Comment.id)).all()
@@ -57,7 +63,24 @@ def comment_tree(
             page.append(root)
 
     chosen = set(page)
-    ids = [r.id for r in rows if r.id in visible and root_of[r.id] in chosen]
+    whole = set(full or [])
+    ids, sent, hidden = [], {}, {}
+    wanted_ids: set[int] = set()
+    for wanted in focus or []:
+        while wanted in parent and wanted not in wanted_ids:  # el enlazado y sus padres
+            wanted_ids.add(wanted)
+            wanted = parent[wanted]
+    for r in rows:  # en orden de id: un padre siempre entra antes que sus respuestas
+        root = root_of[r.id]
+        if r.id not in visible or root not in chosen:
+            continue
+        if r.id != root:
+            if sent.get(root, 0) < REPLIES or root in whole or r.id in wanted_ids:
+                sent[root] = sent.get(root, 0) + 1
+            else:
+                hidden[root] = hidden.get(root, 0) + (0 if r.deleted else 1)
+                continue
+        ids.append(r.id)
     if not ids:
         return []
     comments = list(db.scalars(select(Comment).where(Comment.id.in_(ids)).order_by(Comment.id)))
@@ -65,6 +88,8 @@ def comment_tree(
     for c in comments:
         if c.parent_id in nodes:
             nodes[c.parent_id].replies.append(nodes[c.id])
+    for root, count in hidden.items():
+        nodes[root].hidden_replies = count
     return [nodes[i] for i in page]
 
 
