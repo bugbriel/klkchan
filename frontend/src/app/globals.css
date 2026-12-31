@@ -282,8 +282,9 @@ button.comment-action:hover { color: var(--accent-text); }
 .profile-signout { border-top: 1px solid var(--color-line); padding-top: 8px; }
 @keyframes profile-enter { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 640px) { .profile-trigger-name { display: none; }.profile-panel { position: fixed; top: auto; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; max-height: min(72vh, 650px); } }
-/* En escritorio el menú entero cabe sin desplazarse en una pantalla de 1366x768. */
-@media (min-width: 641px) {
+/* En escritorio el menú entero cabe sin desplazarse en una pantalla de 1366x768.
+   Solo con ratón: en tabletas y teléfonos acostados los botones se tocan con el dedo. */
+@media (min-width: 641px) and (pointer: fine) {
   .profile-panel { max-height: min(calc(100dvh - 84px), 650px); padding: 10px 14px; }
   .profile-close { width: 28px; height: 28px; font-size: 22px; }
   .profile-summary { padding: 0 0 8px; }
@@ -295,7 +296,7 @@ button.comment-action:hover { color: var(--accent-text); }
   .profile-menu-item { min-height: 33px; padding-block: 5px; }
   .profile-signout { padding-top: 5px; }
 }
-@media (min-width: 641px) and (max-height: 700px) { .profile-menu-item { min-height: 29px; padding-block: 3px; } }
+@media (min-width: 641px) and (max-height: 700px) and (pointer: fine) { .profile-menu-item { min-height: 29px; padding-block: 3px; } }
 @media (prefers-reduced-motion: reduce) { .profile-panel { animation: none; } }
 .mod-item { display: flex; flex-direction: column; gap: 8px; }
 .mod-excerpt { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }

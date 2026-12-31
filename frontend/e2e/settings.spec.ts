@@ -232,3 +232,18 @@ test("tabs and options work with the keyboard, on phones and in dark theme", asy
     }
   }
 });
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 } });
+  test("the profile menu stays big enough to tap, also on a tablet or a phone held sideways", async ({ page }) => {
+    const auth = await page.request.post("http://127.0.0.1:8100/api/v1/auth/token", { form: { username: "viewer_qa", password: "QA-test-password-1" }, headers: { "X-KLK-CSRF": "1" } });
+    const { access_token } = await auth.json() as { access_token: string };
+    await page.addInitScript(token => localStorage.setItem("klk_token", token), access_token);
+    await page.goto("/settings/account");
+    await page.locator("[aria-controls=profile-panel]").click();
+    for (const item of await page.locator("#profile-panel .profile-menu-item").all()) {
+      await item.scrollIntoViewIfNeeded();
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    }
+  });
+});
