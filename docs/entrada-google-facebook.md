@@ -3,6 +3,9 @@
 Los botones aparecen solos cuando el servidor tiene las claves. Sin ellas, entrar y
 registrarse funcionan como siempre.
 
+Si ya conectaste el dominio, usa `https://klkchan.com` en las direcciones de abajo (ver
+[DOMINIO.md](DOMINIO.md)).
+
 Las claves se escriben **solo en Vercel** (proyecto `klkchan` → Settings → Environment
 Variables, entorno Production). Nunca en el repositorio ni en un chat.
 

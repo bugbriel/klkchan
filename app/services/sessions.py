@@ -20,9 +20,21 @@ def digest(raw):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
+def _same_origin(request, origin):
+    """La propia web con cualquiera de sus nombres (klkchan.com, www, vercel.app).
+
+    Un navegador no deja que otra página cambie Host, y añadir X-Forwarded-Host exige un
+    preflight que CORS rechaza.
+    """
+    names = [request.headers.get("host")]
+    if settings.trust_proxy:
+        names.append(request.headers.get("x-forwarded-host"))
+    return origin in {f"https://{name}" for name in names if name}
+
+
 def check_origin(request):
     origin = request.headers.get("origin")
-    if origin and origin not in settings.cors_origins:
+    if origin and origin not in settings.cors_origins and not _same_origin(request, origin):
         raise HTTPException(403, "Origen no permitido")
     if request.headers.get("sec-fetch-site") == "cross-site" and not origin:
         raise HTTPException(403, "Origen requerido")
