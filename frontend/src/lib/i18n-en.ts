@@ -20,7 +20,7 @@ export const EN: Record<string, string> = {
   "Publicaciones": "Posts", "Comentarios": "Comments", "Insignias": "Badges", "Opciones de perfil": "Profile options",
   "MI CUENTA": "MY ACCOUNT", "Mi perfil": "My profile", "Editar perfil": "Edit profile", "Mis publicaciones": "My posts", "Mis insignias": "My badges",
   "MI ACTIVIDAD": "MY ACTIVITY", "Notificaciones": "Notifications", "Panel de administración": "Admin panel", "Moderación": "Moderation", "Moderación ({n})": "Moderation ({n})",
-  "SEGURIDAD": "SECURITY", "Cambiar contraseña": "Change password", "Cerrar sesión": "Log out",
+  "Cambiar contraseña": "Change password", "Cerrar sesión": "Log out",
   "Sesión cerrada solo en este navegador. No se pudo confirmar la revocación en el servidor; vuelve a intentarlo cuando tengas conexión.": "You were logged out in this browser only. The server could not confirm it; try again when you are online.",
 
   // Notificaciones
@@ -165,7 +165,6 @@ export const EN: Record<string, string> = {
 
   "Enviar enlace": "Send link",
   "Guardar contraseña": "Save password",
-  "Volver a mi perfil": "Back to my profile",
   "Volver a Entrar": "Back to log in",
   "Pedir otro enlace": "Request a new link",
   "La recuperación por correo todavía no está disponible.": "Email recovery isn't available yet.",
@@ -249,4 +248,25 @@ export const EN: Record<string, string> = {
   "Imagen no válida: usa un enlace http(s) o sube un archivo": "Invalid image: use an http(s) link or upload a file", "La foto debe subirse desde KLKChan": "The photo must be uploaded through KLKChan",
   "Solo se pueden adjuntar imágenes subidas a KLKChan": "Only images uploaded to KLKChan can be attached", "Solo se permiten enlaces http(s)": "Only http(s) links are allowed",
   "No se permiten credenciales en enlaces": "Links can't contain credentials", "La URL es demasiado larga": "The URL is too long", "Datos no válidos": "Invalid data",
+  // Ajustes
+  "Ajustes": "Settings",
+  "Secciones de ajustes": "Settings sections",
+  "Cuenta": "Account",
+  "Perfil": "Profile",
+  "Preferencias": "Preferences",
+  "Tu sesión se cerró.": "You've been logged out.",
+  "Datos de la cuenta": "Account details",
+  "Por ahora no se pueden cambiar.": "These can't be changed for now.",
+  "Al cambiarla se cerrará tu sesión en todos los dispositivos, también en este.": "Changing it logs you out on every device, including this one.",
+  "Se guardan en este navegador, no en tu cuenta.": "These are saved in this browser, not in your account.",
+  "Idioma": "Language",
+  "Claro": "Light",
+  "Oscuro": "Dark",
+  "Automático": "Automatic",
+  "Automático usa el tema de tu dispositivo.": "Automatic follows your device's theme.",
+  "Vista del feed": "Feed view",
+  "Cambio guardado.": "Change saved.",
+  "El cambio se ve ahora, pero este navegador no permitió guardarlo.": "The change is applied for now, but this browser didn't let us save it.",
+  "Foto lista. Guarda los cambios para usarla.": "Photo ready. Save your changes to use it.",
+  "Perfil guardado.": "Profile saved.",
 };

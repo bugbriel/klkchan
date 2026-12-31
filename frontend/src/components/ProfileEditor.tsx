@@ -5,7 +5,7 @@ import { api, mediaUrl, type User } from "@/lib/api";
 import { uploadImage } from "@/lib/upload";
 import Icon from "./Icon";
 
-export default function ProfileEditor({ user, onSaved, onClose }: { user: User; onSaved: () => void; onClose: () => void }) {
+export default function ProfileEditor({ user, onSaved }: { user: User; onSaved: () => void }) {
   const { t } = useI18n();
   const [name, setName] = useState(user.display_name ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
@@ -13,25 +13,28 @@ export default function ProfileEditor({ user, onSaved, onClose }: { user: User; 
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const edit = (change: () => void) => { change(); setNotice(""); };
 
   const upload = async (file?: File) => {
     if (!file) return;
-    setBusy(true); setUploading(true); setError("");
-    try { setAvatar(await uploadImage(file)); }
+    setBusy(true); setUploading(true); setError(""); setNotice("");
+    try { setAvatar(await uploadImage(file)); setNotice("Foto lista. Guarda los cambios para usarla."); }
     catch (e) { setError(e instanceof Error ? e.message : "No pudimos subir la foto"); }
     finally { setBusy(false); setUploading(false); }
   };
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setNotice("");
     try {
       await api("/users/me", { method: "PATCH", json: { display_name: name, bio, avatar_url: avatar || null } });
-      onSaved(); onClose();
-    } catch (e) { setError(e instanceof Error ? e.message : "No pudimos guardar"); setBusy(false); }
+      setNotice("Perfil guardado."); onSaved();
+    } catch (e) { setError(e instanceof Error ? e.message : "No pudimos guardar"); }
+    finally { setBusy(false); }
   };
 
   return (
-    <form onSubmit={save} className="panel mb-5 space-y-3" aria-label={t("Editar perfil")}>
+    <form onSubmit={save} className="panel space-y-3" aria-label={t("Editar perfil")}>
       <div className="flex flex-wrap items-center gap-3">
         {avatar && <img src={mediaUrl(avatar) ?? ""} alt={t("Tu foto")} className="h-14 w-14 rounded-full object-cover" />}
         {/* El selector nativo usa el idioma del navegador, no el de la página. */}
@@ -43,12 +46,13 @@ export default function ProfileEditor({ user, onSaved, onClose }: { user: User; 
               onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; void upload(file); }} />
           </label>
         </div>
-        {avatar && <button type="button" className="btn btn-white" onClick={() => setAvatar("")}>{t("Quitar foto")}</button>}
+        {avatar && <button type="button" className="btn btn-white" disabled={busy} onClick={() => edit(() => setAvatar(""))}>{t("Quitar foto")}</button>}
       </div>
-      <label className="block text-sm font-bold">{t("Nombre visible")}<input className="field mt-1 font-normal" maxLength={50} value={name} onChange={e => setName(e.target.value)} /></label>
-      <label className="block text-sm font-bold">{t("Sobre ti")}<textarea className="field mt-1 font-normal" rows={3} maxLength={300} value={bio} onChange={e => setBio(e.target.value)} /></label>
+      <label className="block text-sm font-bold">{t("Nombre visible")}<input className="field mt-1 font-normal" maxLength={50} value={name} onChange={e => edit(() => setName(e.target.value))} /></label>
+      <label className="block text-sm font-bold">{t("Sobre ti")}<textarea className="field mt-1 font-normal" rows={3} maxLength={300} value={bio} onChange={e => edit(() => setBio(e.target.value))} /></label>
       {error && <p role="alert" className="text-sm font-bold text-red">{t(error)}</p>}
-      <div className="flex gap-2"><button className="btn btn-red" disabled={busy}>{t("Guardar")}</button><button type="button" className="btn btn-white" onClick={onClose}>{t("Cancelar")}</button></div>
+      <p role="status" className="settings-status">{notice && t(notice)}</p>
+      <button className="btn btn-red" disabled={busy}>{t(busy && !uploading ? "Guardando…" : "Guardar cambios")}</button>
     </form>
   );
 }

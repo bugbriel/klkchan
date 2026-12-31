@@ -73,6 +73,7 @@ test("no page overflows sideways at phone, tablet and desktop widths", async ({ 
     [`/c/${slug}/manage`, "textarea"], ["/communities", ".community-card"], ["/communities/new", "#main-content form"], ["/explore", ".post-card"], ["/submit", "#main-content form"],
     [`/search?q=${LONG}`, ".post-card"], ["/tag/etiquetalarguisimasinespaciosparaprobarelancho", ".post-card"], ["/saved", ".post-card"],
     [`/chat?u=${friend.name}`, ".chat-messages li"], ["/notifications", ".notice"],
+    ["/settings/account", ".settings form"], ["/settings/profile", ".settings form"], ["/settings/preferences", ".settings-choice"],
   ];
   const administration: [string, string][] = [
     ["/admin", ".stat-card"], ["/admin/moderation", ".mod-item"], ["/admin/content", ".user-row"], ["/admin/communities", ".user-row"],

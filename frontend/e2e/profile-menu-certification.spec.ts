@@ -48,7 +48,7 @@ test("opening and closing the menu does not request network resources", async ({
   await signIn(page, "advertiser_qa");
   // Use a static page and drain its own navigation before observing the menu;
   // the feed independently prefetches post and author links as it renders.
-  await page.goto("/change-password");
+  await page.goto("/settings/account");
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
   const requests: string[] = [];
@@ -69,11 +69,10 @@ test("all displayed routes work, and admin review is shown only to admin", async
   const trigger = page.getByRole("button", { name: "Menú de perfil de admin_qa" });
   const actions = [
     ["Mi perfil", "/u/admin_qa"],
-    ["Editar perfil", "/u/admin_qa?editar=1"],
     ["Mis publicaciones", "/u/admin_qa#publicaciones"],
     ["Notificaciones", "/notifications"],
     ["KLKCHAN Ads", "/ads"],
-    ["Cambiar contraseña", "/change-password"],
+    ["Ajustes", "/settings/account"],
     ["Panel de administración", "/admin"],
   ];
   for (const [label, path] of actions) {
@@ -105,7 +104,7 @@ test("keyboard and accessible semantics cover open, traversal, close and focus",
   const outline = await close.evaluate(el => ({ style: getComputedStyle(el).outlineStyle, width: parseFloat(getComputedStyle(el).outlineWidth) }));
   expect(outline.style).not.toBe("none"); expect(outline.width).toBeGreaterThan(0);
   await page.screenshot({ path: info.outputPath("keyboard-focus.png") });
-  const ordered = [page.locator(".profile-summary"), page.getByRole("link", { name: "Mi perfil", exact: true }), page.getByRole("link", { name: "Editar perfil" }), page.getByRole("link", { name: "Mis publicaciones" }), page.locator("#profile-panel").getByRole("link", { name: "Guardados" }), page.locator("#profile-panel").getByRole("link", { name: "Notificaciones" }), page.getByRole("link", { name: "KLKCHAN Ads" }), page.getByRole("link", { name: "Cambiar contraseña" }), page.getByRole("button", { name: "Cerrar sesión" })];
+  const ordered = [page.locator(".profile-summary"), page.getByRole("link", { name: "Mi perfil", exact: true }), page.getByRole("link", { name: "Mis publicaciones" }), page.locator("#profile-panel").getByRole("link", { name: "Guardados" }), page.locator("#profile-panel").getByRole("link", { name: "Notificaciones" }), page.getByRole("link", { name: "KLKCHAN Ads" }), page.getByRole("link", { name: "Ajustes" }), page.getByRole("button", { name: "Cerrar sesión" })];
   for (const item of ordered) { await page.keyboard.press("Tab"); await expect(item).toBeFocused(); }
   for (const item of [...ordered.slice(0, -1)].reverse()) { await page.keyboard.press("Shift+Tab"); await expect(item).toBeFocused(); }
   await page.keyboard.press("Shift+Tab"); await expect(close).toBeFocused();
@@ -147,4 +146,45 @@ test("menu text contrast meets WCAG thresholds and mobile panel scrolls internal
   await page.screenshot({ path: info.outputPath("mobile-scroll.png") });
   await page.getByRole("button", { name: "Cerrar menú de perfil" }).click();
   expect(await page.evaluate(() => scrollY)).toBe(initialPageY);
+});
+
+test("log out looks like settings in both themes and languages, on desktop and phone", async ({ page }, info) => {
+  await signIn(page, "advertiser_qa");
+  const panel = page.locator("#profile-panel");
+  const settings = panel.locator(".profile-signout a"), logout = panel.locator(".profile-signout button");
+  const look = (el: Element) => { const s = getComputedStyle(el); return [s.color, s.backgroundColor, s.outlineStyle, s.outlineWidth, s.outlineColor, getComputedStyle(el.querySelector("svg")!).stroke]; };
+  for (const theme of ["light", "dark"]) for (const [lang, labels] of [["es", ["Ajustes", "Cerrar sesión"]], ["en", ["Settings", "Log out"]]] as const) {
+    await page.evaluate(([t, l]) => { localStorage.setItem("klk_theme", t); localStorage.setItem("klk_lang", l); }, [theme, lang]);
+    for (const [width, height] of [[1366, 768], [360, 800]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/settings/account");
+      await page.locator("[aria-controls=profile-panel]").click();
+      await expect(settings).toHaveText(labels[0]); await expect(logout).toHaveText(labels[1]);
+      await logout.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      const rest = await logout.evaluate(look);
+      expect(rest).toEqual(await settings.evaluate(look));
+      const [gear, door] = [await settings.locator("svg").boundingBox(), await logout.locator("svg").boundingBox()];
+      expect([door!.x, door!.width, door!.height]).toEqual([gear!.x, gear!.width, gear!.height]);
+      const contrast = () => logout.evaluate(el => {
+        const lum = (rgb: string) => { const [r, g, b] = rgb.match(/[\d.]+/g)!.map(Number).map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+        let box: Element = el;
+        while (getComputedStyle(box).backgroundColor === "rgba(0, 0, 0, 0)") box = box.parentElement!;
+        const [a, b] = [lum(getComputedStyle(el).color), lum(getComputedStyle(box).backgroundColor)];
+        return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      });
+      expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+      await page.screenshot({ path: info.outputPath(`menu-${width}-${theme}-${lang}.png`) });
+      await settings.hover(); const hovered = await settings.evaluate(look);
+      await logout.hover(); expect(await logout.evaluate(look)).toEqual(hovered);
+      expect(hovered).not.toEqual(rest);
+      expect(await contrast()).toBeGreaterThanOrEqual(4.5);
+      await page.mouse.move(0, 0);
+      await settings.focus(); await page.keyboard.press("Shift+Tab"); await page.keyboard.press("Tab");
+      const focused = await settings.evaluate(look);
+      await page.keyboard.press("Tab"); await expect(logout).toBeFocused();
+      expect(await logout.evaluate(look)).toEqual(focused);
+      expect(focused).not.toEqual(rest);
+    }
+  }
 });

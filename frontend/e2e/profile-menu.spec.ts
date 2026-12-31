@@ -88,8 +88,8 @@ test("profile links navigate to real sections and logout uses existing action", 
   await expect(page.locator("#publicaciones")).toBeVisible();
   await expect(page.locator("#profile-panel")).toHaveCount(0);
   await trigger.click();
-  await page.getByRole("link", { name: "Cambiar contraseña" }).click();
-  await expect(page).toHaveURL(/\/change-password$/);
+  await page.getByRole("link", { name: "Ajustes" }).click();
+  await expect(page).toHaveURL(/\/settings\/account$/);
   await trigger.click();
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(page).toHaveURL(/\/login$/);

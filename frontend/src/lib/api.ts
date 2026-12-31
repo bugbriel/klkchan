@@ -253,7 +253,8 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown;
     }
     if (getToken() === token && !init.signal?.aborted && !closing) {
       clearSession();
-      window.location.assign("/login");
+      // Ajustes avisa en la misma página para no perder lo escrito.
+      if (!window.location.pathname?.startsWith("/settings/")) window.location.assign("/login");
     }
   }
   if (res.status === 204) return undefined as T;

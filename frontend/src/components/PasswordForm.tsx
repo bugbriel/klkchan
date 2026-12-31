@@ -25,7 +25,7 @@ export default function PasswordForm({ mode }: { mode: "forgot" | "reset" | "cha
       window.history.replaceState(null, "", window.location.pathname);
     }
   }, [mode]);
-  if (mode === "change" && ready && !user && !done) return <Link href="/login">{t("Inicia sesión para cambiar tu contraseña.")}</Link>;
+  if (mode === "change" && ready && !user && !done) return <p className="panel"><Link href="/login?next=/settings/account" className="font-bold underline">{t("Inicia sesión para cambiar tu contraseña.")}</Link></p>;
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError("");
     if (mode !== "forgot" && password !== confirm) { setError("Las contraseñas no coinciden."); return; }
@@ -42,8 +42,10 @@ export default function PasswordForm({ mode }: { mode: "forgot" | "reset" | "cha
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
-  return <form onSubmit={submit} className="sticker mx-auto max-w-md space-y-3 rounded-2xl bg-white p-6">
-    <h1 className="font-display text-2xl">{t(mode === "forgot" ? "Recuperar acceso" : mode === "reset" ? "Restablecer contraseña" : "Cambiar contraseña")}</h1>
+  return <form onSubmit={submit} className={mode === "change" ? "panel space-y-3" : "sticker mx-auto max-w-md space-y-3 rounded-2xl bg-white p-6"}>
+    {mode === "change"
+      ? <><h2 className="text-lg font-bold">{t("Cambiar contraseña")}</h2>{!done && <p className="text-sm text-muted">{t("Al cambiarla se cerrará tu sesión en todos los dispositivos, también en este.")}</p>}</>
+      : <h1 className="font-display text-2xl">{t(mode === "forgot" ? "Recuperar acceso" : "Restablecer contraseña")}</h1>}
     {!done && <>
       {mode === "forgot" ? <label className="block font-bold">{t("Correo")}<input className="field mt-1 font-normal" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label> : <>
         {mode === "change" && <div><label className="block font-bold" htmlFor="old-password">{t("Contraseña actual")}</label><PasswordInput id="old-password" description="contraseña actual" className="field mt-1 font-normal" autoComplete="current-password" required value={old} onChange={e => setOld(e.target.value)} /></div>}
@@ -51,15 +53,14 @@ export default function PasswordForm({ mode }: { mode: "forgot" | "reset" | "cha
         <div><label className="block font-bold" htmlFor="confirm-password">{t("Confirmar contraseña")}</label><PasswordInput id="confirm-password" description="confirmar contraseña" className="field mt-1 font-normal" autoComplete="new-password" required minLength={8} maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} /></div>
       </>}
       {mode === "reset" && !token && <p role="alert">{t("El enlace no contiene un token. Solicita otro enlace de recuperación.")}</p>}
-      <button className="btn btn-red w-full" disabled={busy || (mode === "reset" && !token)}>{t(busy ? "Enviando…" : mode === "forgot" ? "Enviar enlace" : "Guardar contraseña")}</button>
+      <button className={`btn btn-red ${mode === "change" ? "" : "w-full"}`} disabled={busy || (mode === "reset" && !token)}>{t(busy ? "Enviando…" : mode === "forgot" ? "Enviar enlace" : "Guardar contraseña")}</button>
     </>}
     {error && <p role="alert" className="text-red">{t(error)}</p>}
     {message && <p role="status">{t(message)}</p>}
     <div className="flex flex-wrap justify-between gap-x-4 text-sm font-bold">
       {mode === "change" && !done
-        ? <>{user && <Link href={`/u/${user.username}`} className="py-1.5 underline">{t("Volver a mi perfil")}</Link>}
-            <Link href="/forgot-password" className="py-1.5 underline">{t("Olvidé mi contraseña")}</Link></>
-        : <Link href="/login" className="py-1.5 underline">{t("Volver a Entrar")}</Link>}
+        ? <Link href="/forgot-password" className="py-1.5 underline">{t("Olvidé mi contraseña")}</Link>
+        : <Link href={mode === "change" ? "/login?next=/settings/account" : "/login"} className="py-1.5 underline">{t("Volver a Entrar")}</Link>}
       {mode === "reset" && !done && <Link href="/forgot-password" className="py-1.5 underline">{t("Pedir otro enlace")}</Link>}
     </div>
   </form>;

@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useStat
 import { setErrorTranslator } from "./api";
 import { LANG_KEY, pickLang, TITLES, translate, translateCount, type Lang } from "./i18n";
 
-const Ctx = createContext<{ lang: Lang; setLang: (lang: Lang) => void }>({ lang: "es", setLang: () => {} });
+const Ctx = createContext<{ lang: Lang; setLang: (lang: Lang) => boolean }>({ lang: "es", setLang: () => false });
 
 // Las páginas se generan en español (así siguen siendo estáticas y rápidas); el navegador
 // elige el idioma antes de pintar. Ver LANG_SCRIPT en lib/i18n.
@@ -12,9 +12,15 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
   const lang = detected ?? "es";
 
   useLayoutEffect(() => {
-    let choice: string | null = null;
-    try { choice = localStorage.getItem(LANG_KEY); } catch { /* sin almacenamiento */ }
-    setDetected(pickLang(choice, navigator.languages?.join(",")));
+    const load = () => {
+      let choice: string | null = null;
+      try { choice = localStorage.getItem(LANG_KEY); } catch { /* sin almacenamiento */ }
+      setDetected(pickLang(choice, navigator.languages?.join(",")));
+    };
+    const onStorage = (e: StorageEvent) => { if (e.key === null || e.key === LANG_KEY) load(); }; // otra pestaña
+    load();
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
   useLayoutEffect(() => {
     if (!detected) return;
@@ -37,9 +43,10 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(() => ({
     lang,
+    /** Devuelve false si el navegador no lo guardó. */
     setLang: (next: Lang) => {
-      try { localStorage.setItem(LANG_KEY, next); } catch { /* sin almacenamiento */ }
       setDetected(next);
+      try { localStorage.setItem(LANG_KEY, next); return true; } catch { return false; }
     },
   }), [lang]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

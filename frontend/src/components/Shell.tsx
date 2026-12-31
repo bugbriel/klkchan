@@ -62,7 +62,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         <p className="hidden text-sm font-semibold text-muted md:block">{t("Aquí se habla de todo")}</p>
         <SearchBox />
         <div className="header-actions">
-          <button onClick={toggleTheme} className="icon-btn" aria-label={t(theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro")} title={t(theme === "dark" ? "Tema claro" : "Tema oscuro")}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
+          <button onClick={toggleTheme} className="icon-btn theme-toggle" aria-label={t(theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro")} title={t(theme === "dark" ? "Tema claro" : "Tema oscuro")}><Icon name={theme === "dark" ? "sun" : "moon"} /></button>
           {path !== "/" && <div className="hidden lg:block"><Link href="/ads" className="btn btn-white" aria-current={isAds ? "page" : undefined}><Icon name="megaphone" /> {t("Anunciar")}</Link></div>}
           {ready && user ? (
             <>
