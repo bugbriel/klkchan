@@ -23,6 +23,7 @@ export type Community = {
 };
 export type CommunityTeam = { members: { username: string; role: "moderator" | "admin" }[]; can_manage: boolean };
 export type User = {
+  has_password?: boolean;
   id: number; username: string; display_name?: string | null; bio?: string | null; avatar_url?: string | null;
   karma: number; post_count: number; comment_count: number; level: string; badges: string[];
   created_at: string; email?: string; is_admin?: boolean; is_verified?: boolean; is_moderator?: boolean;
@@ -101,6 +102,8 @@ export class ApiError extends Error {
 
 // Solo se muestran detalles de dominio revisados; nunca se refleja texto arbitrario del servidor.
 const SAFE_DETAILS = new Set([
+  "Tu registro con Google o Facebook caducó. Vuelve a empezar.", "Escribe tu correo", "No puedes desconectar tu única forma de entrar",
+  "Esa forma de entrar no está disponible",
   "Usuario o correo ya registrado", "Credenciales incorrectas", "Contraseña actual incorrecta", "Enlace inválido o expirado", "Tu cuenta está suspendida",
   "Sesión expirada o revocada", "La contraseña cambió; inicia sesión de nuevo", "El registro está cerrado por ahora", "El sitio está en modo solo lectura por ahora",
   "Publicación no encontrada", "La publicación fue eliminada", "Comentario no encontrado", "El comentario fue eliminado", "El comentario no puede quedar vacío",
@@ -210,7 +213,7 @@ export function endSession(): Promise<boolean> {
 }
 
 async function cookieRequest(path: string, init: RequestInit, run: () => Promise<Response>): Promise<Response> {
-  if (!["/auth/token", "/auth/refresh", "/auth/logout", "/auth/change-password"].includes(path) || typeof navigator === "undefined") return run();
+  if (!["/auth/token", "/auth/refresh", "/auth/logout", "/auth/change-password", "/auth/oauth/complete"].includes(path) || typeof navigator === "undefined") return run();
   // The browser applies Set-Cookie before fetch resolves. Keep login, refresh
   // and logout serialized across tabs until that has happened.
   if (!navigator.locks) throw new Error("Este navegador no permite coordinar la sesión entre pestañas.");

@@ -694,3 +694,23 @@ input, select, textarea { max-width: 100%; }
 .settings-choice .settings-status:not(:empty) { margin-top: 10px; }
 /* Hasta leer lo guardado no se enseña un valor que podría no ser el elegido. */
 html:not([data-prefs]) :is(.theme-toggle, .view-toggle) { visibility: hidden; }
+
+/* Entrar y registrarse */
+.auth { display: flex; flex-wrap: wrap; max-width: 780px; margin: 0 auto; overflow: hidden; border: 1px solid var(--color-line); border-radius: 18px; background: var(--surface); box-shadow: 0 22px 48px -28px rgb(0 0 0 / .4); }
+.auth-side { display: flex; flex: 1 1 230px; flex-direction: column; justify-content: center; gap: 22px; padding: 30px 24px; color: #fff;
+  background: radial-gradient(circle at 15% 10%, rgb(255 255 255 / .22), transparent 45%), linear-gradient(150deg, #1d3fa0, #5b2a78 55%, #b4233b); }
+.auth-slogan { font-family: var(--font-display, inherit); font-size: 27px; font-weight: 800; line-height: 1.15; }
+.auth-side ul { display: grid; gap: 16px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.auth-side li { display: flex; gap: 10px; }
+.auth-side li svg { flex: none; }
+.auth-main { display: flex; flex: 1.5 1 300px; min-width: 0; flex-direction: column; gap: 14px; padding: 28px 26px; }
+.auth-main .field { min-height: 44px; }
+.auth-main .btn { min-height: 46px; }
+.social-button { display: flex; min-height: 46px; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--color-line); border-radius: 999px; font-size: 15px; font-weight: 700; }
+.social-button:hover { border-color: var(--color-muted); background: var(--hover); }
+.auth-divider { display: flex; align-items: center; gap: 10px; color: var(--color-muted); font-size: 13px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--color-line); }
+.auth-notice { padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; font-weight: 700; }
+.auth-legal { display: flex; flex-wrap: wrap; gap: 4px 16px; border-top: 1px solid var(--color-line); padding-top: 10px; color: var(--color-muted); font-size: 12px; }
+.auth-legal a { padding: 4px 0; text-decoration: underline; }
+@media (max-width: 640px) { .auth-side { display: none; } .auth-main { padding: 20px 16px; } }

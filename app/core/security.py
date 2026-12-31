@@ -3,13 +3,15 @@ from datetime import timedelta
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerifyMismatchError
 
 from app.core.clock import utcnow
 from app.core.config import settings
 
 _ph = PasswordHasher()
 ALGORITHM = "HS256"
+# Cuentas creadas con Google o Facebook: no tienen contraseña y ninguna coincide.
+NO_PASSWORD = "!"
 
 
 def hash_password(password: str) -> str:
@@ -19,7 +21,7 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     try:
         return _ph.verify(hashed, password)
-    except VerifyMismatchError:
+    except (VerifyMismatchError, InvalidHashError):
         return False
 
 

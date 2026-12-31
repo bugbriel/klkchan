@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as s
-from app.core.security import pseudonym
+from app.core.security import NO_PASSWORD, pseudonym
 from app.models import Comment, Community, Membership, Post, User
 from app.services import communities as community_service
 from app.services.reputation import user_stats
@@ -115,5 +115,6 @@ def user_me(db: Session, user: User) -> s.UserMe:
     return s.UserMe(
         **s.UserOut.model_validate(user).model_dump(),
         email=user.email,
+        has_password=user.password_hash != NO_PASSWORD,
         **user_stats(db, user),
     )

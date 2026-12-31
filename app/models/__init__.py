@@ -14,7 +14,7 @@ from app.models.translation import Translation
 from app.models.message import Message, UserBlock
 from app.models.user import User
 from app.models.vote import Vote
-from app.models.auth import AuthSession, PasswordReset
+from app.models.auth import AuthSession, OAuthIdentity, PasswordReset
 from app.models.ads import AdsCompany, AdsCampaign, AdsTarget, AdsDelivery, AdsEvent, AdsCharge, AdsCreditGrant
 
 __all__ = [
@@ -22,6 +22,7 @@ __all__ = [
     "AuditLog",
     "AuthSession",
     "PasswordReset",
+    "OAuthIdentity",
     "Comment",
     "Community",
     "Membership",

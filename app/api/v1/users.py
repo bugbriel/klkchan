@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app import schemas as s
 from app.api.deps import get_current_user, get_current_user_optional, get_db
 from app.models import User
-from app.services import feed, presenters, users
+from app.services import feed, oauth, presenters, users
 
 router = APIRouter(prefix="/users", tags=["usuarios"])
 
@@ -19,6 +19,16 @@ def update_me(
     data: s.UserUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     return users.update_profile(db, user, data)
+
+
+@router.get("/me/identities", response_model=list[str])
+def identities(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return oauth.providers_of(db, user)
+
+
+@router.delete("/me/identities/{provider}", status_code=204)
+def disconnect(provider: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    oauth.unlink(db, user, provider)
 
 
 @router.get("/{username}", response_model=s.UserProfile)

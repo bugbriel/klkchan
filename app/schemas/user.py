@@ -39,6 +39,7 @@ class UserProfile(UserOut):
 
 class UserMe(UserProfile):
     email: str
+    has_password: bool = True
 
 
 class Token(BaseModel):

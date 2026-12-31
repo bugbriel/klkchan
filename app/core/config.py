@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     reset_token_minutes: int = 30
     auth_cookie_secure: bool = False
     frontend_url: str = "http://localhost:3000"
+    # Entrada con Google y Facebook: sin estas claves los botones no aparecen.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    facebook_app_id: str = ""
+    facebook_app_secret: str = ""
+    # Dirección pública del API para volver de Google/Facebook. Vacío = la de la web en Vercel.
+    oauth_redirect_base: str = ""
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_username: str = ""
